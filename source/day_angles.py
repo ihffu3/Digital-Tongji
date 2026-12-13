@@ -27,7 +27,10 @@ LIGHTS.update({137:(-32,False),138:(-84,False),139:(-34,False),140:(-60,False),1
 LIGHTS.update({154:(-45,False),155:(-123,False),156:(-53,False),157:(-91,False),158:(-106,False),159:(-72,False),160:(-95,False),161:(-114,False),162:(-24,False),163:(-150,False)})
 LIGHTS.update({164:(-62,False),165:(84,False),166:(-179,False),167:(148,False),168:(97,False),169:(-37,False)})
 LIGHTS.update({170:(108,False),171:(-99,False),172:(127,False),173:(-56,False),174:(152,False)})
-LIGHTS.update({175:(-64,False),176:(-22,False),177:(-88,False),178:(-123,False),179:(-112,False)})
+LIGHTS.update({175:(-34,False),176:(-43,False),177:(-61,False),178:(-89,False),179:(-112,False)})
+LIGHTS.update({449:(-33,False),450:(-46,False),451:(-36,False),452:(-32,False),453:(-28,False),
+               454:(-35,False),455:(-57,False),456:(-42,False),457:(-42,False),458:(-61,False),
+               459:(-94,False),460:(-89,False),461:(-87,False),462:(-34,False)})
 LIGHTS.update({180:(-74,False),181:(-52,False),182:(12,False),183:(-97,False),184:(-55,False)})
 LIGHTS.update({185:(-36,False),186:(-146,False),187:(-84,False),188:(-87,False),189:(-105,False),190:(-97,False)})
 LIGHTS.update({191:(-59,True),192:(-56,False),193:(-71,False),194:(-28,False),195:(-53,False),196:(-51,False),

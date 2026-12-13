@@ -63,21 +63,34 @@ def terrain():
                 b.band(p,q,.155,.061,.009,'line',0,off)
     b.save()
 def paving():
+    # End the generic service-road surface at the new forecourt. Keep
+    # both the entrance threshold and the freestanding plaque on the lawn.
+    kwfront=kw.poly((52.95,3.54),(61.4,3.54),(69.04,14.35),(69.04,19.52),
+                    (78.,19.52),(78.,30.446),(56.398,30.446),(52.95,29.51))
     b=Body('林荫道 · 道缘与人行道',ROAD)
-    b.solid(rpad,.005,.087,'stone','path2',False)
-    b.solid((drive.buffer(.28,quad_segs=2)-drive).intersection(dry),.04,.081,'plinth','cement',False)
+    b.solid(rpad-kwfront,.005,.087,'stone','path2',False)
+    b.solid((drive.buffer(.28,quad_segs=2)-drive).intersection(dry)-kwfront,.04,.081,'plinth','cement',False)
     b.save()
     b=Body('广场 · 入口平台与院落铺装',ROAD)
     # The square paving shown during construction was replaced by the
     # lawn in the handover photographs P2 / 03 and 05.
     grasscourt=PG.poly((-86.57,-14.197),(-48.651,-14.197),(-48.651,8.841),(-45.053,13.621),
                        (-45.053,22.917),(-86.57,22.917))
-    b.solid(pave-grasscourt,.004,.078,'stone','paving',False)
-    b.solid((pathway-drive-grasscourt).intersection(dry),.021,.078,'stone','path',False)
-    b.solid(usablepark,.014,.081,'stone','greywalk',False)
+    b.solid(pave-grasscourt-kwfront,.004,.078,'stone','paving',False)
+    b.solid((pathway-drive-grasscourt-kwfront).intersection(dry),.021,.078,'stone','path',False)
+    # The two east rows in S1/S11 flank the access road. Preserve the
+    # original allocation masks for unrelated procedural placements.
+    former=kw.r(58.73,28.55,14.69,7.69)|kw.r(69.13,51.24,35.3,18.1)
+    b.solid(usablepark-former,.014,.081,'stone','greywalk',False)
+    cycle=kw.poly((52.17,30.456),(76.18,30.456),(76.18,39.772),(69.217,43.19),
+                  (69.217,56.868),(45.77,56.868),(45.77,42.124),(52.17,42.124))
+    b.solid(cycle,.024,.115,'stone','greywalk',False)
+    throat=kw.poly((62.42,30.466),(62.42,19.52),(69.103,19.52),
+                   (69.103,14.384),(77.023,14.384),(84.036,24.517),(84.036,30.466))
+    b.solid(throat,.037,.096,'basalt','road',False)
     b.save()
     b=Body('环校车道 · 主干路及支路',ROAD)
-    b.solid(drive&dry,.0,.072,'basalt','road',False)
+    b.solid((drive&dry)-kwfront,.0,.072,'basalt','road',False)
     b.save()
     # Keep the asphalt clear through plazas and forecourts.
     b=Body('道路标线 · 分道线与过街带',ROAD)
@@ -105,7 +118,7 @@ def paving():
             if drive.contains(Point(p)):
                 b.band(p,q,.132,.084,.016,'line' if '环岛' in n or n in ('中央大道','嘉二路') else 'gold')
     if HI:
-        for g in lines(drive.buffer(-.34,quad_segs=3).boundary):
+        for g in lines(drive.buffer(-.34,quad_segs=3).boundary-(kwfront|throat.buffer(.14))):
             if g.length<9:continue
             b.line(list(g.simplify(.15).coords),.115,.083,.011,'line',.04)
     for x,y,t,w in [(62,84,56,7),(32,126,-35,10),(129,85,-35,10),(117,151,56,7),

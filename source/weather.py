@@ -53,6 +53,8 @@ maps={
     **{m:('red_brick_03',1.25,.582,.013) for m in ('pgface','pgpiers','pgside','pgbond','pgcap','pgsoffit')},
     **{m:('concrete_panels',5.256,.294,.009) for m in ('pgblock','pgdeck','pgpath','pggate','pgmarble','pgstair')},
     'pgpav':('concrete_pavers_02',2.137,.587,.009),
+    **{m:('granite_wall',2.386,.098,.003) for m in ('kwivory','kwrock','kwcap','kwlight')},
+    **{m:('granite_tile_02',2.397,.09,.002) for m in ('kwash','kwslate','kwoff','kwtile','kwtile2','kwtile3')},
     **{m:('granite_tile_02',2.951,.436,.008) for m in ('foodgrain','foodslate','pgcarpet','cafetile','pgfloorgray')},
     **{m:('clean_asphalt',.713,.335,.006) for m in ('rtrack','rtrack2','darktrack','deepcourt','redsport','sportfloor','jumpbar','sandy')},
     **{m:('leafy_grass',1.082,.481,.02) for m in ('sportgrass','sportgrass2','sportgrass3','sportgrass4')},
@@ -638,9 +640,9 @@ def detailing(key,m):
     if key in ('drstrip','drlit','drlamp'):
         bs.inputs['Emission Color'].default_value=linear(PALETTE[key])
         bs.inputs['Emission Strength'].default_value={'drlit':3.8,'drstrip':4.8,'drlamp':2.133}[key]
-    if key.startswith(('drplank','drgrain','drbeech','drash','drslat','drtan')):
+    if key.startswith(('drplank','drgrain','drbeech','drash','drslat','drtan','kwoak','kwbirch','kwwicker','kwteak','kwcoffee3','kwcoffee2','kwbrown','kwbench','kwcedar','kwwalnut','kwsoffit')):
         tc=node(nd,'TexCoord',-1452,0)
-        ns=vmath(nd,'MULTIPLY',-1232,0,(1.73,29.,1.94) if key.startswith('drplank') else (34.,26.,3.6))
+        ns=vmath(nd,'MULTIPLY',-1232,0,(1.73,29.,1.94) if key.startswith(('drplank','kwoak','kwcedar','kwbench','kwwalnut','kwsoffit')) else (34.,26.,3.6))
         link(tc.outputs['Object'],ns.inputs[0])
         noise=node(nd,'TexNoise',-1012,0)
         noise.inputs['Scale'].default_value=1.9;noise.inputs['Detail'].default_value=4.71
@@ -664,6 +666,39 @@ def detailing(key,m):
     if key in ('pgstrip','foodlit','caflit','cafecream'):
         bs.inputs['Emission Color'].default_value=linear('fff8eb' if key in ('pgstrip','foodlit') else 'ffcf9c')
         bs.inputs['Emission Strength'].default_value=3.934 if key=='caflit' else 5.18 if key!='cafecream' else .45
+    if key in ('kwvelum','kwatrium','kwLED'):
+        bs.inputs['Emission Color'].default_value=linear(PALETTE[key])
+        bs.inputs['Emission Strength'].default_value={'kwvelum':.971,'kwatrium':1.658,'kwLED':.192}[key]
+    if key in ('kwtile','kwtile2','kwtile3','kwstripe','kwbrown','kwcoffee2','kwcoffee3'):
+        bs.inputs['Roughness'].default_value=.284
+        bs.inputs['Coat Weight'].default_value=.287
+        bs.inputs['Coat Roughness'].default_value=.163
+    if key in ('kwsteel','kwstain','kwmetal','kwmetal2','kwmetal3','kwletter','kwrim','kwgold'):
+        bs.inputs['Metallic'].default_value=.59
+        bs.inputs['Roughness'].default_value=.304
+    if key in ('kwmetal','kwmetal2','kwmetal3'):
+        # Horizontal mill lines on the two faces and the thin metal return.
+        geo=node(nd,'NewGeometry',-945,105)
+        scale=vmath(nd,'MULTIPLY',-723,105,(1.35,1.35,391.))
+        link(geo.outputs['Position'],scale.inputs[0])
+        brush=node(nd,'TexNoise',-506,132)
+        brush.inputs['Scale'].default_value=1.
+        brush.inputs['Detail'].default_value=2.
+        link(scale.outputs[0],brush.inputs['Vector'])
+        sheen=node(nd,'ValToRGB',-268,172)
+        a,b=sheen.color_ramp.elements
+        a.position=.267
+        a.color=(.216,.216,.216,1.)
+        b.position=.746
+        b.color=(.497,.497,.497,1.)
+        link(brush.outputs['Fac'],sheen.inputs[0])
+        link(sheen.outputs[0],bs.inputs['Roughness'])
+        bump=node(nd,'Bump',-110,-159)
+        bump.inputs['Strength'].default_value=.194
+        bump.inputs['Distance'].default_value=.00031
+        link(brush.outputs['Fac'],bump.inputs['Height'])
+        link(bump.outputs[0],bs.inputs['Normal'])
+        bs.inputs['Metallic'].default_value=.735
     if key in ('pgglyph','pgsteel','pgfin','pgalloy','pgrailcap','pgbrushed','pgrail'):
         bs.inputs['Metallic'].default_value=.54 if key=='pgglyph' else .39
         bs.inputs['Roughness'].default_value=.329

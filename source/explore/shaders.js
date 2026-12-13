@@ -279,6 +279,18 @@ export const surface=`
       }
     }
     if(kind==7)base+=spec*.26+fres*.09;
+    if(kind==21){
+      // Brushed steel on the Kaiwu plaque. Filter the horizontal grain
+      // once its pitch is smaller than a pixel, keeping the broad lobe.
+      float x=dot(xyz.xy,vec2(-normal.y,normal.x));
+      vec2 uv=vec2(x,xyz.z);
+      float pitch=fwidth(xyz.z);
+      float lines=(valueNoise(uv*vec2(2.46,346.))-.5)*(1.-smoothstep(.0011,.0059,pitch));
+      float ripple=.48*valueNoise(uv*vec2(.88,4.41))+.52*valueNoise(uv*vec2(1.44,1.76));
+      float glint=pow(max(0.,dot(ref,sun)),9.5)*(1.-sh);
+      vec3 tint=mix(vec3(.385,.363,.303),vec3(.904,.943,.987),smoothstep(-.47,.44,ref.z+.13*(ripple-.5)));
+      base=mix(base,tint,.282)+.116*lines+.06*(ripple-.5)+.263*glint+.146*fres;
+    }
     if(kind==20){
       // Cast metal, in metres. The raised stars and lettering are meshes.
       vec2 p=xyz.xy;
@@ -400,6 +412,7 @@ export const surface=`
         }
       }
       if(kind==6)evening=vec3(1.,.911,.662);
+      if(kind==22)evening+=base*(.758*info.w/255.);
       if(xyz.z<8.){
         float strength=texture2D(irradiance,clamp(xyz.xy/2048.+.5,0.,1.)).r*(1.-smoothstep(1.,8.,xyz.z));
         evening+=strength*vec3(.547,.391,.175)*(base*.646+.684);

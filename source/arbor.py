@@ -241,7 +241,7 @@ def prototype(k,var=0,high=True):
 def forest():
     from relief import grade
     import sakura
-    from plan import STAR,circle,PG
+    from plan import STAR,circle,PG,kw
     records=json.loads((ROOT/'source/trees.json').read_text(encoding='utf8'))
     placements=collections.defaultdict(list)
     rng=random.Random(13289)
@@ -252,6 +252,13 @@ def forest():
         if z<.12:z+=max(0.,grade(x,y)-.022)
         width=h*.1*w*rng.uniform(.85,1.08)
         if dist((x,y),circle)<17.3:continue
+        # S1, K1, K2. The apron and both rows of parking are open.
+        # The small trees at the bend are broadleaves, not tall redwoods.
+        if -134<x<-65 and 437<y<500:
+            u=(x-kw.c[0])*kw.u+(y-kw.c[1])*kw.v
+            v=(y-kw.c[1])*kw.u-(x-kw.c[0])*kw.v
+            if 63<u<80 and 12<v<41:continue
+            if 81<u<101 and 0<v<32.5:continue
         if k=='plane' and dist((x,y),PG(-34.63,-15.19))<.28:
             # The young crown is just at the edge of P2/33, leaving the
             # corner glazing visible. Keep it in the kerb planting band.
@@ -286,6 +293,10 @@ def forest():
             h=height
         if sakura.in_strip(x,y):continue
         placements[k,var].append(((x,y,z),t,(h*.1*w,width,h*.1)))
+    for x,y,z,t,w,h in [(55.36,15.21,.026,.318,.237,.447),(82.13,5.08,.031,.513,.591,.654),
+                        (88.236,11.41,.127,1.176,.418,.559),(95.06,24.3,.032,.838,.53,.642),
+                        (99.948,30.124,.037,-.31,.472,.537),(78.51,40.83,.039,.382,.442,.585)]:
+        placements['camphor',2 if HI and '--draft' not in sys.argv else 0].append((kw(x,y,z),t,(w,w*.963,h)))
     placements['camphor',3].append(((*circle,.892),.69,(1.698,1.61,1.208)))
     from cultivation import yard_trees
     from nursery import new_trees

@@ -64,13 +64,26 @@ sites=set()
 stats=Counter()
 def roundn(v):return round(float(v),4)
 def bbox(x):return [roundn(k)for k in (*x.min(0),*x.max(0))]
+# A light shade of stone is not an emitter. Identify actual luminaires
+# and backlit displays, irrespective of colour, with separate dusk accents.
+EMITTERS=frozenset("""
+lamp nightlight archlamp boatlamp postlamp redlamp brakelamp fleetled perflamp
+aclit acrearlight aqled klight kslide kscreenlit kstriplight yijlight caflit foodlit
+nwlit nwled nwmenu drlit drstrip drlamp drled studiolight liblit libled litpanel litline
+kwvelum kwatrium aqlight pgstrip litname litletters mdlight cliniclight facled dcled ledstrip
+""".split())
+NIGHT_ACCENTS={'gatelight':.128,'blade_light':.901,'tilelight':.334,'pglow':1.,'wxglow':1.}
+
+
 def getmat(m):
     if m in matids:return matids[m]
     k=m.name.lower().split('.')[0]if m else 'none'
     r,g,b,t=old.material(m)
     # 8 clear glass, 9 timber, 10 metallic mirror, 11 soft leaf, 12 paper.
     if k in ('pgchrome','pgfin','pgalloy','pgbrushed','pgsteel','pgglyph','pgrailcap'):t=7
-    if k in ('pgcork','pgboards'):t=9
+    if k in ('kwsteel','kwstain','kwletter','kwrim','kwgold'):t=7
+    if k in ('kwmetal','kwmetal2','kwmetal3'):t=21
+    if k in ('pgcork','pgboards','kwcedar','kwbench','kwwalnut','kwsoffit','kwwicker','kwwicker2','kwcoffee2','kwcoffee3','kwbrown'):t=9
     if 'panel' in k or k in ('curtainwhite','pgcurtain'):t=0
     if k in ('txvitre','txpanel','txglow'):t=2
     if k in ('hfchrome','tutop','acrim','txalum','tualu','txgrey','tufin','tutrim','acgrille','acgrey','tusilver'):t=7
@@ -81,7 +94,9 @@ def getmat(m):
     if k in ('drmirror','mirror','polishedglass','poolmirror'):t=10
     if k.startswith(('leaf_','leaflet','bloom_','grassblade','crown_','sakura_','blade_')) or k in ('darkleaf','leaf','willow','flower','reed','stem','petals','maple','pine','hedge','grassblade','lawnblade'):t=11
     if any(k.startswith(s)for s in ['libpage','book_','bookedge','drpaper','drbook']):t=12
-    if k in ('aclit','acrearlight','klight','kslide','kscreenlit','kstriplight','nwlit','nwled','nwmenu','drlit','drstrip','drlamp','studiolight','liblit','libled','litpanel','litline','aqlight','pgstrip') or k.endswith(('light','emit','led'))and max(r,g,b)>172:t=6
+    if t==6:t=0
+    if k in EMITTERS:t=6
+    if k in NIGHT_ACCENTS:t=22
     if k.startswith(('birdneck','birdcover','birdflight','birdrachis','feather','wing','mhead','mbody')) or k=='quill':t=14
     if k.startswith(('birdchick','birdwhite','down')) or k in ('wingcream','feathercream','winggray'):t=15
     if k in ('rediris','pupil','eyehigh','birdglaze','billivory','billred','billdark','billcoal','billrose','birdnail','birdmask'):t=16
@@ -106,6 +121,7 @@ def getmat(m):
     scale=round(tx[1]*25)if tx else 0
     strength=round(tx[2]*244)if tx else 0
     typetex=164 if k in ('rxglass','rxskyglass') else 233 if k=='orchardmilk' else 186 if k in ('libfacadeglass','yijglass') else 128 if k in ('dcskyglass','tjroundglass','arailglass','xcglasswall') else 83
+    if t==22:typetex=round(255*NIGHT_ACCENTS[k])
     a=[int(p)for p in (r,g,b,t,tex,min(255,scale),strength,typetex)]
     n=bind_material(m.name if m else '@default',a)
     matids[m]=n

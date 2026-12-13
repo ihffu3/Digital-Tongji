@@ -269,6 +269,10 @@ class Posts:
             if k=='路灯':
                 # A paired standard is modelled from G1 at the Decai plaza.
                 ps[:]=[p for p in ps if dist(p[0][:2],(-210.64,321.24))>1.]
+                from planted import kw
+                for i,(loc,turn,sc) in enumerate(ps):
+                    if dist(loc[:2],kw(78.05,24.52))<.16:ps[i]=(kw(75.876,36.71,.14),turn,sc)
+                    if dist(loc[:2],kw(87.24,15.23))<.16:ps[i]=(kw(85.75,8.736,.085),turn,sc)
             if not ps:continue
             cloud(label,FURN,ps,template() if template else lamppost(False,k=='迎宾灯'),lamppost(True,k=='迎宾灯') if not template and HI else None,SD)
         return self

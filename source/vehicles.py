@@ -154,6 +154,7 @@ def bicycle(m,high):
             b.block((.685,0),.031,.256,.786,.102,m)
     return b.save((0,0,0),True)
 def parking_bays(posts):
+    from planted import kw
     rng=posts.rng
     b=Body('地面停车位 · 划线与挡轮器',MOB)
     models=[('carwhite',False),('cargrey',True),('carblack',False),('carwhite',True),('carred',False),('carblue',False)]
@@ -171,6 +172,7 @@ def parking_bays(posts):
                 decai=c==(-221,337) and sign<0
                 skip=decai and not (i<=2 or 8<=i<=12)
                 if c==(-221,337) and sign>0 and 2<=i<=7:skip=True
+                if c==(-116,490) or dist(c,kw(58.735,28.554))<.01:skip=True
                 if skip:cleared+=1
                 if decai and i>=8:y=-2.849
                 if not skip:
@@ -185,7 +187,19 @@ def parking_bays(posts):
                 model=rng.choices(list(range(len(models))),[27,17,21,13,5,4])[0]
                 sc=rng.uniform(.913,1.022)
                 q=a(x+rng.uniform(-.13,.13),y+rng.uniform(-.129,.119))
-                if not skip:posts.group['汽车'+str(model)].append(((*q,.096),theta,(sc,sc,sc)))
+                if not skip and not (c==(-78,437) and sign>0):
+                    posts.group['汽车'+str(model)].append(((*q,.096),theta,(sc,sc,sc)))
+    # Kaiwu. Leave the area by the nameplate open, as in K1.
+    for x,y,n,sign in [(62.736,27.692,8,1),(69.179,17.026,3,-1)]:
+        for j in range(n+1):
+            b.block(kw(x+2.587*j,y),.082,5.098,.134,.005,'line',kw.t)
+        b.block(kw(x+1.2935*n,y+sign*2.516),2.587*n,.074,.134,.005,'line',kw.t)
+        for j in range(n):
+            for side in [1,-1]:
+                q=kw(x+(j+.5)*2.587+side*.74,y+sign*1.916)
+                b.block(q,.578,.139,.135,.097,'rubber',kw.t)
+                b.block(q,.268,.141,.228,.009,'gold',kw.t)
+    posts.group['汽车0'].append((kw(76.948,27.66,.138),kw.t-pi/2+.014,(.986,)*3))
     b.save()
     for j,(m,suv) in enumerate(models):
         cloud(('SUV' if suv else '轿车')+' · '+m,MOB+'/停车区',posts.group['汽车'+str(j)],car(m,False,suv),car(m,True,suv) if HI else None,SD)
@@ -266,6 +280,12 @@ def bike_parking(posts):
     # The row in P2/33 leaves the steps and escalator completely clear.
     for x,y,t,paint in [(-39.04,-6.747,.07,'mattebike'),(-33.514,-6.67,-.314,'navybike'),(-19.306,-7.387,-.471,'greenbike')]:
         posts.group[paint].append((PG(x,y,.164),PG.t+t+pi/2,(1.,1.,1.)))
+    from planted import kw
+    for i,j in enumerate((0,1,2,4,5,7,8,9,11,13)):
+        side=1 if j%3 else -1
+        theta=kw.t+(.052,-.034,.018,-.087)[i%4]+(pi if side>0 else 0)
+        loc=kw(66.254+side*1.089,41.976+j*.764,.146)
+        posts.group[options[(2*j+1)%5]].append((loc,theta,(.98,)*3))
     from materials_hall import entry
     for x,y,turn,paint in [(5.87,-17.7,.188,'greenbike'),(4.86,-17.476,-.229,'bluebike'),
                             (7.076,-16.132,.44,'navybike'),(9.868,-13.96,.173,'bluebike'),(11.03,-13.439,-.196,'greenbike')]:
