@@ -1,0 +1,630 @@
+import * as T from 'three';
+import {getSurfaces} from './loader.js';
+import {roomLighting} from './lighting.js';
+
+export const vertex=`
+  attribute vec4 dye;
+  attribute vec4 recipe;
+  varying vec4 RGB;
+  varying vec4 info;
+  varying vec3 relative;
+  varying vec3 smoothN;
+  void main(){
+    vec4 p=vec4(position,1.);
+    #ifdef USE_INSTANCING
+      p=instanceMatrix*p;
+    #endif
+    p=modelMatrix*p;
+    relative=p.xyz-cameraPosition;
+    smoothN=normal;
+    #ifdef USE_INSTANCING
+      smoothN=mat3(instanceMatrix)*smoothN;
+    #endif
+    RGB=vec4(dye.rgb*(1./255.),dye.a);
+    info=recipe;
+    gl_Position=projectionMatrix*viewMatrix*p;
+  }
+`;
+export const depthVertex=`
+  varying float height;
+  void main(){
+    vec4 p=vec4(position,1.);
+    #ifdef USE_INSTANCING
+      p=instanceMatrix*p;
+    #endif
+    p=modelMatrix*p;height=p.z;
+    gl_Position=projectionMatrix*viewMatrix*p;
+  }
+`;
+export const depthFragment=`
+  uniform float cut;
+  varying float height;
+  void main(){if(height>cut)discard;gl_FragColor=vec4(1.);}
+`;
+export const surface=`
+  precision highp sampler2DArray;
+  ${roomLighting}
+  uniform sampler2DArray tiles;
+  uniform sampler2D depth0;
+  uniform mat4 shadow0;
+  uniform vec2 bias0;
+  uniform mat4 shadowLocal;
+  uniform sampler2D depthLocal;
+  uniform float nearShading;
+  uniform vec3 biasLocal;
+  uniform sampler2D irradiance;
+  uniform sampler2D refWater;
+  uniform mat4 refProjection;
+  uniform float reflection;
+  uniform float refLevel;
+  uniform vec4 refPlane;
+  uniform float wallReflection;
+  uniform vec3 sun;
+  uniform vec3 paper;
+  uniform float cut;
+  uniform float night;
+  uniform float gold;
+  uniform float clay;
+  uniform float inside;
+  uniform float quality;
+  uniform float outside;
+  uniform float textures;
+  uniform vec2 kernel;
+  uniform float pass;
+  uniform float selected;
+  varying vec4 RGB;
+  varying vec4 info;
+  varying vec3 relative;
+  varying vec3 smoothN;
+  float hash(vec2 uv){
+    vec3 p=fract(vec3(uv.xyx)*vec3(.1031,.103,.0973));
+    p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
+  }
+  float valueNoise(vec2 p){
+    vec2 k=floor(p),u=fract(p);
+    u=u*u*(3.-2.*u);
+    return mix(mix(hash(k),hash(k+vec2(1.,0.)),u.x),
+               mix(hash(k+vec2(0.,1.)),hash(k+1.),u.x),u.y);
+  }
+  float campusShade(vec3 w,float lum){
+    vec3 p=(shadow0*vec4(w,1.)).xyz*.5+.5;
+    vec3 q=abs(p-.5);
+    if(max(q.x,max(q.y,q.z))>=.499)return 0.;
+    float t=p.z-bias0.y*(.87+1.21*(1.-lum));
+    vec2 uv=p.xy;
+    float v=step(texture2D(depth0,uv).r,t);
+    if(quality<.3)return v;
+    vec2 a=mat2(kernel,vec2(-kernel.y,kernel.x))*vec2(.648,1.119)*bias0.x;
+    vec2 b=vec2(-a.y,a.x);
+    float z=step(texture2D(depth0,uv+a).r,t)+step(texture2D(depth0,uv-a).r,t)+
+            step(texture2D(depth0,uv+b).r,t)+step(texture2D(depth0,uv-b).r,t);
+    float avg=(z+v*1.55)/5.55;
+    if(quality>.89&&bias0.y<.00026){
+      a*=1.931;b*=1.931;
+      float n=step(texture2D(depth0,uv+a).r,t)+step(texture2D(depth0,uv-a).r,t)+
+          step(texture2D(depth0,uv+b).r,t)+step(texture2D(depth0,uv-b).r,t);
+      avg=mix(avg,n*.25,.244);
+    }
+    return avg;
+  }
+  float detailShade(vec3 p,float lum){
+    float bias=biasLocal.y*(.816+1.388*(1.-lum));
+    float t=p.z-bias;
+    vec2 uv=p.xy;
+    float occ=texture2D(depthLocal,uv).r;
+    float v=step(occ,t);
+    if(quality<.3)return v;
+    // The gap from receiver to occluder approximates the disk subtended
+    // by the sun. Fine contacts stay sharp while distant foliage softens.
+    vec2 e=mat2(kernel,vec2(-kernel.y,kernel.x))*vec2(.73,.691);
+    vec2 d=vec2(-e.y,e.x);
+    vec2 a=e*biasLocal.x;
+    vec2 b=d*biasLocal.x;
+    vec4 nearby=vec4(texture2D(depthLocal,uv+a).r,texture2D(depthLocal,uv-a).r,
+                     texture2D(depthLocal,uv+b).r,texture2D(depthLocal,uv-b).r);
+    vec4 fronts=step(nearby,vec4(t));
+    float sum=v+dot(fronts,vec4(1.));
+    float gap=(v*(t-occ)+dot(fronts,vec4(t)-nearby))/max(1.,sum);
+    float radius=clamp(.824+biasLocal.z*gap,1.412,7.54);
+    a*=radius;b*=radius;
+    float other=step(texture2D(depthLocal,uv+a).r,t)+step(texture2D(depthLocal,uv-a).r,t)
+               +step(texture2D(depthLocal,uv+b).r,t)+step(texture2D(depthLocal,uv-b).r,t);
+    return mix(sum*.2,other*.25,mix(.28,.586,smoothstep(1.5,6.,radius)));
+  }
+  float shade(vec3 w,float lum){
+    vec3 p=(shadowLocal*vec4(w,1.)).xyz*.5+.5;
+    vec3 q=abs(p-.5);
+    float edge=max(q.x,max(q.y,q.z));
+    float localWeight=nearShading*(1.-smoothstep(.419,.49,edge));
+    float light=0.;
+    if(localWeight>.001)light=detailShade(p,lum);
+    if(localWeight<.999)light=mix(campusShade(w,lum),light,localWeight);
+    return light;
+  }
+  vec3 skyRef(vec3 ray){
+    float k=smoothstep(-.115,.246,ray.z);
+    vec3 sky=mix(vec3(.76,.845,.86),vec3(.26,.514,.716),smoothstep(.03,.77,ray.z));
+    float cloud=smoothstep(.428,.721,valueNoise(ray.xy*vec2(18.,12.)/(.55+abs(ray.z))*1.3));
+    if(gold>.5){
+      float beam=max(dot(ray,sun),0.);
+      sky=mix(vec3(1.,.764,.554),vec3(.325,.557,.735),smoothstep(.0,.61,ray.z));
+      sky+=vec3(.321,.195,.074)*pow(beam,7.)+vec3(1.,.762,.443)*pow(beam,760.);
+    }
+    float line=.93+.122*hash(floor(ray.xy*5.));
+    return mix(vec3(.125,.213,.228)*line,sky+cloud*.117,k);
+  }
+  void main(){
+    vec3 xyz=relative+cameraPosition;
+    if(xyz.z>cut||(reflection<-.5&&dot(refPlane,vec4(xyz,1.))<=.002))discard;
+    vec3 look=-relative;
+    float dst=length(look);
+    vec3 eye=look/max(.0001,dst);
+    vec3 nf=cross(dFdx(relative),dFdy(relative));
+    vec3 normal=nf*inversesqrt(max(dot(nf,nf),1e-30));
+    float nq=dot(smoothN,smoothN);
+    if(nq>.063){
+      vec3 n=smoothN*inversesqrt(nq);
+      if(dot(n,eye)<0.)n=-n;
+      normal=normalize(mix(normal,n,.942));
+    }
+    float lum=max(0.,dot(normal,sun));
+    float sh=shade(xyz,lum);
+    float day=lum*(1.-sh);
+    float up=normal.z*.5+.5;
+    float fres=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
+    vec3 ref=reflect(-eye,normal);
+    float spec=pow(clamp(dot(ref,sun),0.,1.),33.);
+    int kind=int(RGB.a+.4);
+    bool leaf=(kind==3||kind==11);
+    bool windowPane=(kind==2||kind==8);
+    vec3 base=RGB.rgb;
+    float opacity=1.;
+    if(pass>1.5){
+      gl_FragColor=vec4(paper*(1.-sh*.143),1.);
+      return;
+    }
+    if(info.x>.5 && dst<294. && textures>.5 && clay<.5 && quality>.15){
+      vec3 a=abs(normal);
+      vec2 uv=a.z>=max(a.x,a.y)?xyz.xy:a.x>a.y?xyz.yz:xyz.xz;
+      uv*=25./max(1.,info.y);
+      vec3 sampleC=texture(tiles,vec3(uv,info.x-1.)).rgb;
+      vec3 meanC=textureLod(tiles,vec3(uv,info.x-1.),10.).rgb;
+      vec3 ratio=clamp((sampleC+.065)/(meanC+.065),.16,1.88);
+      float amount=clamp(info.z*.0044,0.,.96)*(1.-smoothstep(58.,294.,dst));
+      base*=mix(vec3(1.),ratio,amount);
+      base+=.07*(sampleC-meanC);
+    }
+    if(kind==4){
+      float patches=.934+.073*sin(xyz.x*.139+.9)*sin(xyz.y*.071)+.044*hash(floor(xyz.xy*1.31));
+      base*=patches*vec3(.913,.984,.934);
+    }
+    if(kind==9&&dst<60.&&quality>.24){
+      vec3 an=abs(normal);
+      vec2 point=an.z>.65?xyz.xy:vec2(xyz.x+xyz.y,xyz.z);
+      float stripe=.78*valueNoise(point*vec2(29.8,1.17))+.22*valueNoise(point*vec2(396.,.474));
+      base*=.894+.178*stripe;
+    }
+    if(leaf){
+      float t=sin(xyz.x*.42+sin(xyz.y*.58))*.5+.5;
+      float wash=1.-smoothstep(.53,.737,base.r);
+      base=mix(base,vec3(.22,.401,.26),.113*wash)*mix(1.,.891+t*.146,wash);
+    }
+    vec3 fill=vec3(.478,.531,.588)+up*vec3(.236,.234,.241);
+    vec3 energy=fill+day*vec3(.509,.455,.374);
+    energy*=1.-sh*.061;
+    if(leaf){
+      energy=mix(energy,vec3(.587,.652,.622)+day*.56,.26);
+      float pale=smoothstep(.56,.872,base.r);
+      float back=max(0.,dot(-normal,sun))*(1.-sh);
+      energy=mix(energy,vec3(.801,.758,.754)+day*vec3(.344,.308,.256)+back*vec3(.266,.221,.156),.817*pale);
+    }
+    if(gold>.5){
+      energy=vec3(.357,.418,.538)+vec3(.211,.209,.193)*up+day*vec3(.792,.461,.195);
+      if(leaf){
+        energy+=day*vec3(.224,.115,.019);
+        energy+=vec3(.346,.162,.025)*pow(max(0.,dot(-eye,sun)),5.)*(1.-.62*sh);
+      }
+    }
+    vec3 glow=vec3(0.),shine=vec3(0.);
+    float gloss=kind==7?.71:kind==9?.18:kind==8?.62:kind==17?.91:.047;
+    if(inside>.0&&clay<.5){
+      if(lightCount>0&&dst<68.&&quality>.15){
+        glow=localLight(xyz,normal,ref,gloss,shine,quality<.34?min(6,lightCount):lightCount);
+        glow*=1.-smoothstep(43.,68.,dst);
+      }
+      vec3 bounce=vec3(.657,.634,.609)+up*vec3(.154,.139,.119);
+      vec3 beam=day*(gold>.5?vec3(.447,.277,.113):vec3(.297,.246,.188));
+      vec3 diffuse=vec3(.61)*(1.-exp(-glow*1.26));
+      vec3 interior=bounce+beam+vec3(.103,.093,.089)+diffuse-sh*.049;
+      if(lightCount==0)interior+=vec3(.088,.092,.092);
+      energy=mix(energy,interior,inside*(1.-smoothstep(27.,121.,dst)));
+    }
+    if(windowPane){
+      vec3 sky=skyRef(ref);
+      float f=mix(.156,.52,fres);
+      base=mix(base,sky,f)+spec*.344;
+      energy=mix(energy,vec3(.932),.42);
+      if(kind==8&&pass>.5){
+        float a=info.w/255.;
+        opacity=clamp(mix(a,.117,inside)+fres*.118,.135,.87);
+        if(clay>.5)opacity=.44;
+      }
+    }
+    if(kind==7)base+=spec*.26+fres*.09;
+    if(kind==14||kind==15){
+      // Dark, overlapping coverts give a grazing blue sheen. Down has
+      // broader half-shadow and softer transmission at the edge.
+      float velvet=pow(fres,.514);
+      float behind=pow(max(0.,dot(-eye,sun)),3.);
+      if(kind==14){
+        vec3 hue=gold>.5?vec3(1.,.742,.51):vec3(.846,.904,1.);
+        float satin=pow(clamp(dot(ref,sun),0.,1.),18.)*(1.-sh);
+        float dark=1.-.64*smoothstep(.25,.76,base.g);
+        base+=hue*dark*(.073*satin+.031*day+.087*velvet*(.735+behind*.57)+.031*up);
+      }else{
+        energy=mix(energy,vec3(.881,.844,.796)+.26*day,.461);
+        base+=vec3(.99,.922,.861)*velvet*(.048+.133*behind);
+      }
+    }
+    if(kind==16||kind==17){
+      float e=kind==16?.066:.038;
+      float point=pow(clamp(dot(ref,sun),0.,1.),kind==16?124.:94.);
+      vec3 env=skyRef(ref)*mix(1.,.35,inside);
+      base=mix(base,env,clamp(e+.423*fres,0.,.71));
+      base+=vec3(1.,.955,.938)*point*(1.-sh)*(kind==16?.672:.327);
+      if(kind==17&&inside>.3)base+=vec3(.014,.016,.023)*up;
+    }
+    if(kind==10){base=mix(vec3(.66,.745,.766),skyRef(ref),.25);energy=vec3(1.1);}
+    if(kind==6)energy=vec3(1.096,1.058,1.018);
+    vec3 reflected=vec3(0.);
+    float factor=0.;
+    bool water=(kind==1||kind==13);
+    if(water){
+      if(reflection<-.5)discard;
+      bool indoor=kind==13;
+      vec2 loc=xyz.xy;
+      float fade=1.-smoothstep(65.,315.,dst);
+      float n=valueNoise(loc*vec2(.773,3.175)+7.14);
+      float d=valueNoise(loc*vec2(2.19,9.13)+1.281);
+      float j=valueNoise(loc*vec2(6.771,19.1)+.49);
+      float z=((n-.5)*.64+(d-.5)*.34+(j-.5)*.27)*fade;
+      float e=(valueNoise(loc*vec2(8.4,4.6))-.5)*fade;
+      // Vary ripple scale in world units. A raised wave ring displaces
+      // the image of the opposite shore as well as its specular normal.
+      float closeUp=1.-smoothstep(4.,35.,dst);
+      float fine0=0.;
+      if(closeUp>.001&&quality>.34){
+        vec2 pos=vec2(loc.x*.845+loc.y*.535,loc.x*-.535+loc.y*.845);
+        fine0=closeUp*((valueNoise(pos*vec2(17.9,51.84))-.5)*.113+
+                  (valueNoise(pos*vec2(49.1,101.4))-.5)*.051);
+        z+=fine0;
+      }
+      vec2 slope=vec2(.019*e+.025*fine0,.081*z)*(indoor?.57:1.);
+      if(nq>.06){
+        vec2 right=vec2(viewMatrix[0].x,viewMatrix[1].x);
+        vec2 away=vec2(-right.y,right.x);
+        slope+=vec2(dot(normal.xy,right),dot(normal.xy,away))*.24;
+      }
+      vec3 wave=normalize(ref+vec3(slope.x,slope.x*.7,slope.y));
+      base=mix(vec3(.123,.279,.284),vec3(.196,.386,.423),.52+.28*sin(loc.x*.022));
+      if(indoor)base=vec3(.156,.533,.672);
+      float f=clamp(.091+.852*fres+.136*z,.054,.912);
+      if(indoor)f*=.725;
+      reflected=skyRef(wave);
+      if(night>.5)reflected=vec3(.107,.196,.276);
+      if(reflection>.5&&wallReflection<.5&&abs(refLevel-xyz.z)<.11){
+        vec4 world=refProjection*vec4(xyz,1.);
+        vec2 coord=world.xy/world.w*.5+.5;
+        float fac=smoothstep(.0,.013,min(min(coord.x,1.-coord.x),min(coord.y,1.-coord.y)));
+        vec2 uv=clamp(coord+slope*vec2(.41,.56)*fac,.001,.999);
+        vec4 o=texture2D(refWater,uv);
+        vec2 duv=vec2(.00041,.0008+.0017*abs(e));
+        o=.53*o+.235*(texture2D(refWater,uv+duv)+texture2D(refWater,uv-duv));
+        reflected=mix(reflected,o.rgb/max(.568,o.w),o.w);
+      }else if(!indoor)f*=.741;
+      if(indoor)opacity=clamp(.342+f*.91,.35,.94);
+      factor=clamp(f+(indoor?.037:.048)*fade,0.,.83);
+      base+=.096*z+.021*(j-.5)+.435*pow(clamp(dot(wave,sun),0.,1.),121.)*fade;
+      energy=vec3(.931-sh*.237);
+    }
+    if(clay>.5){
+      base=leaf?vec3(.478,.603,.528):water?vec3(.486,.677,.73):
+           windowPane?vec3(.629,.719,.767):kind==5?vec3(.61,.636,.648):
+           kind==4?vec3(.756,.786,.713):vec3(.901,.892,.863);
+      energy=mix(energy,energy*energy,.244);
+    }
+    vec3 col=base*energy;
+    col+=shine*(.042+.16*gloss+.127*fres);
+    col*=.945+.055*smoothstep(.08,3.3,xyz.z);
+    if(night>.5){
+      vec3 evening=col*mix(vec3(.304,.407,.585),vec3(.532,.573,.624),inside)+vec3(.025,.032,.054);
+      if(windowPane){
+        vec2 cell=vec2(floor((xyz.x+xyz.y)*.295),floor((xyz.z+.95)*.253));
+        float glow=smoothstep(.331,.803,hash(cell));
+        float gate=smoothstep(0.,.16,fract((xyz.z+.74)/3.762))*smoothstep(.0,.121,1.-fract((xyz.z+.74)/3.762));
+        evening=mix(evening,vec3(1.,.872,.654),(.83-.397*inside)*gate*glow);
+      }
+      if(kind==6)evening=vec3(1.,.911,.662);
+      if(xyz.z<8.){
+        float strength=texture2D(irradiance,clamp(xyz.xy/2048.+.5,0.,1.)).r*(1.-smoothstep(1.,8.,xyz.z));
+        evening+=strength*vec3(.547,.391,.175)*(base*.646+.684);
+      }
+      if(inside>.0){
+        evening+=inside*(min(glow*.28,vec3(.53))*base*vec3(1.,.892,.805)+shine*(.068+.147*fres));
+        if(solo>.5){
+          vec3 stage=vec3(.302,.327,.39)*base+base*min(glow*.409,vec3(1.53));
+          evening=mix(evening,stage+shine*(.078+.214*fres)+min(glow*.033,vec3(.092)),.942);
+        }
+      }
+      col=evening;
+    }
+    if(water&&clay<.5)col=mix(col,reflected*vec3(.849,.913,.926),factor);
+    if(kind==10&&clay<.5&&wallReflection>.5&&reflection>.5&&abs(dot(refPlane,vec4(xyz,1.)))<.0045){
+      vec4 m=refProjection*vec4(xyz,1.);
+      vec2 uv=clamp(m.xy/m.w*.5+.5,.001,.999);
+      vec4 r=texture2D(refWater,uv);
+      col=mix(col,r.rgb/max(.38,r.w)*vec3(.916,.949,.944),clamp(r.w,0.,.979));
+    }
+    if(gold>.5){
+      float da=clamp(dot(-eye,sun),0.,1.);
+      float veil=pow(da,9.)*smoothstep(.5,132.,dst)*(.3-.23*inside);
+      col=mix(col,vec3(1.,.74,.436),veil);
+      if(water)col+=vec3(1.,.717,.362)*pow(clamp(dot(ref,sun),0.,1.),137.)*(.32+.46*valueNoise(xyz.xy*vec2(12.,35.)));
+    }
+    if(selected>.0)col=mix(col,night>.5?vec3(.972,.782,.434):vec3(.087,.711,.597),selected*(.13+.15*fres));
+    if(cut<90.&&cut-xyz.z<clamp(dst*.0019,.027,.123))col=mix(col,vec3(1.,.424,.209),.91);
+    // Keep aerial terrain legible, even when off-campus context is on.
+    float horizon=outside*(1.-smoothstep(46.,156.,cameraPosition.z));
+    float fog=mix(.214*smoothstep(280.,4370.,dst),1.-exp(-pow(max(0.,dst-142.)/1740.,1.25)),horizon);
+    col=mix(col,paper,fog);
+    gl_FragColor=vec4(col,opacity);
+  }
+`;
+export function surfaceTiles(){
+  const empty=new T.DataArrayTexture(new Uint8Array([255,255,255,255]),1,1,1);
+  empty.needsUpdate=true;
+  return empty;
+}
+export async function loadTiles(maxSize){
+  const items=await getSurfaces();
+  const w=Math.min(maxSize,1024);
+  const c=document.createElement('canvas');
+  c.width=w;c.height=w;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  const bytes=new Uint8Array(w*w*4*items.length);
+  for(let i=0;i<items.length;i++){
+    const img=new Image();
+    img.src=items[i];await img.decode();
+    g.drawImage(img,0,0,w,w);
+    bytes.set(g.getImageData(0,0,w,w).data,i*4*w*w);
+    items[i]='';
+  }
+  const t=new T.DataArrayTexture(bytes,w,w,items.length);
+  t.format=T.RGBAFormat;t.generateMipmaps=true;t.magFilter=T.LinearFilter;
+  t.minFilter=T.LinearMipmapLinearFilter;t.wrapS=t.wrapT=T.RepeatWrapping;
+  t.anisotropy=4;t.needsUpdate=true;
+  return t;
+}
+
+// A single full-screen pass adds contact shading using scene depth. It also
+// fills uncovered pixels with a sky at street level (paper in tabletop mode).
+export const quadV=`
+  varying vec2 at;
+  void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}
+`;
+export const quadF=`
+  uniform sampler2D image0;
+  uniform vec2 kernel;
+  uniform float weight;
+  uniform sampler2D sceneZ;
+  uniform vec2 pixel;
+  uniform vec2 lens;
+  uniform vec2 optics;
+  uniform vec3 paper;
+  uniform float exterior;
+  uniform float night;
+  uniform float gold;
+  uniform float quality;
+  uniform float ortho;
+  uniform vec2 nf;
+  uniform mat3 skyTurn;
+  uniform vec2 offset0;
+  uniform vec3 sun;
+  varying vec2 at;
+  float depth(vec2 p){
+    float v=textureLod(sceneZ,p,0.).r;
+    if(ortho>.5)return mix(nf.x,nf.y,v);
+    return nf.x*nf.y/(nf.y+v*(nf.x-nf.y));
+  }
+  float noise0(vec2 p){
+    vec3 p3=fract(p.xyx*.1031);
+    p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);
+  }
+  float noise1(vec2 p){
+    vec2 i=floor(p),f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(noise0(i),noise0(i+vec2(1.,0.)),f.x),
+               mix(noise0(i+vec2(0.,1.)),noise0(i+1.),f.x),f.y);
+  }
+  vec3 overhead(){
+    if(exterior<.01)return paper*(1.018-.038*dot(at-.5,at-.5));
+    vec3 d=normalize(skyTurn*vec3((at*2.-1.+offset0)*lens,-1.));
+    float h=max(0.,d.z),k=smoothstep(-.03,.83,h);
+    vec3 sky=mix(vec3(.849,.901,.929),vec3(.227,.522,.818),pow(k,.49));
+    vec2 uv=d.xy/(.258+h)*4.37;
+    float norm=noise1(uv)*.54+noise1(uv*1.955-.312)*.26+noise1(uv*4.157)*.136+noise1(uv*10.73)*.064;
+    float cloud=smoothstep(.414,.698,norm);
+    sky=mix(sky,vec3(.948,.968,.976),cloud*smoothstep(.0,.29,h)*.747);
+    float da=clamp(dot(d,sun),0.,1.);
+    sky+=.126*pow(da,9.)+.76*pow(da,800.);
+    if(gold>.5){
+      vec3 horizon=mix(vec3(1.,.838,.662),vec3(.337,.573,.767),pow(smoothstep(.006,.711,h),.536));
+      vec3 cloudColor=mix(vec3(.681,.642,.625),vec3(1.,.844,.668),cloud);
+      sky=mix(horizon,cloudColor,.635*cloud*smoothstep(.0,.125,h));
+      sky+=vec3(.23,.138,.031)*pow(da,9.)+vec3(.64,.435,.176)*pow(da,151.)+vec3(1.)*pow(da,6275.);
+    }
+    sky=mix(sky,mix(vec3(.272,.365,.514),vec3(.056,.124,.213),pow(k,.41))+cloud*.029,night);
+    return mix(paper,sky,exterior);
+  }
+  float ambient(vec2 uv,float z){
+    // Opposite samples cancel slopes of flat floors and slanting roofs.
+    float ppm=1./max(.000001,2.*lens.y*pixel.y*(ortho>.5?1.:z));
+    float radius=clamp(.746*ppm,2.25,15.5);
+    float sum=0.;
+    float m=1./ppm;
+    vec2 dir=mat2(kernel,vec2(-kernel.y,kernel.x))*vec2(.662,.748);
+    for(int i=0;i<6;i++){
+      float s=radius*(.162+float(i)*.157);
+      vec2 v=round(dir*s)*pixel;
+      vec2 dz=vec2(z-depth(uv+v),z-depth(uv-v));
+      float rad=max(length(v/pixel),.43)*m;
+      float fadeIn=smoothstep(.0,.5,z);
+      vec2 rel=dz/(rad+.0001);
+      vec2 w=vec2(1.)-smoothstep(vec2(1.6),vec2(7.35),abs(rel));
+      vec2 line=clamp(rel-.068,-1.,1.)*w;
+      sum+=max(0.,line.x+line.y)*fadeIn;
+      dir=mat2(.339,.941,-.941,.339)*dir;
+    }
+    return 1.-clamp(sum*.048,0.,.36);
+  }
+  // Compact circle-of-confusion gather. Never mix a sharp foreground
+  // sample into a distant background. Rotated taps converge at rest.
+  float defocus(float z){
+    return ortho>.5?1.-z/optics.x:1.-optics.x/max(.001,z);
+  }
+  vec4 softened(vec4 center,float z,float radius){
+    vec2 direction=kernel;
+    vec4 sum=center;
+    float total=1.;
+    float inv=max(1.,optics.x/max(z,.0001));
+    int N=quality<.34?8:24;
+    for(int i=0;i<24;i++){
+      if(i>=N)break;
+      float q=sqrt((float(i)+.5)/float(N));
+      vec2 at1=at+direction*(q*radius)*pixel;
+      float sampleZ=depth(at1);
+      float rel=defocus(sampleZ);
+      float atten=1.-smoothstep(.017,.146,(z-sampleZ)/max(.001,z));
+      if(z<optics.x)atten=1.-smoothstep(.052,.363,abs(sampleZ/z-1.));
+      float weight=atten*smoothstep(.0,.098*inv,abs(rel));
+      sum+=texture2D(image0,at1)*weight;
+      total+=weight;
+      direction=mat2(-.737368,.67549,-.67549,-.737368)*direction;
+    }
+    return sum/total;
+  }
+  void main(){
+    vec2 aligned=(floor(at/pixel)+.5)*pixel;
+    float z=depth(aligned);
+    // Sky is composited through coverage, not just a single depth tap.
+    // This preserves thin foliage and glass against a pale or twilight sky.
+    vec4 layer=texture2D(image0,at);
+    float blur=0.;
+    if(optics.x>.0){
+      float coc=abs(defocus(z))*optics.y/pixel.y;
+      blur=clamp(coc-.47,0.,34.);
+      if(blur>.33)layer=mix(layer,softened(layer,z,blur),smoothstep(.33,1.277,blur));
+    }
+    if(layer.a<.001){gl_FragColor=vec4(overhead(),weight);return;}
+    vec3 c=layer.rgb/max(.001,layer.a);
+    if(quality>.44&&z<nf.y*.98)c*=mix(ambient(aligned,z),1.,smoothstep(.56,8.,blur));
+    c=(c-.427)*1.043+.430;
+    c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.06);
+    c+=.0018*(noise0(gl_FragCoord.xy)-.5);
+    if(layer.a<.999)c=mix(overhead(),clamp(c,0.,1.),layer.a);
+    gl_FragColor=vec4(c,weight);
+  }
+`;
+// Stationary views only. Every sample re-projects the actual scene, including
+// foliage, fine detail and alpha-tested silhouettes. The AO and shadow kernels
+// rotate independently of the projection. No previous camera pose is reused.
+const offsets=[[0,0],[-.374,.129],[.374,-.129],[.129,.374],[-.129,-.374],
+  [-.27,-.315],[.27,.315],[.304,-.275],[-.304,.275]];
+export function postPass(renderer,shared){
+  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,2);
+  const rtt=new T.WebGLRenderTarget(2,2,{depthBuffer:true,stencilBuffer:false});
+  rtt.depthTexture=new T.DepthTexture(2,2,T.UnsignedIntType);
+  const history=new T.WebGLRenderTarget(2,2,{depthBuffer:false,stencilBuffer:false,generateMipmaps:false});
+  const uniforms={
+    image0:{value:rtt.texture},sceneZ:{value:rtt.depthTexture},pixel:{value:new T.Vector2()},
+    nf:{value:new T.Vector2()},lens:{value:new T.Vector2()},offset0:{value:new T.Vector2()},skyTurn:{value:new T.Matrix3()},
+    paper:shared.paper,night:shared.night,gold:shared.gold,exterior:shared.outside,quality:shared.quality,sun:shared.sun,ortho:{value:0},
+    kernel:shared.kernel,weight:{value:1},optics:shared.optics
+  };
+  const mat=new T.ShaderMaterial({uniforms,vertexShader:quadV,fragmentShader:quadF,depthTest:false,depthWrite:false,
+    transparent:true,forceSinglePass:true});
+  const present=new T.ShaderMaterial({uniforms:{pic:{value:history.texture}},vertexShader:quadV,
+    fragmentShader:'uniform sampler2D pic;varying vec2 at;void main(){gl_FragColor=vec4(texture2D(pic,at).rgb,1.);}',
+    depthTest:false,depthWrite:false});
+  const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);
+  quad.frustumCulled=false;scene.add(quad);
+  const original=new T.Matrix4(),clear=new T.Color();
+  let timer=0,pending=0,passes=0,max=0,rev=0;
+  function stop(){
+    rev++;
+    if(timer){clearTimeout(timer);timer=0}
+    if(pending){cancelAnimationFrame(pending);pending=0}
+  }
+  function apply(source,camera,w,h,samples,count=1){
+    stop();
+    const id=rev;
+    if(rtt.samples!==samples){rtt.dispose();rtt.samples=samples}
+    rtt.setSize(w,h);
+    uniforms.nf.value.set(camera.near,camera.far);
+    const ortho=camera.isOrthographicCamera;
+    uniforms.ortho.value=ortho?1:0;
+    uniforms.lens.value.set(1/camera.projectionMatrix.elements[0],1/camera.projectionMatrix.elements[5]);
+    uniforms.pixel.value.set(1/w,1/h);
+    uniforms.skyTurn.value.setFromMatrix4(camera.matrixWorld);
+    original.copy(camera.projectionMatrix);
+    max=Math.min(count,offsets.length);passes=0;
+    const stats={};
+    function sample(){
+      pending=0;
+      if(id!==rev||passes&&(document.hidden||renderer.getContext().isContextLost()))return;
+      const i=passes;
+      const el=camera.projectionMatrix.elements,j=ortho?12:8;
+      el[j]+=(ortho?-2:2)*offsets[i][0]/w;
+      el[j+1]+=(ortho?-2:2)*offsets[i][1]/h;
+      camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      const r=i*2.39996323;
+      shared.kernel.value.set(Math.cos(r),Math.sin(r));
+      uniforms.offset0.value.set(el[8],el[9]);
+      const a=renderer.getClearAlpha(),auto=renderer.autoClear;
+      renderer.getClearColor(clear);
+      try{
+        renderer.setClearColor(0,0);
+        renderer.setRenderTarget(rtt);
+        renderer.render(source,camera);
+        if(!i){
+          stats.tris=renderer.info.render.triangles;stats.calls=renderer.info.render.calls;
+          if(stats.tris>4300000&&max<=5)max=Math.min(max,3);
+          if(max>1)history.setSize(renderer.domElement.width,renderer.domElement.height);
+        }
+        quad.material=mat;
+        uniforms.weight.value=1./(i+1.);
+        renderer.autoClear=!i;
+        renderer.setRenderTarget(max>1?history:null);
+        renderer.render(scene,cam);
+        if(max>1){
+          renderer.autoClear=true;renderer.setRenderTarget(null);
+          quad.material=present;renderer.render(scene,cam);
+        }
+        passes++;
+      }finally{
+        renderer.autoClear=auto;renderer.setRenderTarget(null);
+        renderer.setClearColor(clear,a);
+        shared.kernel.value.set(1,0);
+        camera.projectionMatrix.copy(original);
+        camera.projectionMatrixInverse.copy(original).invert();
+      }
+      if(passes<max&&id===rev){
+        if(i===0)timer=setTimeout(()=>{timer=0;if(id===rev)pending=requestAnimationFrame(sample)},207);
+        else pending=requestAnimationFrame(sample);
+      }
+    }
+    sample();
+    return stats;
+  }
+  return {apply,stop,stats:()=>[rtt.width,rtt.height,rtt.samples],status:()=>({max,passes,active:Boolean(timer||pending)})};
+}

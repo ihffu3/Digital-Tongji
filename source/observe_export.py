@@ -1,0 +1,397 @@
+"""Produce the offline close-inspection edition. Run with Blender in background.
+
+The default master stays read-only. We export the actual mesh, including
+material seams, architectural text, window mullions, and the public interiors.
+The viewer loads low-frequency geometry first and refines by position.
+X east, Y north, Z up. Distances are local metres.
+Base map and derivatives © OpenStreetMap contributors, ODbL 1.0.
+"""
+from pathlib import Path
+from collections import defaultdict,Counter
+from math import *
+import numpy as np
+import base64,gzip,struct,json,sys,time,re,os,hashlib
+import bpy
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/'source'))
+import space_export as old
+from weather import maps
+from atlas_places import SITE_IDS
+OUT=root/'output/导览资源/model'
+args=sys.argv[sys.argv.index('--')+1:] if '--'in sys.argv else []
+if args:OUT=root/args[0]
+OUT.mkdir(exist_ok=True,parents=True)
+GEN=3
+SCALE=4096
+names={r['name']:str(SITE_IDS.index(r['id']))for r in old.load('register.json')}
+BASE=list(dict.fromkeys(m[0] for m in maps.values()))
+kinds=[]
+mats=[]
+namesmat=[]
+matids={}
+stage=defaultdict(list)
+faces=Counter()
+asset_ids={}
+lights=[]
+mirrors=[]
+sites=set()
+stats=Counter()
+def roundn(v):return round(float(v),4)
+def bbox(x):return [roundn(k)for k in (*x.min(0),*x.max(0))]
+def getmat(m):
+    if m in matids:return matids[m]
+    k=m.name.lower().split('.')[0]if m else 'none'
+    r,g,b,t=old.material(m)
+    # 8 clear glass, 9 timber, 10 metallic mirror, 11 soft leaf, 12 paper.
+    if 'panel' in k or k in ('curtainwhite','pgcurtain'):t=0
+    if k in ('txvitre','txpanel','txglow'):t=2
+    if k in ('hfchrome','tutop','acrim','txalum','tualu','txgrey','tufin','tutrim','acgrille','acgrey','tusilver'):t=7
+    if k in ('postglass','clearvehicle','yijglass','yijglassrail','arailglass','atriumtopglass',
+             'pgclear','dishglass','cafeview','clubview','orchardglass','orchardmilk','ventureclear',
+             'sharedpane','yucourtglass','libfacadeglass','libinnerglass','tjroundglass','xcglasswall','atriumglass','drglass'):t=8
+    if any(s in k for s in ('maplewood','oak','wood','plank','veneer','teak','parquet','pinewood','bamboo','mapleboard','birch','timber','drslat','drash','drplank','drgrain','drbeech','drtan','cafefawn','libgrain')):t=9
+    if k in ('drmirror','mirror','polishedglass','poolmirror'):t=10
+    if k.startswith(('leaf_','leaflet','bloom_','grassblade','crown_','sakura_','blade_')) or k in ('darkleaf','leaf','willow','flower','reed','stem','petals','maple','pine','hedge','grassblade','lawnblade'):t=11
+    if any(k.startswith(s)for s in ['libpage','book_','bookedge','drpaper','drbook']):t=12
+    if k in ('aclit','acrearlight','klight','kslide','kscreenlit','kstriplight','nwlit','nwled','nwmenu','drlit','drstrip','drlamp','studiolight','liblit','libled','litpanel','litline','aqlight') or k.endswith(('light','emit','led'))and max(r,g,b)>172:t=6
+    if k.startswith(('birdneck','birdcover','birdflight','birdrachis','feather','wing','mhead','mbody')) or k=='quill':t=14
+    if k.startswith(('birdchick','birdwhite','down')) or k in ('wingcream','feathercream','winggray'):t=15
+    if k in ('rediris','pupil','eyehigh','birdglaze','billivory','billred','billdark','billcoal','billrose','birdnail','birdmask'):t=16
+    if k in ('resinblack','pianoblack','pianowhite','drblack','acrimred'):t=17
+    if k in ('hammerbrass','perfbrass','reedgold','lowwire','inox','artblack'):t=7
+    if k=='plkarst':t=18
+    if k in ('gdvege','gdshade','gdvein','gdleaf','gdfern','gdleafshade','gdwaxy','gdbroad'):t=11
+    if k in ('gdmetal','gdbrass','gdsteel'):t=7
+    if k=='insectwing':t=8
+    if k=='insecteye':t=17
+    if k in ('aqwater','poolwater','water','lake','pool','riverwater','canalwater'):t=1
+    if k=='aquatic':t=13
+    if k in ('yuparapet','yupeach','yutop','yutilewhite','yustone','yukit','yushell')and k not in maps:tx=('concrete_panels',4.45,.21,.01)
+    elif k in ('yuroof','yutile','yubricks'):tx=('clay_roof_tiles_03',2.7,.51,.01)
+    elif k in ('qaearth','qaorange','qapier','qabrick','qasalmon','yurust','pobrick'):tx=('red_brick_03',1.41,.55,.01)
+    elif 'bark'in k:tx=('tree_bark_03',1.47,.77,.01)
+    else:tx=maps.get(k)
+    tex=BASE.index(tx[0])+1 if tx else 0
+    scale=round(tx[1]*25)if tx else 0
+    strength=round(tx[2]*244)if tx else 0
+    typetex=233 if k=='orchardmilk' else 186 if k in ('libfacadeglass','yijglass') else 128 if k in ('tjroundglass','arailglass','xcglasswall') else 83
+    a=[int(p)for p in (r,g,b,t,tex,min(255,scale),strength,typetex)]
+    n=len(mats);matids[m]=n
+    kinds.append(t)
+    mats.append(a);namesmat.append(k)
+    return n
+def raw(me,matrix=None):
+    me.calc_loop_triangles()
+    p=old.get(me.vertices,'co')
+    if matrix is not None:p=p@matrix[:3,:3].T+matrix[:3,3]
+    i=old.get(me.loop_triangles,'vertices',3,np.int32)
+    a=np.array([getmat(m) for m in me.materials]or[getmat(None)],np.int32)
+    c=a[old.get(me.loop_triangles,'material_index',1,np.int32)]
+    return p,i,c
+def assign(o,g):
+    n=o.name;k=g[:2]
+    if '友园 9–10 ·'in g:return 'farm','feature'
+    if '秋谷苑 · 2025 旧貌'in g:return '38','trim'
+    if '2021 图像对照'in g:return 'entry','fine'
+    if n in names:return names[n],'building'
+    if k=='14':return '','city'
+    if k=='15':return ('0' if '图书馆'in g else '37' if '风味' in g else 'track' if '田径'in g else ''),'people'
+    if k=='01':return '','ground'
+    if k=='03'and '地上空间'in g:return '0','inside'
+    if k=='04':
+        if n.startswith(('安楼西端 ·','安楼 · 实践基地铭牌')):return '120','trim'
+        if '观景平台餐厅' in g:return '120','inside'
+        if '教学楼公共空间'in g:return {'A':'8','D':'11','E':'12','F':'13','G':'14','H':'15'}.get(n[0],''),'inside'
+        if '艺嘉楼' in g:return '20','trim'if any(s in n for s in ('屋面','斜向','庭院','露天','投影','入口','坡地'))else 'inside'
+    if k=='05':
+        for i,s in enumerate(('惟新馆','通达馆','智信馆','开物馆','德才馆','宁远馆','致臻楼','多灾害','宁和馆','宁拓馆','宁新馆','地震工程馆','磁浮试验中心'),21):
+            if s in g+n:
+                room=any(z in n for z in ('室内','休息厅','会客','研讨','红厅','新媒体','展车','展柜','车型','展台','餐椅','方程式','展厅'))
+                return str(i),'inside' if room else 'trim'
+    if k=='06':
+        for key,s in [('42','驿站'),('39','夏菽苑'),('70','梦想嘉园'),('37','西北风味'),('55','友园青年'),('55','青年社区'),('52','9–10'),('97','样板层'),('38','秋谷苑')]:
+            if s in g+n:
+                exterior=any(part in n for part in ('外立面','门头','屋檐','外墙','外壳','露台','店招','门廊','楼体','外观','窗带','立面','标志','天棚','入口','雨棚','室外','幕墙','登高','广场','灯笼','前场'))
+                return key,'trim' if exterior else 'inside'
+    if k=='07':
+        if '仁术馆' in g+n:return '98','inside' if any(s in n for s in ('候诊','诊室','座椅','诊疗','前台'))else 'trim'
+        if '校史'in g:return '91','trim'
+        if '生态园'in g:return '103','trim'
+    if k=='08':
+        if '滑动屋盖' in n:return '34','slide'
+        if '试验线 · 2020' in n:return 'rail','demo'
+        if any(s in g for s in ('泳馆','球类馆')):return '34','inside'
+        if '四人双桨' in g:return 'crew','feature'
+    if k=='09'and '水禽'in g:return 'birds','fine'
+    if '树木点位'in g and n.startswith('低枝春樱'):return 'peak','fine'
+    if '蟠龙广场与樱花大道'in g:return 'peak','feature'
+    if k=='10'and '校名石'in g:return 'entry','fine'
+    pair=old.select(g,n)
+    if pair:return pair[1],pair[0]
+    return '','feature'
+def region(c):
+    return 'q'+str(max(0,min(5,int((c[0]+840)/280))))+str(max(0,min(5,int((c[1]+840)/280))))
+def instance_kind(o,g):
+    k=g[:2];n=o.name
+    if k=='14':return 'fringe'if '树' in n or '对岸' in n+g else 'city'
+    if k=='15':return 'people'
+    if '树木点位'in g:return 'trees'
+    if '同耕小园 · 散土'in n or '惟新花园 · 砾石'in n:return 'stones'
+    if '友园 · 沿阶幼苗'in n or '惟新花园 · 幼草'in n:return 'veg'
+    if '绿篱'in g:return 'hedges'
+    if k=='10':
+        if '花田'in n:return 'blooms'
+        if '近景草叶'in g:return 'grass'
+        if '岸边'in g:return 'reeds'
+        return 'flowers'
+    if k=='03':return 'books'if'书架'in n else 'reading'
+    if '座席'in n or '席'in n or '座椅'in n and '道路家具'not in g:return 'seats'
+    if k=='04'and '植被'in n:return 'hedges'
+    if '沿阶'in n or '花畦'in n:return 'flowers'
+    if k=='07' and '园'in g:return 'veg'
+    return old.class_cloud(g,n)or 'furniture'
+def pack(p,t,c,ordr,scale=SCALE):
+    t=t[ordr].astype(np.int64)
+    key=(t<<13)+c[ordr,None];u,inv=np.unique(key.ravel(),return_inverse=True)
+    co=u&8191;x=p[u>>13]
+    assert len(mats)<8192 and np.isfinite(x).all()
+    v=np.rint(x.astype(np.float64)*scale).astype('<i4')
+    def delta(col):
+        return np.diff(col,prepend=np.int32(0)).astype('<i4').view('u1').reshape(-1,4).T.tobytes()
+    out=bytearray()
+    for j in range(3):out+=delta(v[:,j])
+    out+=co.astype('<u2').tobytes()
+    out+=delta(inv.ravel().astype('<i4'))
+    return out,dict(n=len(v),t=len(t),b=bbox(x))
+def add(key,p,i,m,meta,a=None):
+    if not len(i):return
+    if a is not None:
+        order=np.argsort(-a,kind='stable')
+        counts=np.searchsorted(-a[order],[-5,-1.1,-.24,-.053,-.011,-.0023,-.00043,-.000057],side='right')
+        steps=[int(q)for q in counts]
+    else:
+        order=np.arange(len(i));steps=[]
+    data,rec=pack(p,i,m,order,SCALE*(64 if meta.get('micro') else 1))
+    rec.update(meta)
+    if steps:rec.update(c=steps)
+    stage[key].append((rec,data))
+    faces[key]+=len(i)
+def near_camera(o,g,ev):
+    n=o.name
+    site,layer=assign(o,g)
+    if layer=='building':sites.add(site)
+    d=o.evaluated_get(ev)
+    world=np.array(d.matrix_world,np.float32)
+    if g[:2]=='14' and o.parent==None and np.linalg.norm(world[:3,3]-np.asarray(o.location))>.5:
+        raise RuntimeError((o.name,o.location,world[:3,3]))
+    p,t,mid=raw(d.data,world)
+    if len(t)==0:return
+    base={'l':layer,'k':site,'a':n}
+    if n.startswith('低枝春樱'):base.update(micro=1,foliage=1)
+    if '秋谷苑 · 2025 旧貌'in g:base['era']=38
+    if '秋谷苑 · 2026 建成外立面'in g:base['era']=-38
+    if '2021 图像对照'in g:base['era']=100
+    if '友园 9–10 · 2025 花园'in g:base['era']=323
+    if '友园 9–10 · 2026 同耕小园'in g:base['era']=-323
+    a=old.area2(p,t)
+    valid=a>1e-10
+    cs=np.array(kinds,np.uint8)[mid]
+    trans=(cs==8)|(cs==13)
+    # Fit a plane and an extent to each thin built-in wall mirror so free
+    # exploration gets the same reflection from every viewing direction.
+    if (cs==10).any():
+        points=p[t[cs==10].reshape(-1)].astype(np.float64)
+        center=points.mean(axis=0)
+        _,axes=np.linalg.eigh(np.cov(points.T))
+        if abs(axes[2,0])<.01:
+            size=(points-center)@axes
+            low=size.min(0);high=size.max(0)
+            center=center+axes@((low+high)/2)
+            mirrors.append([round(float(v),7)for v in [*center,*axes[:,0],*((high-low)/2)]])
+    # Surface loads in three stages. No nondegenerate triangle is discarded.
+    # The same batch origin & quantisation are used across LOD boundaries.
+    if layer=='slide':
+        bs=o.data.shape_keys.key_blocks
+        q=old.get(bs[0].data,'co')
+        shift=old.get(bs[1].data,'co')-q
+        motion=shift@np.array(o.matrix_world,dtype=np.float32)[:3,:3].T
+        steps,u=np.unique(np.round(motion,4),axis=0,return_inverse=True)
+        for j,v in enumerate(steps):
+            keep=(u.ravel()[t[:,0]]==j)&valid
+            if keep.any():add('core',p,t[keep],mid[keep],{**base,'move':v.tolist()},a[keep])
+        return
+    ratio={
+      'ground':(0.,0.),'roads':(.055,.0012),'bridge':(.14,.004),
+      'building':(.47,.011),'trim':(.433,.008),'sports':(.23,.009),
+      'street':(.247,.0092),'feature':(.263,.007),'city':(.21,.01)
+    }
+    # Spatially very large surfaces get cut into buckets by triangle centroid.
+    ext=p.max(0)-p.min(0)
+    large=(np.max(ext[:2])>220 and len(t)>9900)or len(t)>85000
+    mean=p[t].mean(1)
+    if large:
+        spacing=361 if layer=='city' else 73 if layer in ('building','trim','inside') else 144
+        tile=((mean[:,0]//spacing).astype('i4')*500+(mean[:,1]//spacing).astype('i4'))
+    else:tile=np.zeros(len(t),'i4')
+    if layer in ('inside','fine','demo'):
+        cuts=np.full(len(t),2,np.int64)
+    else:
+        high,low=ratio.get(layer,(.34,.011))
+        cuts=np.where(a>=high,0,np.where(a>=low,1,2))
+        if layer=='city':cuts[:]=3
+    combo=tile.astype('i8')*16+cuts+trans.astype('i8')*4
+    order=np.flatnonzero(valid)
+    order=order[np.argsort(combo[order],kind='stable')]
+    for mask in np.split(order,1+np.flatnonzero(np.diff(combo[order]))):
+        if not len(mask):continue
+        j=mask[0];ix=int(cuts[j])
+        dest=['core','skin',None,'city'][ix]
+        if dest is None:
+            dest=region(mean[mask].mean(0))
+        info={**base,'z':ix}
+        if trans[j]:info['glass']=1
+        add(dest,p,t[mask],mid[mask],info,a[mask])
+    stats['nonzero']+=int(valid.sum())
+def template(key,mesh,load,cat,tier=0,simple=False,model=None):
+    label=(key,tier)
+    if label in asset_ids:return asset_ids[label]
+    uid=len(asset_ids)+1;asset_ids[label]=uid
+    if simple:
+        pts,i,clr=old.simpl_tree(model,uid)
+        # old.simpl_tree indexes its local colour table; translate colours
+        # back to the corresponding material in the high-resolution palette.
+        by={old.idx(m):getmat(m) for m in model.data.materials}
+        fallback=next(iter(by.values()))
+        k=np.array([by.get(x,fallback) for x in clr],np.int32)
+    else:
+        pts,i,k=raw(mesh)
+    if len(i)==0:raise ValueError(key)
+    info={'l':cat,'k':'','a':key,'proto':uid,'tier':tier}
+    add(load,pts,i,k,info)
+    return uid
+def points(key,g,tag,name,items,objects,site=''):
+    if not len(items):return
+    row=dict(points=len(items),l=tag,k=site,a=name,b=bbox(items[:,:3]),assets=objects)
+    if '友园 9–10 · 2025 花园'in g:row['era']=323
+    if '友园 9–10 · 2026 同耕小园'in g:row['era']=-323
+    stage[key].append((row,items.astype('<f4').tobytes()))
+    stats['placements']+=len(items)
+def cloud(o,g):
+    n=o.name
+    tag=instance_kind(o,g)
+    dg=next(m.node_group for m in o.modifiers if m.type=='NODES')
+    models=[u.inputs['Object'].default_value for u in dg.nodes if u.type=='OBJECT_INFO']
+    pts=old.get(o.data.vertices,'co')
+    ang=old.get(o.data.attributes['orientation'].data,'vector')[:,2:3]
+    sizes=old.get(o.data.attributes['size'].data,'vector')
+    trs=np.hstack((pts,ang,sizes))
+    site=assign(o,g)[0]
+    if '花田'in n:site='flowers'
+    if tag=='trees':
+        dest='core'
+        u=models[0]
+        kinds0=[template(u.name,u.data,dest,tag,0,True,u),template(u.name,u.data,'plants',tag,1)]
+        if len(models)>1:
+            v=models[-1]
+            kinds0.append(template(v.name,v.data,'leaves',tag,2))
+    else:
+        if tag in ('city','fringe'):dest='city'
+        elif tag in ('street','cars','bikes','air','hedges','stones','seats'):dest='skin'
+        elif tag in ('flowers','grass','reeds','blooms','veg'):dest='plants'
+        else:dest='lives'
+        u=models[0]
+        kinds0=[template(u.name,u.data,dest,tag)]
+        if len(models)>1:
+            v=models[-1]
+            if v.data!=u.data:
+                kinds0.append(template(v.name,v.data,'leaves' if tag in ('hedges','reeds','grass','blooms','flowers','veg') else 'lives',tag,1))
+    points(dest,g,tag,n,trs,kinds0,site)
+def actors(sets,ev):
+    for name,objs in sets.items():
+        me=objs[0].evaluated_get(ev).data
+        ids=[template(name,me,'lives','people')]
+        positions=[]
+        for o in objs:
+            e=o.evaluated_get(ev)
+            pos,rot,sc=e.matrix_world.decompose()
+            positions.append([*pos,rot.to_euler().z,*sc])
+        points('lives','','people',name,np.array(positions),ids)
+def emit(path,key,records):
+    info=json.dumps(records,ensure_ascii=False,separators=(',',':')).encode('utf-8')
+    tmp=path.with_suffix('.next')
+    tmp.write_bytes(b'/* \xc2\xa9 OpenStreetMap contributors, ODbL 1.0 */\nwindow.JD_BUFFER('+json.dumps(key).encode()+b',"'+base64.b64encode(info)+b'");\n')
+    tmp.replace(path)
+def emit_chunk(key,sets):
+    index=[r for r,b in sets]
+    start={'version':GEN,'scale':SCALE,'key':key,'meshes':index}
+    if key=='core':
+        start.update(palette=mats,texnames=BASE,lamps=old.lamps(),extras=lights,mirrors=mirrors)
+    info=json.dumps(start,ensure_ascii=False,separators=(',',':')).encode('utf8')
+    data=struct.pack('<I',len(info))+info+b''.join(b for r,b in sets)
+    gz=gzip.compress(data,compresslevel=6,mtime=0)
+    name=key+'.js'
+    path=OUT/name
+    tmp=OUT/(name+'.part')
+    tmp.write_bytes(b'/* \xc2\xa9 OpenStreetMap contributors, ODbL 1.0 */\nwindow.JD_BUFFER('+json.dumps(key).encode()+b',"'+base64.b64encode(gz)+b'");\n')
+    tmp.replace(path)
+    tiles=np.array([r['b'] for r in index if not r.get('proto')])
+    dim=bbox(tiles.reshape((-1,3)))if len(tiles)else []
+    return {'bytes':path.stat().st_size,'raw':len(data),'faces':faces[key],'draws':len(sets),'b':dim,'sha':hashlib.sha256(gz).hexdigest()[:16]}
+def textures():
+    payload=[]
+    for k in BASE:
+        blob=(root/'ref/cc0'/(k+'_diff_1k.jpg')).read_bytes()
+        payload.append('data:image/jpeg;base64,'+base64.b64encode(blob).decode())
+    body='/* Poly Haven · CC0 */\nwindow.JD_TEXTURES('+json.dumps(payload,separators=(',',':'))+');\n'
+    (OUT/'surface.js').write_text(body,encoding='utf8')
+def main():
+    sc=bpy.context.scene
+    # Matrix evaluation is skipped for a hidden collection. Request an on-screen
+    # dependency graph for the off-site neighbourhood and the maglev demonstrator.
+    for col in bpy.data.collections:
+        if col.name.startswith('14  ')or col.name in ('秋谷苑 · 2025 旧貌','2021 图像对照 · 临时布置','友园 9–10 · 2025 花园','友园 9–10 · 2026 同耕小园'):col.hide_viewport=False
+    for ob in sc.objects:
+        if ob.name.startswith('试验线 · 2020'):ob.hide_viewport=False
+    sc.frame_set(1);bpy.context.view_layer.update()
+    ev=bpy.context.evaluated_depsgraph_get()
+    cols={};old.groups(sc.collection,'',cols)
+    walking=defaultdict(list)
+    t=time.time()
+    for j,o in enumerate(sc.objects):
+        g=cols.get(o.users_collection[0].name,'')
+        if o.type=='LIGHT' and g[:2] not in ('16','14') and not o.hide_render and o.visible_get():
+            d=o.data
+            if d.type in ('POINT','SPOT','AREA'):
+                mx=np.array(o.matrix_world)
+                orient=-mx[:3,2]
+                if d.type=='POINT':orient[:]=0
+                solo=d.energy
+                if '侧台功率'in d:solo=d['侧台功率']
+                if '独奏功率'in d:solo=d['独奏功率']*2.736
+                if '演奏原始功率'in d:solo=d['演奏原始功率']*(.128 if '观众席'in d.name or '高侧光'in d.name else .204)
+                lights.append([roundn(q) for q in [*mx[:3,3],d.energy,*d.color,getattr(d,'size',.2),getattr(d,'size_y',.2),*orient,getattr(d,'spot_size',0),solo]])
+        if o.type!='MESH' or not g:continue
+        city=g.startswith('14')
+        demo=o.name.startswith('试验线 · 2020')
+        if not city and not demo and (not o.visible_get()or o.hide_render):continue
+        if '点位数'in o:cloud(o,g)
+        elif g[:2]=='15' and o.data.shape_keys:walking[o.data.name].append(o)
+        else:near_camera(o,g,ev)
+        if j%250==0:print(j,g[:22],round(time.time()-t,1),flush=True)
+    actors(walking,ev)
+    assert set(names.values())==sites,(set(names.values())-sites)
+    print('Staging',len(mats),'materials',len(asset_ids),'assets',len(sites),'sites',len(lights),'lamps',stats,flush=True)
+    textures()
+    print('Mirror walls',mirrors,flush=True)
+    report={'groups':{},'stats':dict(stats),'count':len(sites),'version':GEN,'tri':sum(faces.values()),'lamps':len(lights)}
+    for k,parts in sorted(stage.items()):
+        info=emit_chunk(k,parts)
+        report['groups'][k]=info
+        if not k.startswith('q'):print(k,len(parts),faces[k],info['raw']//1024,info['bytes']//1024,flush=True)
+    report['bytes']=sum(d['bytes'] for d in report['groups'].values())
+    (root/'work/observe_stats.json').write_text(json.dumps(report,indent=1,ensure_ascii=False),encoding='utf8')
+    (root/'work/observe_palette.json').write_text(json.dumps(dict(zip(namesmat,mats)),ensure_ascii=False),encoding='utf8')
+    (root/'work/observe_manifest.json').write_text(json.dumps({k:[a for a,b in sets]for k,sets in stage.items()},separators=(',',':'),ensure_ascii=False),encoding='utf8')
+    (OUT/'manifest.js').write_text('window.JD_MANIFEST='+json.dumps(report,separators=(',',':'),ensure_ascii=False)+';\n',encoding='utf8')
+    print('Total',report['tri'],report['bytes']/1048576,'MiB',round(time.time()-t,2),'seconds',flush=True)
+if __name__=='__main__':main()

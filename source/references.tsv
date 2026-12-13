@@ -1,0 +1,143 @@
+编号	资料名称	用途	网址
+M1	同济大学嘉定校区管委办 · 校区地图	学校道路、分区、主要楼名与水系的对读依据	https://jiading.tongji.edu.cn/xqdt/list.htm
+M2	同济大学 · 校园地图	2017 年版总图，辅助判断后续扩建变化	https://www.tongji.edu.cn/xglj/fk/xydt.htm
+M3	同济大学基建处 · 嘉定校区平面图	一期建筑与早期校园总图	https://jjc.tongji.edu.cn/xqpmt/jdxq.htm
+M4	同济大学 · 嘉定校区 12 处道路楼宇景观正式定名	核对同心、同德、济人、济事及校内道路名称	https://www.tongji.edu.cn/info/1031/2512.htm
+S1	Esri World Imagery	核对建筑轮廓、桥位、场地、屋面与林带。所查卫星底图可能落后于建设进度	https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer
+OSM	© OpenStreetMap contributors	校界参考、道路中心线、湖岸和建筑基底。按画面与校图作局部调整，数据许可 ODbL 1.0	https://www.openstreetmap.org/way/384531657
+O1	Overture Maps Foundation · Buildings	2026-11-18.0 数据，对照零散建筑与邻近街区轮廓。含 OSM 和 East Asian Buildings 数据	https://docs.overturemaps.org/examples/overture-tiles/
+O2	Qian Shi 等 · East Asian Buildings	Overture 建筑来源之一，按 CC BY 4.0 标注	https://zenodo.org/records/8174931
+H2	Yue Zheng 等 · CBMF 2026	上海建筑主功能数据库，高度来自 3D-gloBFP 的估算，仅作校核，CC BY 4.0	https://zenodo.org/records/18595960
+H3	Wanben Wu · CNBH-10 m	2020 年遥感估高，10 米栅格。仅作交叉检查，CC BY 4.0	https://zenodo.org/records/7064268
+G1	同济嘉定校园导览图文 · 2025 年 8 月	校名石外形与题字、嘉园广场、建筑近景、桥梁、教学区、街区与小品。real 后缀为本地照片序号	https://www.sohu.com/a/923389948_121124306
+G2	同济大学建筑与城市规划学院 · 校园建筑资料	教学区与公共空间补充观察	https://caup.tongji.edu.cn/c4/a0/c33419a378016/page.htm
+G3	同济大学新闻网 · 嘉定校区景观	步行空间与公共艺术补充资料	https://news.tongji.edu.cn/info/1003/75875.htm
+G4	同济大学新闻网 · 校区环境整治报道	2021 年正门全景透视、广场铺装、花坛及临时陈设	https://news.tongji.edu.cn/info/1003/77435.htm
+F1	同济大学基建处 · 嘉定校区一期工程	同心楼和济事楼两翼层数、同德和济人楼入口平台标高、斜柱、圆厅及两座门廊	https://jjc.tongji.edu.cn/tsjz/jdxq/jdxqyqgc.htm
+L1	同济大学图书馆 · 嘉定校区馆	选用图书馆公布的 65.1 米、14 层方案	https://www.lib.tongji.edu.cn/index.php?classid=12028
+L2	同济大学基建处 · 嘉定校区图书馆	建筑外形，旧资料另载 67.3 米、12 层	https://jjc.tongji.edu.cn/tsjz/jdxq/jdxqtsg.htm
+L3	同济大学 · 校区公共与实验建筑资料	图书馆、实验建筑和体育中心交叉参考	https://epc.tongji.edu.cn/00/92/c12896a196754/page.htm
+Y1	同济大学 · 校区建设项目介绍	建设过程资料及早期效果图，供致臻楼等参考	https://epc.tongji.edu.cn/d0/1d/c12896a184349/page.htm
+Y2	有方 · 同济院麟和建筑工作室，艺嘉楼	建成图纸与摄影。地上九层、约 40 米、830 座。yi_11.jpg 为全校航拍对照，建筑摄影见原文署名	https://www.archiposition.com/items/20250429101939
+N1	嘉定校区 · 大事记	致臻楼等新建项目名称和时间	https://jiading.tongji.edu.cn/xqdsj/list.htm
+N1b	同济大学新闻网 · 致臻楼	新建楼启用情况与名称	https://news.tongji.edu.cn/info/1002/84998.htm
+N2	同济大学基建处 · 多灾害防控工程馆项目	工程建设过程	https://jjc.tongji.edu.cn/info/1021/1709.htm
+N3	同济大学新闻网 · 楼宇命名	多灾害防控工程馆所在组团	https://news.tongji.edu.cn/info/1008/84782.htm
+N4	同济大学信息公开网 · 工程概况	多灾害防控工程馆 24 米参考高度	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=15890&t=show
+N5	ARCHINA · 多灾害防控工程馆建筑设计	建成外观与图纸。核对中央光廊、跨层玻璃、室外楼梯与廊体	http://www.archina.com/index.php?g=works&m=index&a=show&id=161106
+A1	同济大学基建处 · 传播与艺术学院大楼	建筑设计与外观	https://jjc.tongji.edu.cn/tsjz/jdxq/jdxqcbyysxydl.htm
+W1	同济大学基建处 · 风洞中心研究大楼	参照该页定位图、三组实验教学单元与 C1 对照，用于现状宁远馆。旧项目名与现校图不同	https://jjc.tongji.edu.cn/tsjz/jdxq/jdxqfdzxyjdl.htm
+Q1	同济大学基建处 · 多功能振动实验中心	地震工程馆建筑外形与资料	https://jjc.tongji.edu.cn/tsjz/jdxq/dgnzdsyzx.htm
+H1	同济大学校史馆 · 校史馆介绍	校史分馆与历史建筑的对照	https://history.tongji.edu.cn/bggk1/xsgjs.htm
+H1b	同济大学 · 校训及标识	校史陈设文字核对	https://tjwm.tongji.edu.cn/wmcj/tszbs1.htm
+P1	嘉定校区 · 新生社区建设情况	朋园 6 至 8 号楼、夏菽苑等较新项目，补充施工期底图	https://jiading.tongji.edu.cn/d5/02/c5498a382210/page.htm
+P2	上观新闻 · 同济大学 2026 年 9 月校园更新	朋园建成航拍与室内、夏菽苑、艺嘉咖啡。照片 47 为秋谷苑修缮后南面，48、49 为西北风味餐厅入口与内景。	https://www.shobserver.com/sgh/detail?id=4050932
+P3	同济大学基建处 · 朋园 5 号楼	九层建筑与体量	https://jjc.tongji.edu.cn/info/1030/1302.htm
+J1	同济大学新闻网 · 济忆屋	广场与三座小屋	https://news.tongji.edu.cn/info/1003/90480.htm
+J2	同济大学后勤 · 校园公共空间	教学楼与周边环境	https://hqc.tongji.edu.cn/fc/d9/c30794a326873/page.htm
+J3	上海相关招标信息	补充教学区配套用房线索	https://www.shbtpm.com/info/detail/71618
+D1	嘉定校区 · 创业谷	下沉庭院与外部形象	https://jiading.tongji.edu.cn/cyg/list.htm
+D2	同济后勤集团 · 校园环境	花园与小径	https://tjjt.tongji.edu.cn/info/1101/10565.htm
+B1	中国大学生在线 · 同济校园水鸟	黑天鹅、幼鸟与水岸生活的参考图	https://xyh.univs.cn/a/xyh_xyh_tjdx/250305/1992212.shtml?source=xyh
+B2	同济大学新闻网 · 校园生态	水禽与生态景观资料	https://news.tongji.edu.cn/info/1006/94035.htm
+T1	ArchDaily · 上海国际汽车城同济科技园一期	校外层中正对大门的两栋退台体量、住宅楼群，参考总平面和外观	https://www.archdaily.com/zh/939117/shang-hai-guo-ji-qi-che-cheng-tong-ji-ke-ji-yuan-qi-tong-ji-da-xue-jian-zhu-she-ji-yan-jiu-yuan
+T2	同济大学国家大学科技园 · 嘉定园	曹安公路 4801 号，门口立面及园名照片	https://tjkg.tongji.edu.cn/fa/95/c33863a326293/page.htm
+T3	同济大学采购与招标 · 书香居	相邻住宅的高度线索。住宅楼层为成组推断	https://czb.tongji.edu.cn/sggl/cgw/zbggNews.jsp?gglx=1&type=B&wid=202110190126542000
+V1	哔哩哔哩 · 用户提供的圆明园复刻视频	镜头距离、材质颗粒、滨水层次和光线气氛的审美参考。未取用视频帧作为素材	https://www.bilibili.com/video/BV1BZyAzKEv6/
+CC0	Poly Haven	按 CC0 使用的环境光与表面材质，原始素材页见资料说明	https://polyhaven.com/license
+F2	同济大学新闻网 · 嘉定校区学生事务中心揭牌	复楼综合服务空间的玻璃、地面与室内场景，照片为 2012 年	https://news.tongji.edu.cn/info/1002/4109.htm
+F3	同济大学嘉定校区 · 综合服务大厅运营启用	复楼首层功能，2018 年	https://jiading.tongji.edu.cn/56/98/c5498a87704/page.htm
+L4	同济大学新闻网 · 同济荣誉堂	嘉定图书馆 5–6 楼、9–10 楼跃层空间。肖像在模型内用抽象浮雕表示	https://news.tongji.edu.cn/info/1003/79822.htm
+L5	同济大学新闻网 · 弘文之星阅读专区	二楼休闲区，参考 2024 年校方现场照片	https://news.tongji.edu.cn/info/1003/89517.htm
+L6	同济大学新闻网 · 文榷堂揭牌启用	十四楼一大一小两个厅及屋顶花园	https://news.tongji.edu.cn/info/1006/75484.htm
+L7	同济大学新闻网 · 文榷堂展览现场	展柜、顶灯、格栅与展廊	https://news.tongji.edu.cn/info/1003/90409.htm
+L8	同济大学新闻网 · 嘉图迎新专题书展	入口门厅、楼梯与木质展柜	https://news.tongji.edu.cn/info/1003/75198.htm
+L9	同济大学新闻网 · 玉石艺术展	文榷堂展廊界面	https://news.tongji.edu.cn/info/1003/84236.htm
+A2	同济大学艺术与传媒学院 · 空间设施	惟新馆东侧立面、台地、滨水平台与屋顶各体量的空间校核	https://am.tongji.edu.cn/xygk1/kjss.htm
+A3	同济大学艺术与传媒学院 · 首页横幅	西侧入口桥、斜墙、幕墙分格与铺地	https://am.tongji.edu.cn/EN/index.htm
+A4	同济大学媒体实验与实践教学中心 · 新媒体展馆	约 400 平方米的地下一层展示空间及穹幕，内部位置和展项为意向	https://amlab.tongji.edu.cn/syhj/wlmt/xmtzg.htm
+Z1	同济大学电子与信息工程学院 · 院徽征集公告	智信馆北侧斜视、图书馆与玻璃体悬挑校核，照片 zxin_03	https://see.tongji.edu.cn/info/1145/14471.htm
+Z2	同济大学电子与信息工程学院 · 学院主页	玻璃顶层分格、入口方柱及转角遮阳屏，照片 zxin_08	https://see.tongji.edu.cn/
+Z3	同济大学粗糙集与机器学习研究室 · 学术访问	智信馆门前石牌、花坛和横百叶，照片 zxin_05	https://iip.tongji.edu.cn/info/1044/2170.htm
+Z4	同济大学电子与信息工程学院 · 研究生新生报到	中庭、栏板、顶部灯槽和开放楼梯空间，照片 zxin_02	https://see.tongji.edu.cn/info/1143/14172.htm
+K1	上海市穿戴机器人与人机交互技术重点实验室	开物馆立面、倾斜肋柱、院牌与石刻，照片 kaiwu_01	https://wearablerobotics.tongji.edu.cn/main.htm
+K2	走进同济 · 机械与能源工程学院	开物馆整体外形与平直、斜向石材竖肋，照片 kaiwu_05	https://www.sohu.com/a/922308074_121106832
+K3	同济大学机械工程与机器人学院 · 学院办公室	新院名和开物馆所在地	https://mefaculty.tongji.edu.cn/info/1123/5356.htm
+D3	同济大学材料科学与工程学院 · 两校来访	德才馆外墙层次、材料学科门牌与端部形态，照片 decai_10	https://smse.tongji.edu.cn/info/1078/1802.htm
+D4	同济大学材料科学与工程学院 · 德才馆纪念展	核对材料学院所在楼宇	https://smse.tongji.edu.cn/info/2152/7790.htm
+C1	走进同济 · 汽车学院	宁远馆车辆展廊入口、悬挑屋檐及草地装置，照片 autocol_01	https://www.sohu.com/a/921296869_121106832
+C2	汽车学院建院二十周年 · 现场报道	中庭参展车辆、展示空间和采光顶，照片 autocol_04	https://www.sohu.com/a/728394726_120244154
+C3	同济大学汽车与能源学院 · 联系方式	学院及宁远馆名称核对	https://auto.tongji.edu.cn/xyjs/lxfs.htm
+T4	同济大学交通学院 · 交融天地而连通万物	通达馆沿街面和草地院名石，照片 tday_01	https://tjjt.tongji.edu.cn/info/1101/11331.htm
+T5	同济大学交通学院 · 校友重聚	通达馆入口构造、塔柱题字和窗格，照片 tday_10	https://tjjt.tongji.edu.cn/info/1101/11957.htm
+T6	同济大学交通学院 · 新生周	主入口的顶板、悬挑角柱、横廊和幕墙，照片 trapt_02	https://tjjt.tongji.edu.cn/info/1602/8993.htm
+T7	同济大学交通学院 · 全球招贤	通达馆石材封端与竖窗，照片 trapt_09	https://tjjt.tongji.edu.cn/info/1102/10263.htm
+W2	企航顾问 · 同济上海地面交通工具风洞中心	斜俯航拍 winde_00，主楼与侧翼屋面、采光带和路口对位	https://www.isosqt.com/news/502.html
+W3	SBI · Shanghai Automotive Wind Tunnel Center	东南侧照片 winde_03，印证同济大学发布的 L3/08，架空入口与金属肋板	https://www.sbi-online.de/en/projects/aeroacoustic-wind-tunnel-tongji-university/
+C4	同济大学汽车与能源学院 · 重要研究机构	补充宁新馆照片 autos_00 与 L3/10，核对办公楼立面	https://auto.tongji.edu.cn/kxyj/zyyjjg.htm
+R8	同济大学磁浮交通工程技术研究中心 · 交流访问	磁浮试验馆室外照片 winds_00，门洞与深蓝题字	https://nmtc.tongji.edu.cn/37/4e/c20058a341838/page.htm
+S2	同济大学基建处 · 嘉定同济体育中心即将正式交付使用	19.7 米，游泳馆屋面开合、篮球馆 45 米张弦梁、室内跑道、二层门厅。spdelivery_00 至 02	https://jjc.tongji.edu.cn/info/1030/1222.htm
+S3	同济大学新闻网 · 工程通过竣工验收	室内照片 pool_02、arena_00，东西布局与两池尺寸	https://news.tongji.edu.cn/info/1003/41464.htm
+S4	同济大学信息公开网 · 体育中心空调设施更新改造采购项目	2025 年室内固定位 957、活动位 388，室外普通位 1416、主席台 82。结构最高点 19.35 米	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=19825&t=show
+S5	上海同程建设科技工程 · 同济大学嘉定校区游泳馆	68.5 米 × 50 米，滑动屋盖标高 16.2 米及两侧支承标高，照片 pool_01	https://www.tongcheng-tech.com/h-nd-24.html
+S6	上海同程建设科技工程 · 同济大学嘉定校区体育馆	室内张弦梁、光导管、记分屏和看台下的活动座架，照片 arena_02	https://www.tongcheng-tech.com/h-nd-23.html
+S7	同济大学体育部 · 2019 年上海市大学生游泳锦标赛	泳道、出发台、圆弧梁与窗格，照片 pool_00	https://sports.tongji.edu.cn/info/1046/1432.htm
+S8	同济大学建筑与城市规划学院 · 教育部优秀工程勘察设计评选	体育中心黄昏俯瞰视角，照片 pool_05	https://caup.tongji.edu.cn/bc/46/c33338a310342/page.htm
+S9	同济大学体育部 · 有年味的同济体育场馆	室内球架、地面和看台细节，照片 arena_01	https://sports.tongji.edu.cn/info/1046/2370.htm
+S10	同济大学基建处 · 嘉定校区体育中心工程	方案阶段开合屋面示意，照片 sportseng_01。现状参照 S2、S3、S7、S8	https://jjc.tongji.edu.cn/info/1020/1112.htm
+I1	新浪新闻 · 同济大学无人驾驶汽车测试基地	2018 年规划图 autobase_00 对照 S1，西区、东区、南区，实际道路边缘按 S1	https://news.sina.com.cn/o/2018-04-02/doc-ifysvkhk1941959.shtml
+I2	同济大学新闻网 · 陈虹教授团队	高架磁浮试验线与长直道实景 autobase_03	https://news.tongji.edu.cn/info/1002/94689.htm
+R9	同济大学新闻网 · 2020 年高速磁浮试验样车成功试跑	1.5 公里试验线与单节样车	https://news.tongji.edu.cn/info/1002/74092.htm
+R10	文汇报 · 高速磁浮试验样车	magproto_00 银灰侧壁蓝色条带及车窗	https://www.whb.cn/zhuzhan/xue/20200621/356188.html
+R11	新浪新闻 · 校内磁浮列车	magproto_08 地面与高架关系	https://finance.sina.cn/2020-06-21/detail-iirczymk8176565.d.html?vt=4
+R12	同济大学新闻网 · 磁浮跑起来了	magproto_03 样车朝向及桥墩	https://news.tongji.edu.cn/info/1003/74091.htm
+P4	同济大学 · 楼宇景观命名征集	朋园新食堂两层、约 4000 平方米，矮墙绿植、长桌与小桌、交流空间	https://news.tongji.edu.cn/info/1008/94322.htm
+P5	同济大学信息公开网 · 嘉定校区学生社区建设项目	总建筑面积中地上约 53038 平方米，基地范围与主要功能。未按此数字推满各层。	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=17336&t=show
+P6	同济大学 · 校园生活与食堂	春禾苑与秋谷苑原有餐饮功能，未用历史菜单替代现状	https://www.tongji.edu.cn/xglj/fk.htm
+B4	同济大学新闻网 · 世联行赛艇会新艇库在嘉定校区揭牌	2021 年揭牌照片 booth04–06。题字、露台、侧梯、艇架与河道。艇库位置据 M1、S1	https://news.tongji.edu.cn/info/1003/77676.htm
+B5	同济大学基建处 · 城市污染控制国家工程研究中心创新能力建设项目	2015 年生态园蓝色箱房与木构展架，是否保留待核，仅作历史图像参照	https://jjc.tongji.edu.cn/info/1021/1121.htm
+B6	同济大学 · 新奥同济生态园示范区	2010 年基地组成和温室资料。屋面按较新的卫星影像估绘	https://agri.tongji.edu.cn/c2/bb/c5722a49851/page.htm
+S11	Esri World Imagery Wayback · Vantor	校区 8 点 metadata 均指向 2025-05-02，源分辨率 0.34 m，位置精度字段 8.47 m。艇库附近另查 2021-11-25、2019-08-17 两期，拍摄日与版本发布日期不同。	https://livingatlas.arcgis.com/wayback/#mapCenter=121.2038%2C31.2886%2C19&mode=explore&active=20512
+Y3	同济大学信息公开网 · 嘉定校区学生活动中心座椅采购	电动活动看台采购清单 276 位，平面图双侧各 138。大礼堂清单 829 位，项目介绍 830，模型按后者。	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=11432&t=show
+Y4	同济大学新闻网 · 2023 年同济朗读者活动	艺嘉楼音乐厅看台、台侧及地面颜色，yiread01–08。舞台及三角钢琴是情境推绘。	https://news.tongji.edu.cn/info/1003/85862.htm
+Y5	同济大学 · 礼敬中华名家讲坛	艺嘉楼 102 音乐厅名称和房号。	https://wenque.tongji.edu.cn/5b/00/c30809a350976/page.htm
+P7	同济建筑与城市规划学院 · 嘉定校区留学生公寓	朋园 1–5 号楼组合、层高控制、两种开间、窗与阳台排布，pgarch06–16。示意图与实景的差异据 S1 调整。	https://caup.tongji.edu.cn/c0/f9/c33362a311545/page.htm
+P8	同济大学基建处 · 嘉定校区学生宿舍及专家公寓工程	5 跃 6 层、专家公寓 9 层、地下室等。地下仅绘外部可见的局部庭院与室内情景。	https://jjc.tongji.edu.cn/info/1021/1115.htm
+U1	同济大学信息公开网 · 嘉定校区友园本科生宿舍7号楼整体修缮招标	7 号楼最高 6 层及整体修缮范围。	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=21292&t=show
+U2	同济大学信息公开网 · 友园研究生宿舍设计招标	11 至 20 号楼及连廊，项目修缮范围，未推断完工后具体样式。	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=19464&t=show
+U3	同济大学新闻网 · 友园青年社区中心启动	7–8 号楼间的社区中心。入口、中庭配色与家具据现场照片 dcom01–09。	https://news.tongji.edu.cn/info/1003/79710.htm
+U4	同济大学研究生会 · 嘉定校区东北区域新门岗开通	2025 年 6 月桥侧门亭外形、相邻景观和护栏的变化，nepublic04–10。	https://www.sohu.com/a/908021843_712343
+U5	同济大学信息公开网 · 嘉定校区友园 9、10 号楼学生宿舍修缮	9、10 号楼修缮面积分别 10662、10294 平方米，据此与航拍交叉估算主要楼层。	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=14161&t=show
+U6	同济大学信息公开网 · 友园学生宿舍 13 号、16–18 号楼全面整修	含连廊，涉及建筑面积 31976.35 平方米。用作体量参考。	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=19587&t=show
+U7	同济大学后勤处 · 友园 9–10 号楼	入口前台、沙发、窗与外墙颜色、花园的地面视图 bg25/11–18。	https://hqc.tongji.edu.cn/47/95/c30794a346005/page.htm
+U8	同济大学嘉定校区友园研究生宿舍修缮项目（三期） · SH2026002448（计划公告转载）	2026 年 11 月 18 日，19 号楼 6 层，20 号楼 7 层，门厅 2 层。	https://www.arrbid.com/biddetail/2026-5625EBA2F891441E98F3F104A273A3CD.html
+U9	同济大学校友会 · 校区基建和开学准备	2025 年 8 月实景 mailtj/02，确认新快递驿站内景和启用时间范围。	https://alumni.tongji.edu.cn/75/51/c28134a357713/page.htm
+U10	同济大学信息公开网 · 嘉定校区快递服务中心招租公告	友园 10 号楼北侧空地，招租面积 600 ㎡，未作楼宇实测面积。	https://xxgk.tongji.edu.cn/index.php?classid=4579&newsid=19742&t=show
+U11	嘉定校区快递服务中心服务指南（转载）	新址入口颜色与排架、墙面、服务台，照片 mail25/19,38,40,42,44,46。	https://www.10100.com/article/22793526
+M5	嘉定校区管委办 · 2026 年第 4 次联席工作会议	9 月确认朋园 6 至 8 号楼、秋谷苑修缮、西北风味餐厅、夏菽苑与艺嘉楼咖啡厅阶段状态。	https://jiading.tongji.edu.cn/d5/02/c5497a382210/page.htm
+E1	同济大学信息公开网 · 春禾苑环境提升项目 Z20260323	总建筑面积 6756.92 平方米，三层，总建筑高度 12.8 米。三层为设备层，局部轮廓推绘。	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=21881&t=show
+E2	同济大学信息公开网 · 嘉定校区一、二食堂整体修缮设计采购	两座食堂与附属用房共 11251.25 平方米，用于总量对读。	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=20888&t=show
+E3	同济大学采购与招标管理办公室 · 嘉定风味餐厅装修采购	地面、顶面、门窗与室外局部修缮，未给出门址。外观与用餐区另参照 P2 建成照片 48、49。	https://czb.tongji.edu.cn/sggl/cgw/zbggNews.jsp?gglx=1&type=B&wid=202605270138106138
+E4	同济大学新闻网 · 嘉定校区食堂面貌一新喜迎新学年	2014 年秋谷苑三楼与春禾苑二楼的既有分层。修缮后的外观以 P2 建成照片 47 为主。	https://news.tongji.edu.cn/info/1003/39495.htm
+E5	同济大学采购与招标管理办公室 · 2026 年采购意向（4 月 27 日）	第 8 项嘉定风味餐厅装修，指出拟由春禾苑一层浴室改建。可用于判定层位，未给出入口坐标。	https://czb.tongji.edu.cn/sggl/cgw/news.jsp?lmbh=YYGK&wid=202604270137901790
+E6	同济大学采购与招标管理办公室 · 2025 年采购意向	第 6 项嘉定校区民族餐厅建设计划，指向早期浴室及配电房。仅作前期资料，建成状态另核实。	https://czb.tongji.edu.cn/sggl/cgw/news.jsp?lmbh=YYGK&wid=202502040134899598
+E7	同济大学研究生会 · 同济早知道（嘉定篇）	2018 年将春禾苑一层就餐区描述为新天地入口处、嘉定浴室以南，供邻接关系参考。	https://www.sohu.com/a/249965999_712343
+U12	同济大学信息公开网 · 友园本科生宿舍 7 号房屋安全检测采购	公告列明 6 层、19.40 米、坡屋面及产证面积；采用其建筑高度。	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=21108&t=show
+U13	同济大学信息公开网 · 友园本科生宿舍 7 号楼整体修缮全过程跟踪审计	与 U12 所列高度、层数及屋顶形式相符，属同一项目的另一份公告。	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=21109&t=show
+U14	同济大学新闻网 · 嘉定校区“一站式”学生社区协同育人中心正式启动	友园 6 号楼梦想嘉园，2024 年 5 月。one6_02、07–09 核对门面，10–13 前台及阅览区，14–18 公共活动、咨询与研讨空间，19–20 设备和墙面平面示意。	https://news.tongji.edu.cn/info/1003/87566.htm
+W4	同济大学信息公开网 · 嘉定校区汽车学院（宁远馆）空调更换项目	2021 年公告载 4 层、建筑高度 17.4 米。面积与 W1 同为 12831 ㎡，两者高度值不同，注明待校核。	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=13260&t=show
+AN1	同济大学信息公开网 · 安楼一至三层智慧教室修缮工程	修缮范围有教室和公共空间。公告不能确定房间的具体位置和设备布置。	https://xxgk.tongji.edu.cn/index.php?classid=3190&newsid=11623&t=show
+AN2	同济大学铁道与城市轨道交通研究院 · 2021 级本科生全体大会	2022 年 9 月，安楼 A106。a106_01–03 可见木色吸声墙、双屏、时钟、讲台、设备柜和前排桌面。	https://railway.tongji.edu.cn/27/b8/c4589a272312/page.htm
+AN3	同济大学电子与信息工程学院 · 新时代同济青年要勇做创新先锋	2021 年 12 月，安楼 216。a216_00–01 可见蓝灰墙面、蓝橙座椅、投影仪、窄窗和顶灯。	https://see.tongji.edu.cn/info/1143/9489.htm
+AN4	同济大学采购与招标管理办公室 · 2025 年采购意向	涉及广楼、德楼、复楼、安楼的课桌椅更新意向。座椅外观依据历史照片，未核验更新后的样式。	https://czb.tongji.edu.cn/sggl/cgw/news.jsp?lmbh=YYGK&wid=202503210135158970
+AN5	老九门一注课堂 · 同济大学嘉定校区综合教学楼案例	teachplan_02–04 核对安博诚组团屋面、连廊与百叶翼。另附的一二四层图与安楼矩形轮廓不相符，不作安楼教室定位依据。	https://www.bilibili.com/opus/789568753377476852
+JT1	同济大学 · 嘉定校区新楼征名，新浪新闻转载	2021 年 2 月文中教学组团航拍 dext_00。用于反投影对照、层数和屋顶高差估计，区别三处与两处橙色阶梯教室。	https://news.sina.com.cn/c/2021-02-22/doc-ikftssap8131518.shtml
+JT2	教学楼开放安排 · 斜向航拍	2022 年 4 月，dext_01。安博诚、德楼主楼与相邻低翼，层间窗线和屋面。	https://www.sohu.com/a/534880905_121124306
+JT3	Vakantio · The Campus	环岛上方仰望星空连廊视线，dext_09。核对博楼与德楼临街角窗扇、分缝、透廊和遮阳百叶。	https://vakantio.de/en/blog/jena-shanghai/der-campus
+AN6	同济大学新闻网 · 嘉定校区“最美校园肯德基餐厅”正式开张	akfc_01–03，玻璃转角、台阶、百叶立面、取餐柜台、靠窗的红白条纹桌面。结合 G1/63 复核相邻实践基地。收银区方位与不可见部分为推测，招牌和灯箱为简化表达。	https://news.tongji.edu.cn/info/1003/85415.htm
+B7	上观新闻 · 生了！“天鹅宝宝”破壳而出	2026 年 1 月 11 日，嘉定校区济海湖旁的三只黑天鹅幼鸟。姿态参考 B1/11、13、14，不代表当前数量和固定位置。	https://www.jfdaily.com.cn/sgh/detail?id=1693926
+JS1	上观新闻 · 嘉定校区樱花季	2023 年 3 月 28 日，jspring_01–05。蟠龙峰背面、石座斜撑、花木、路缘与春樱的颜色、花序和蜜蜂。	https://sghexport.shobserver.com/html/baijiahao/2023/03/28/992080.html
+JS2	澎湃新闻 · 同济大学嘉定校区樱花	2023 年主干道 37 株的数量依据。分列、株距、树姿和开花进度为组合推绘，无逐株测量。	https://www.thepaper.cn/newsDetail_forward_22480170
+U15	同济大学后勤管理与保障处 · 向阳耕植贺校庆，同心筑梦育新人	友园 9、10 号楼中庭“同耕小园”，2026 年 5 月启用活动，farm9_02–09。种植分区、斜砌砖、工具和场景布置，作物生长为示意。	https://hqc.tongji.edu.cn/c3/02/c30787a377602/page.htm
+TX12	Poly Haven · Brown Mud Dry	土块表面与苗圃泥土，使用 1K 颜色、置换和粗糙度纹理。CC0。	https://polyhaven.com/a/brown_mud_dry
+WX1	同济大学艺术与传媒学院 · 惟新花园艺术劳育实践坊	2023 年秋首季，学院明确下沉广场 14 块小苗圃。wxgarden_07 用于拟合看向西庭的视角并核对木栅、砖边、折返坡道、幕墙和排水沟。后排分区、标高、植物为推算。	https://am.tongji.edu.cn/info/1541/4628.htm

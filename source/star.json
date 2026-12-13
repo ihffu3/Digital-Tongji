@@ -1,0 +1,121 @@
+{
+  "photo": "Y2 / yi_11.jpg",
+  "frame_px": [
+    [
+      1181.43,
+      420.29
+    ],
+    [
+      1274.0,
+      399.14
+    ],
+    [
+      1311.71,
+      436.29
+    ],
+    [
+      1220.86,
+      458.0
+    ]
+  ],
+  "reference_frame": [
+    [
+      -22.5,
+      -28.25
+    ],
+    [
+      -22.5,
+      28.25
+    ],
+    [
+      22.5,
+      28.25
+    ],
+    [
+      22.5,
+      -28.25
+    ]
+  ],
+  "notes": "同平面近似，教学楼檐口及连廊有高差。指标专用于两种定位假设的内部比较，不能换算为实地测量误差。",
+  "measurements": [
+    {
+      "corner": "B_south",
+      "pixel": [
+        1171.14,
+        406.57
+      ],
+      "elevated_offset_m": -37.78,
+      "expected_ground_offset_m": -39.98,
+      "difference_at_centre": -2.2,
+      "difference_at_osm": 8.44
+    },
+    {
+      "corner": "B_north",
+      "pixel": [
+        1188.29,
+        403.71
+      ],
+      "elevated_offset_m": -36.83,
+      "expected_ground_offset_m": -39.69,
+      "difference_at_centre": -2.86,
+      "difference_at_osm": 7.78
+    },
+    {
+      "corner": "C_north",
+      "pixel": [
+        1263.71,
+        387.71
+      ],
+      "elevated_offset_m": -35.88,
+      "expected_ground_offset_m": -37.1,
+      "difference_at_centre": -1.22,
+      "difference_at_osm": 9.43
+    },
+    {
+      "corner": "F_south",
+      "pixel": [
+        1210.57,
+        484.86
+      ],
+      "elevated_offset_m": 45.99,
+      "expected_ground_offset_m": 39.44,
+      "difference_at_centre": -6.55,
+      "difference_at_osm": 4.1
+    },
+    {
+      "corner": "F_link",
+      "pixel": [
+        1260.29,
+        473.43
+      ],
+      "elevated_offset_m": 46.69,
+      "expected_ground_offset_m": 40.5,
+      "difference_at_centre": -6.19,
+      "difference_at_osm": 4.45
+    },
+    {
+      "corner": "F_mid",
+      "pixel": [
+        1315.14,
+        460.29
+      ],
+      "elevated_offset_m": 46.97,
+      "expected_ground_offset_m": 42.12,
+      "difference_at_centre": -4.85,
+      "difference_at_osm": 5.8
+    },
+    {
+      "corner": "F_north",
+      "pixel": [
+        1343.71,
+        453.43
+      ],
+      "elevated_offset_m": 47.1,
+      "expected_ground_offset_m": 42.86,
+      "difference_at_centre": -4.24,
+      "difference_at_osm": 6.4
+    }
+  ],
+  "rms_centre_m": 4.43,
+  "rms_osm_m": 6.89
+}
