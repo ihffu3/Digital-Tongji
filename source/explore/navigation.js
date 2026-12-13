@@ -21,12 +21,19 @@ export function navigation(canvas,api){
     resetHover();
     canvas.classList.remove('sp-drag');
   }
-  // Measure held keys from the press, so an idle frame cannot turn a tap into a jump.
+  // Only the time between key edges is travel. A long idle interval before
+  // the press contributes nothing, and a slow frame during the press loses
+  // no distance. Visibility/focus handlers end a hold when leaving the view.
   let movedAt=0;
-  function step(){
-    if(!keys.size)return false;
+  function eventClock(e){
     const now=performance.now();
-    const dt=Math.min(.1,Math.max(0,now-movedAt)*.001);movedAt=now;
+    return e.timeStamp>0&&e.timeStamp<=now+1?e.timeStamp:now;
+  }
+  function step(){return advance(performance.now())}
+  function advance(now){
+    if(!keys.size||document.hidden)return false;
+    const dt=Math.max(0,now-movedAt)*.001;
+    movedAt=Math.max(now,movedAt);
     const dx=+keys.has('KeyD')-keys.has('KeyA'),dy=+keys.has('KeyW')-keys.has('KeyS'),dz=+keys.has('KeyE')-keys.has('KeyQ');
     if(!dx&&!dy&&!dz)return false;
     const slow=api.engine().mode.walk&&keys.has('KeyC');
@@ -119,7 +126,7 @@ export function navigation(canvas,api){
     const moves={ArrowLeft:[60,0],ArrowRight:[-60,0],ArrowUp:[0,45],ArrowDown:[0,-45]};
     if(motionKeys.has(e.code)){
       if(!keys.has(e.code)){
-        if(keys.size)step();else movedAt=performance.now();
+        if(keys.size)advance(eventClock(e));else movedAt=eventClock(e);
         keys.add(e.code);engine.request();
       }
       if(e.key!=='Shift')e.preventDefault();
@@ -136,9 +143,11 @@ export function navigation(canvas,api){
     e.preventDefault();
   });
   window.addEventListener('keyup',e=>{
-    if(keys.has(e.code)){step();keys.delete(e.code)}
+    if(keys.has(e.code)){advance(eventClock(e));keys.delete(e.code)}
   });
   window.addEventListener('blur',reset);
+  window.addEventListener('pagehide',reset);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
   canvas.addEventListener('blur',()=>keys.clear());
   return {step,reset,resetHover};
 }

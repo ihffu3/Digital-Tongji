@@ -252,6 +252,27 @@ def near_camera(o,g,ev):
         if trans[j]:info['glass']=1
         add(dest,p,t[mask],mid[mask],info,a[mask])
     stats['nonzero']+=int(valid.sum())
+def reduced_actor(vertices,triangles,materials):
+    """Merge small details on distant figures in a 19 mm grid.
+
+    All triangles sharing a vertex use a common cluster, including along
+    material edges. A separate near mesh keeps the complete portrait.
+    """
+    pos=np.rint(vertices.astype(np.float64)/.019).astype(np.int64)
+    cell=(pos[:,0]<<36)+(pos[:,1]<<18)+pos[:,2]
+    _,groups,counts=np.unique(cell,return_inverse=True,return_counts=True)
+    compact=np.stack([np.bincount(groups,weights=v)/counts for v in vertices.T],axis=1)
+    ix=groups[triangles]
+    a,b,c=ix.T
+    keep=np.flatnonzero((a!=b)&(b!=c)&(c!=a))
+    keys=np.sort(ix[keep],axis=1).astype(np.int64)
+    _,unique=np.unique((keys[:,0]<<40)+(keys[:,1]<<20)+keys[:,2],return_index=True)
+    chosen=keep[np.sort(unique)]
+    return compact,ix[chosen],materials[chosen]
+
+def figure_assets(name,mesh):
+    return [template(name,mesh,'lives','people',tier)for tier in (0,1)]
+
 def template(key,mesh,load,cat,tier=0,simple=False,model=None):
     label=(key,tier)
     if label in asset_ids:return asset_ids[label]
@@ -265,6 +286,7 @@ def template(key,mesh,load,cat,tier=0,simple=False,model=None):
         k=np.array([by.get(x,fallback) for x in clr],np.int32)
     else:
         pts,i,k=raw(mesh)
+        if cat=='people' and tier==0:pts,i,k=reduced_actor(pts,i,k)
     if len(i)==0:raise ValueError(key)
     info={'l':cat,'k':'','a':key,'proto':uid,'tier':tier}
     add(load,pts,i,k,info)
@@ -300,8 +322,8 @@ def cloud(o,g):
         elif tag in ('flowers','grass','reeds','blooms','veg'):dest='plants'
         else:dest='lives'
         u=models[0]
-        kinds0=[template(u.name,u.data,dest,tag)]
-        if len(models)>1:
+        kinds0=figure_assets(u.name,u.data) if tag=='people' else [template(u.name,u.data,dest,tag)]
+        if len(models)>1 and tag!='people':
             v=models[-1]
             if v.data!=u.data:
                 kinds0.append(template(v.name,v.data,'leaves' if tag in ('hedges','reeds','grass','blooms','flowers','veg') else 'lives',tag,1))
@@ -309,7 +331,7 @@ def cloud(o,g):
 def actors(sets,ev):
     for name,objs in sets.items():
         me=objs[0].evaluated_get(ev).data
-        ids=[template(name,me,'lives','people')]
+        ids=figure_assets(name,me)
         positions=[]
         for o in objs:
             e=o.evaluated_get(ev)

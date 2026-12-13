@@ -5,6 +5,7 @@ import {roomLighting} from './lighting.js';
 export const vertex=`
   attribute vec4 dye;
   attribute vec4 recipe;
+  attribute vec3 curveNormal;
   varying vec4 RGB;
   varying vec4 info;
   varying vec3 relative;
@@ -16,7 +17,7 @@ export const vertex=`
     #endif
     p=modelMatrix*p;
     relative=p.xyz-cameraPosition;
-    smoothN=normal;
+    smoothN=curveNormal;
     #ifdef USE_INSTANCING
       smoothN=mat3(instanceMatrix)*smoothN;
     #endif

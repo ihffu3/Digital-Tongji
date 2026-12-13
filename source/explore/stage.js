@@ -32,7 +32,7 @@ function matSet(uniforms){
     const material=new T.ShaderMaterial({vertexShader:vertex,fragmentShader:surface,
       uniforms:{...uniforms,pass:{value:pass},selected:{value:selection}},
       side:T.DoubleSide,transparent:glass,forceSinglePass:true,depthWrite:!glass});
-    material.defaultAttributeValues.normal=[0,0,0];
+    material.defaultAttributeValues.curveNormal=[0,0,0];
     return material;
   };
   return {base:get(0),hot:get(0,.91),chosen:get(0,.58),glass:get(1),paper:get(2)};
@@ -227,7 +227,7 @@ export function makeStage(canvas,manager,core,events){
       if(p>=1){Object.assign(cursor,travel.b);travel=null}
       else request();
     }
-    const keyActive=events.before?.(Math.min(.1,(now-lastFrame)/1000))||false;
+    const keyActive=events.before?.()||false;
     if(keyActive)request(true);
     const busy=Boolean(travel||keyActive||engaged||activeUntil>now);
     engaged=false;

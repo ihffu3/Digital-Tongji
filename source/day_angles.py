@@ -58,5 +58,7 @@ LIGHTS.update({27:(-153.,False),383:(46.,False),384:(-8.,False),385:(-147.,False
 LIGHTS.update({323:(158,False),324:(-17,False),390:(-20,False),391:(-17,False),
                392:(157,False),393:(-14,False),394:(158,False),395:(161,False)})
 LIGHTS.update({396:(-155,False),397:(-132,False),398:(-137,False),399:(-118,False),400:(-145,False)})
+from daily import VIEWS as LIFE_VIEWS
+LIGHTS.update({i:(entry[5],False) for i,entry in LIFE_VIEWS.items()})
 def lighting(view):
     return LIGHTS.get(int(view),(-103.,False))

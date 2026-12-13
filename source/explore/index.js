@@ -28,7 +28,7 @@ window.JIADING_space=api=>{
   const plane=$('#spPlane'),roof=$('#spRoof'),meter=$('#spTape'),north=$('#spNorth .ic');
   const chooseViews=viewsDialog(panel,D,H,ic,goView,goPlace);
   let engine,initializing,visit=0,chosen='',current=0,running=false,frameInited=false;
-  let pointTool='',survey=[],messageTimer,waitTimer,stamp='',memory=null;
+  let pointTool='',pendingPick=null,survey=[],messageTimer,waitTimer,stamp='',memory=null;
   const busyModal=()=>!!document.querySelector('dialog[open]');
   const isActive=()=>running&&engine&&!busyModal();
   const focusCanvas=()=>canvas.focus({preventScroll:true});
@@ -238,12 +238,31 @@ window.JIADING_space=api=>{
     meter.querySelector('span').textContent=k==='ground'?'点选地面，将视点放到人眼高度':k==='dof'?'点选主体，或按回车对焦中心':'选取第一个模型表面点';
     panel.classList.add('sp-picking');refine.discard();focusCanvas();engine.request();
   }
+  function cancelPick(){
+    if(!pendingPick)return;
+    pendingPick=null;hideMessage();
+  }
   function endTool(){
+    cancelPick();
     pointTool='';survey=[];meter.hidden=true;
     panel.classList.remove('sp-picking');
   }
   function toolHit(x,y){
     if(!pointTool)return false;
+    cancelPick();
+    if(engine.isBusy()){
+      // The first visible frame can be the coarse shell. A ray through an
+      // unloaded person, desk or flower would otherwise hit the background.
+      const pick={w:canvas.clientWidth,h:canvas.clientHeight};
+      pendingPick=pick;
+      notify('正在载入近景，完成后自动选点。按 Esc 取消。',9000);
+      engine.idle().then(()=>{
+        if(pendingPick!==pick)return;
+        cancelPick();
+        if(isActive()&&pick.w===canvas.clientWidth&&pick.h===canvas.clientHeight)toolHit(x,y);
+      });
+      return true;
+    }
     if(pointTool==='dof'){
       const d=engine.aperture(x,y);
       if(!d){notify('请点选模型表面');return true}
@@ -473,7 +492,7 @@ window.JIADING_space=api=>{
       engine=makeStage(canvas,manager,core,{display(...a){
         drawLabels(...a);
         if(!frameInited){frameInited=true;status.hidden=true;panel.dataset.loaded='yes'}
-      },packet,before:nav.step,changing:refine.discard,settled:refine.idle});
+      },packet,before:nav.step,changing(){cancelPick();refine.discard()},settled:refine.idle});
       if(__QA__)window.inspect3D=engine;
       sync();refine.connect();
     }catch(e){

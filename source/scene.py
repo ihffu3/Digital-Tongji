@@ -262,6 +262,8 @@ def cameras(sc):
         park_views(camera)
         from sakura import views as cherry_views
         cherry_views(camera)
+        from daily import views as daily_views
+        daily_views(camera)
     sc.camera=main
     return main
 def setup_view(sc,cam):

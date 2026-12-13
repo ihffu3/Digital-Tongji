@@ -1,5 +1,5 @@
 from pathlib import Path
-import time,sys,os,subprocess,json,traceback
+import time,sys,os,subprocess,json,traceback,re
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[2]
 exe=root/'tools/blender-4.5.17-windows-x64/4.5/python/bin/python.exe'
@@ -57,10 +57,19 @@ try:
             if 'b'in s:
                 page.locator('#spScene').focus();page.keyboard.press('b')
                 box=page.locator('#spScene').bounding_box()
-                x,y={381:(.36,.284),380:(.35,.57),144:(.51,.635)}.get(n,(.5,.5))
+                # Off-centre people and props. At this aspect ratio the
+                # centre of 402 and 409 looks past the subject.
+                targets={381:(.36,.284),380:(.35,.57),144:(.51,.635),
+                         402:(.397,.233),406:(.581,.536),409:(.406,.587),411:(.369,.669)}
+                x,y=targets.get(n,(.5,.5)) if not move else (.5,.5)
                 page.mouse.click(box['x']+x*box['width'],box['y']+y*box['height'])
-                page.wait_for_function("document.querySelector('#spToast').textContent.includes('焦平面')")
-                say('LENS',page.locator('#spToast').inner_text())
+                page.locator('#spToast').filter(has_text='焦平面').wait_for(state='visible')
+                toast=page.locator('#spToast').inner_text()
+                say('LENS',toast)
+                if not move and 'h' not in s and n in (402,406,409,411):
+                    depth=float(re.search(r'([0-9.]+)\s*米',toast).group(1))
+                    expected={402:2.62,406:1.82,409:2.01,411:1.42}[n]
+                    assert_ok(abs(depth-expected)<.48,(n,depth,expected))
                 page.wait_for_timeout(3150)
             say('LOOK',s,page.locator('#spInfo h2').text_content())
             page.screenshot(path=out/f'before{s}.jpg',quality=86)

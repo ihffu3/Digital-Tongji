@@ -1,4 +1,4 @@
-# Thumbnail cache for the original renders. No modification to the gallery.
+﻿# Thumbnail cache for the original renders. No modification to the gallery.
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName PresentationCore
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent

@@ -6,21 +6,31 @@
 
 从济海上空落到湖边，沿蝴蝶桥走进图书馆，再靠近一朵樱花。
 
-[**下载离线沙盘**](https://github.com/ihffu3/Digital-Tongji/archive/refs/heads/main.zip)　 · 　[浏览图集](output/图集)　 · 　[楼宇索引](output/楼宇索引.csv)　 · 　[重建模型](#重建模型)　 · 　[版本记录](CHANGELOG.md)
+[**下载离线沙盘**](https://github.com/ihffu3/Digital-Tongji/archive/refs/heads/main.zip)　 · 　[使用说明](三维校园使用说明.md)　 · 　[浏览图集](output/图集)　 · 　[精度说明](output/建模说明.md)　 · 　[重建模型](#重建模型)　 · 　[版本记录](CHANGELOG.md)
 
 [![从济海上空望向图书馆、校前区和教学楼群。由嘉定校区三维模型渲染](docs/jiading.jpg)](docs/jiading.jpg)
 
-**144** 个建筑与构筑物　　**172** 个地点　　**400** 个固定视角　　**142** 项资料
+**144**&nbsp;项建筑与构筑物　　**173**&nbsp;个地点<br>
+**412**&nbsp;个固定视角　　**142**&nbsp;项资料
 
 </div>
 
 ## 三十秒上手
 
-1. 下载上方 ZIP，**完整解压**到同一个目录。也可以用 `git clone --depth 1 https://github.com/ihffu3/Digital-Tongji.git` 获取当前版本。
+1. 下载上方 ZIP，**完整解压**到同一个目录。
 2. 双击根目录下的 **打开三维校园.html**，使用支持 WebGL 2 的现代浏览器。实时沙盘、地图、楼宇名录和图集都能离线使用。
 3. 按 <kbd>/</kbd>，输入 **026** 跳到蝴蝶桥。滚轮靠近桥面，按 <kbd>F</kbd> 切换自由视角。想看花蕊和翅脉，直接搜 **389**。
 
 > 下载包约 450 MiB，含网页所需的模型、缩略图、渲染图和重建输入。单独保存 HTML 会缺少资源。只有查看外部资料和首次准备建模工具需要联网。
+
+<details>
+<summary>用 Git 下载最新版本</summary>
+
+```sh
+git clone --depth 1 https://github.com/ihffu3/Digital-Tongji.git
+```
+
+</details>
 
 ## 六个观察点
 
@@ -31,6 +41,8 @@
 | **026**　蝴蝶桥 | **368**　德楼 | **144**　嘉图阅览区 |
 | [![游泳馆标准池及其弧形屋盖](output/导览资源/thumb/202.jpg)](output/图集/202.jpg) | [![集翔苑水面的天鹅幼鸟](output/导览资源/thumb/381.jpg)](output/图集/381.jpg) | [![樱花上的蜜蜂、翅脉和花粉](output/导览资源/thumb/389.jpg)](output/图集/389.jpg) |
 | **202**　游泳馆 | **381**　雏鸟绒毛 | **389**　樱花与蜜蜂 |
+
+想看看课间的校园，在「选择视角」里找「校园生活」，从 [401 栋梁桥](output/图集/401.jpg) 走到 [407 田径场](output/图集/407.jpg)，再去 [411 嘉图](output/图集/411.jpg) 看自习的同学。按 <kbd>B</kbd> 点选人物，试试让身后的校园虚化。
 
 ## 自由探索
 
@@ -62,12 +74,25 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\rebuild.ps1
 | `打开嘉定校区.cmd` | 重建后打开 Blender，按 <kbd>N</kbd> 展开「嘉定」面板 |
 | `output/同济大学嘉定校区.blend` | 脚本生成的可编辑主场景，包含打包材质与相机 |
 
+<details>
+<summary>从源码重新导出网页模型</summary>
+
+发布包已有网页资源。需要改模型、相机或着色器时，另备 Node.js 和 npm，下面的命令从现有主场景重新导出网页和地点索引。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\rebuild.ps1 -ViewerOnly
+```
+
+从全新副本一次性重建模型和网页，用 `-WithViewer` 替代 `-ViewerOnly`。脚本按锁文件在 `tools/guide-dev` 重装依赖，会更新 `output` 下的网页、模型分块和缩略图。已有图集大图会保留，如要更换构图，需要另行渲染相应照片。
+
+</details>
+
 ## 模型与现实的距离
 
 校界、路网、水体和建筑基底来自公开地图，结合校方图文、卫星影像和不同时期的照片交叉核对。嘉图、游泳馆、教学楼和部分生活空间有专门建模。近景的花期、动物、人物与照明属于场景设计。
 
-144 项登记包含附属构筑物。13 项高度取自公开资料，其余包含楼层、照片和体量估计。119 个室内视角集中于代表性空间，多个机位可能位于同一房间。部分场景展示不同年份的状态，校外只保留远景体量。请勿用作测绘、工程或通行依据。
+144 项登记包含附属构筑物。13 项高度取自公开资料，其余包含楼层、照片和体量估计。120 个室内视角集中于代表性空间，多个机位可能位于同一房间。部分场景展示不同年份的状态，校外只保留远景体量。请勿用作测绘、工程或通行依据。
 
-[建模源码](source/) · [实时查看器](source/explore/) · [资料索引](source/references.tsv) · [地理数据](data/geo/) · [素材与许可](THIRD_PARTY.md)
+[楼宇索引](output/楼宇索引.csv) · [建模源码](source/) · [实时查看器](source/explore/) · [资料索引](source/references.tsv) · [地理数据](data/geo/) · [素材与许可](THIRD_PARTY.md)
 
 本项目为独立的非官方重建。地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，另含 [Overture Maps](https://docs.overturemaps.org/attribution/#buildings) 与 [Shi 等的东亚建筑数据](https://doi.org/10.5281/zenodo.8174931)。材质及环境光来自 [Poly Haven](https://polyhaven.com/)。

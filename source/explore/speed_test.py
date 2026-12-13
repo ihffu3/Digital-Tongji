@@ -15,12 +15,15 @@ with sync_playwright() as pw:
         window.travelSample=[];
         const take=e=>{
             const f=inspect3D.frame();
-            if('wasdqe'.includes(e.key.toLowerCase()))window.travelSample.push([performance.now(),f.eye,f.cursor.az]);
+            if('wasdqe'.includes(e.key.toLowerCase()))window.travelSample.push([e.timeStamp,f.eye,f.cursor.az,performance.now()]);
         };
         const c=document.querySelector('#spScene');
         c.addEventListener('keydown',take,true);
         window.addEventListener('keyup',take,false);
     }""")
+    # This move brings a curved, instanced model into view. Reuse the
+    # surface shader even if the idle frame did not include that batch.
+    compiled=p.evaluate("inspect3D.renderer.info.programs.length")
     for k,mod,rate in [('w','',rate0),('s','',rate0),('a','',rate0),('d','',rate0),('e','',rate0),('q','',rate0),('w','c',rate0*.1),('s','Shift',rate0*3.57)]:
         if mod:p.keyboard.down(mod)
         p.keyboard.down(k)
@@ -30,11 +33,14 @@ with sync_playwright() as pw:
         f,g=p.evaluate('window.travelSample.slice(-2)')
         m=math.dist(f[1],g[1])
         speed=m*1000/(g[0]-f[0])
+        print('timing',k,'held-ms',round(g[0]-f[0],2),'dispatch-ms',round(g[3]-g[0],2),flush=True)
         az=f[2]
         dx,dy,dz=[t-s for s,t in zip(f[1],g[1])]
         right=math.cos(az)*dx+math.sin(az)*dy
         forward=-math.sin(az)*dx+math.cos(az)*dy
         check('flight '+mod+' '+k,abs(speed/rate-1)<.075 and dict(w=forward,s=-forward,a=-right,d=right,e=dz,q=-dz)[k]>m*.999,round(speed,3))
+    after_count=p.evaluate("inspect3D.renderer.info.programs.length")
+    check('reuse shaders during movement',after_count==compiled,[compiled,after_count])
     p.wait_for_timeout(575)
     first=p.evaluate("inspect3D.frame().eye")
     p.keyboard.press('w',delay=32)

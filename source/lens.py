@@ -187,6 +187,8 @@ def setlook(sc,vid,light=None,city=None,haze=None):
     if 360<=view<=366:sc.view_settings.exposure={360:-.315,361:-.238,362:-.413,363:.023,364:-.097,365:.096,366:.302}[view]
     if 348<=view<=359:
         sc.view_settings.exposure={348:.354,349:.12,350:.156,351:.228,352:.066,353:.053,354:.288,355:.147,356:.364,357:.203,358:.162,359:.169}[view]
+    from daily import VIEWS as LIFE_VIEWS
+    if view in LIFE_VIEWS and not late:sc.view_settings.exposure=LIFE_VIEWS[view][4]
     if city==None:city=view not in (1,2,13,79,80,83)
     col=next((col for col in bpy.data.collections if col.name.startswith('14  ')),None)
     if col:col.hide_render=not city
@@ -238,6 +240,13 @@ def select(sc,view,w):
         dof.aperture_blades=9
         dof.aperture_fstop=stop
         dof.focus_distance=focus
+    from daily import VIEWS as LIFE_VIEWS
+    if int(view) in LIFE_VIEWS:
+        stop,focus=LIFE_VIEWS[int(view)][-2:]
+        cam.data.dof.use_dof=True
+        cam.data.dof.aperture_blades=9
+        cam.data.dof.aperture_fstop=stop
+        cam.data.dof.focus_distance=focus
     return cam
 def optix(sc):
     try:

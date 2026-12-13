@@ -14,7 +14,7 @@ const radii={
   'hedges':[1250,23,0],'grass':[40,7,0],'veg':[326,21,0],'flowers':[171,21,0],
   'blooms':[311,56,0],'reeds':[129,20,0],'air':[497,82,0],'street':[515,69,0],
   'cars':[2480,81,0],'bikes':[213,44,0],'seats':[209,62,0],'stones':[388,48,0],
-  'people':[94,0,0],'reading':[126,61,0],'books':[135,20,0],'furniture':[158,61,0]
+  'people':[94,13.8,0],'reading':[126,61,0],'books':[135,20,0],'furniture':[158,61,0]
 };
 function geometry(r){
   const g=new T.BufferGeometry();
@@ -24,7 +24,14 @@ function geometry(r){
   g.setIndex(new T.BufferAttribute(r.idx,1));
   // Only curves, never coplanar walls. Packed material boundaries are
   // separate indices, so the plumage never softens the beak or the eyes.
-  if(r.micro||r.k==='birds'&&r.l==='fine'||r.k==='peak'&&r.a?.includes('孔洞'))g.computeVertexNormals();
+  if(r.l==='people'||r.micro||r.k==='birds'&&r.l==='fine'||r.k==='peak'&&r.a?.includes('孔洞')){
+    g.computeVertexNormals();
+    // This shader handles flat and smooth surfaces together. Three keys its
+    // built-in normal attribute separately, which otherwise forces a new
+    // program and a GPU sync the first time a nearby person enters the view.
+    g.setAttribute('curveNormal',g.getAttribute('normal'));
+    g.deleteAttribute('normal');
+  }
   g.boundingBox=box(r);g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere());
   return g;
 }
@@ -47,7 +54,7 @@ class Batch{
     this.radius=radius*2.62;
     this.cull=this.bounds.clone().expandByScalar(this.radius);
     if(this.r.l==='fringe'||this.r.l==='city')this.connectTree();
-    this.pickable=['furniture','books','reading','seats','bikes','street','cars','air','stones'].includes(this.r.l)||this.r.k==='farm'&&['veg','flowers'].includes(this.r.l);
+    this.pickable=['people','furniture','books','reading','seats','bikes','street','cars','air','stones'].includes(this.r.l)||this.r.k==='farm'&&['veg','flowers'].includes(this.r.l);
   }
   connectTree(){
     // The opposite bank reuses the same botanical masters as the campus.
@@ -81,7 +88,7 @@ class Batch{
     const attr=this.entries,arr=this.phase;
     const mid=this.canopy?(stage.shadow?0:quality>.55?7100:961):dist[1]*detail*(stage.shadow?.51:1.);
     const full=dist[2]*detail;
-    const near=this.slots[1]&&(this.canopy||quality>.24);
+    const near=this.slots[1]&&(l==='people'||this.canopy||quality>.24);
     const high=this.slots[2]&&(!stage.shadow||stage.nearShadow)&&quality>.57;
     let refresh=false;
     const sampleOnly=quality<.22;
@@ -93,7 +100,7 @@ class Batch{
       if(z<=mode.cut+.35){
         const dx=x-eye.x,dy=y-eye.y,dz=z-eye.z;
         const d2=dx*dx+dy*dy+dz*dz;
-        if(d2<=range*range && (l!=='people'||d2>1.52)){
+        if(d2<=range*range && (l!=='people'||d2>.182)){
           if(only&&r.k!==only&&!stage.regionBox?.containsPoint(center.set(x,y,z)))tier=0;
           else{
             let keep=true;
@@ -110,7 +117,7 @@ class Batch{
               if(stage.nearShadow&&l==='trees'&&tier===1&&d2<210&&stage.nearShadow<2)tier=0;
               if((l==='grass'||l==='hedges')&&tier>1&&(stage.blades++>stage.grassLimit||stage.shadow)&&d2>11.)tier=1;
               if(l==='veg'&&tier>1&&(stage.shadow||d2>(quality>.9?101:30)))tier=1;
-              if(l==='people'&&stage.people++>stage.peopleLimit)tier=0;
+              if(l==='people'&&d2>81&&stage.people++>=stage.peopleLimit)tier=0;
               if(sampleOnly&&l==='trees'&&i%2&&d2>1900000)tier=0;
             }
           }
@@ -347,7 +354,7 @@ export class District{
       if((plants.has(l)||b.woods)&&!mode.trees)show=false;
       if((l==='city'||l==='fringe')&&!mode.land)show=false;
       if(l==='people'&&!mode.people)show=false;
-      if(fast&&['grass','reeds','flowers','veg','people','bikes'].includes(l))show=false;
+      if(fast&&['grass','reeds','flowers','veg','bikes'].includes(l))show=false;
       b.setVisible(show,this);
     }
   }

@@ -99,10 +99,62 @@ def vmath(nd,op,x,y,v=None):
     n=node(nd,'VectorMath',x,y);n.operation=op
     if v is not None:n.inputs[1].default_value=v
     return n
+def soft_material(key,m,nd,link,bs):
+    """Subtle small-scale reflectance for the full-resolution campus figures."""
+    skin=key.startswith('humskin')
+    iris=key in ('hmSclera','hmPupil','hmCatch','hmRim','hmAmber')
+    hair=key in ('hmDark','hmRaven','hmWarmLock','hmBrown','hmCocoa','hmAuburn','hmMid','hmGrain','hmBrow')
+    lips=key in ('hmLower','hmLip','hmRosy','hmLowerDeep','hmLipDeep')
+    metal=key in ('hmMetal','hmPowder','hmCopper','humzip','hmNavy','hmPhoneEdge')
+    if iris or metal or key in ('hmPhone','hmScreen'):
+        bs.inputs['Roughness'].default_value=.293 if metal else .143
+        bs.inputs['Metallic'].default_value=.712 if metal else .014
+        bs.inputs['Coat Weight'].default_value=.46 if iris else .22
+        bs.inputs['Coat Roughness'].default_value=.076
+        return
+    if not(key.startswith('hum')or lips or hair):return
+    if key in ('humsole','humlogo','humcaps','humpaper','humcover'):return
+    if skin or lips:
+        bs.inputs['Subsurface Weight'].default_value=.124 if skin else .197
+        bs.inputs['Subsurface Scale'].default_value=.00127
+        bs.inputs['Subsurface Radius'].default_value=(1.,.431,.239)
+        bs.inputs['Roughness'].default_value=.531 if skin else .417
+        bs.inputs['Specular IOR Level'].default_value=.264
+    elif hair:
+        bs.inputs['Roughness'].default_value=.554
+        bs.inputs['Specular IOR Level'].default_value=.196
+        bs.inputs['Sheen Weight'].default_value=.012
+    else:
+        bs.inputs['Sheen Weight'].default_value=.183
+        bs.inputs['Sheen Roughness'].default_value=.663
+        bs.inputs['Roughness'].default_value=.858
+    # Local metric coordinates keep the grain attached to the moving mesh.
+    uv=node(nd,'TexCoord',-980,-120)
+    grain=node(nd,'TexNoise',-746,-160)
+    grain.inputs['Scale'].default_value=624. if skin or lips else 356. if hair else 462.
+    grain.inputs['Detail'].default_value=2.48
+    link(uv.outputs['Object'],grain.inputs['Vector'])
+    ramp=node(nd,'ValToRGB',-355,245)
+    c=m.diffuse_color
+    power=.096 if skin else .248 if hair else .159
+    for j,el in enumerate(ramp.color_ramp.elements):
+        el.position=.21+.56*j
+        el.color=tuple(a*(1+power*(2*j-1))for a in c[:3])+(1.,)
+    link(grain.outputs['Fac'],ramp.inputs['Fac'])
+    link(ramp.outputs['Color'],bs.inputs['Base Color'])
+    bump=node(nd,'Bump',55,-218)
+    bump.inputs['Distance'].default_value=.00023 if skin else .00046
+    bump.inputs['Strength'].default_value=.17 if skin or hair else .39
+    link(grain.outputs['Fac'],bump.inputs['Height'])
+    link(bump.outputs['Normal'],bs.inputs['Normal'])
+
 def detailing(key,m):
     if not HI:return
     nt=m.node_tree; nd=nt.nodes;link=nt.links.new
     bs=nd.get('Principled BSDF');bs.location=(470,40)
+    if key.startswith(('hum','hm')):
+        soft_material(key,m,nd,link,bs)
+        return
     if key in ('xcbody','xcglass','xcchrome','xclens','xcseal','xcplate','xcstone','xcglasswall'):
         metal,rough={'xcbody':(.513,.241),'xcglass':(.487,.043),'xcchrome':(.869,.097),'xclens':(.571,.174),'xcseal':(.08,.471),'xcplate':(.279,.238),'xcstone':(.192,.248),'xcglasswall':(.461,.214)}[key]
         bs.inputs['Roughness'].default_value=rough
