@@ -220,8 +220,10 @@ export class District{
   request(c,cam,mode,land){
     const eye=cam.position;
     const high=mode.performance==='fine';
-    const wish=[];
-    if(c.d<1830||high)wish.push('skin');
+    const wish=[],first=[],parts=[];
+    const nearbySkin=c.d<1830||high;
+    if(nearbySkin)wish.push('skin');
+    if(c.d<343||mode.walk)wish.push('lives');
     const site=this.sites.get(mode.key);
     const turn=mode.walk||c.d<181;
     for(const [k,a] of this.cells){
@@ -231,9 +233,15 @@ export class District{
       const aim=closest(b,c);
       const nearby=dd<129||(aim<(turn?132:86)&&c.d<358);
       const active=site&&closest(b,center(site))<25&&c.d<610;
-      if(nearby||active)wish.push(k);
+      if(mode.inside&&a.rooms?.includes(mode.key))first.push(k);
+      else if((mode.inside||active)&&a.sites?.includes(mode.key))parts.push(k);
+      else if(nearby||active)wish.push(k);
     }
-    if(c.d<343||mode.walk)wish.push('lives');
+    if(this.manager.manifest.fittings&&(nearbySkin||mode.walk)){
+      if(mode.inside)first.push('fittings');
+      else wish.push('fittings');
+    }
+    wish.unshift(...first,...parts);
     if(land)wish.push('city');
     if(mode.trees&&(c.d<589||mode.performance!=='fast'))wish.push('plants');
     if(mode.trees&&mode.performance!=='fast')wish.push('leaves');
@@ -253,7 +261,9 @@ export class District{
       this.busy=id;
       this.tell(this.queue.length+1,Math.max(this.queue.length+1,count),id);
       try{
-        const p=await this.manager.load(id);
+        const ready=this.manager.load(id);
+        this.manager.prepare(this.queue[0]);
+        const p=await ready;
         this.take(p);
         this.onReady(id);
       }catch(e){

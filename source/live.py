@@ -36,7 +36,7 @@ CONTENT={'.jpg':'image/jpeg','.svg':'image/svg+xml','.css':'text/css; charset=ut
          '.csv':'text/csv; charset=utf-8','.txt':'text/plain; charset=utf-8'}
 ASSETS=re.compile(r'(?:嘉定校区导览\.html|楼宇索引\.csv|(?:图集|精选|导览资源/thumb)/[0-9]{3,4}\.jpg|'
                   r'导览资源/(?:(?:campus|guide|space)\.js|(?:guide|space)\.css|mark\.svg|three-LICENSE\.txt|'
-                  r'model/(?:manifest|core|leaves|plants|lives|skin|city|surface|q[0-5][0-5])\.js))\Z')
+                  r'model/(?:manifest|core|leaves|plants|lives|fittings|skin|city|surface|sky|q[0-5][0-5])\.js))\Z')
 ID=re.compile(r'[0-9a-f]{22}\Z')
 def env_for_project():
     env=os.environ.copy()
@@ -52,7 +52,7 @@ def env_for_project():
     env['OPENBLAS_NUM_THREADS']='1'
     return env
 def checks():
-    paths=[BLENDER,BLEND,WORKER,OUT/INDEX,OUT/'导览资源/space.js',OUT/'导览资源/model/core.js',TOOLS/'4.5/python/bin/python.exe']
+    paths=[BLENDER,BLEND,WORKER,OUT/INDEX,OUT/'导览资源/space.js',OUT/'导览资源/model/core.js',OUT/'导览资源/model/sky.js',OUT/'导览资源/model/fittings.js',TOOLS/'4.5/python/bin/python.exe']
     for path in paths:
         if not path.is_file():raise FileNotFoundError(str(path))
     for asset in (OUT/'导览资源/model').glob('*.js'):

@@ -27,9 +27,10 @@ export function streetLights(rows){
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setAttribute('lamp',new T.Float32BufferAttribute(tint,4));
   const mat=new T.ShaderMaterial({blending:T.AdditiveBlending,transparent:true,depthTest:true,depthWrite:false,
-    uniforms:{scale:{value:1000}},
+    uniforms:{scale:{value:1000},clip:{value:new T.Vector4(0,0,0,1)}},
     vertexShader:`
       uniform float scale;
+      uniform vec4 clip;
       attribute vec4 lamp;
       varying vec4 strength;
       void main(){
@@ -39,6 +40,7 @@ export function streetLights(rows){
         strength=lamp*vec4(1.,1.,1.,smoothstep(.1,2.2,size));
         gl_PointSize=clamp(size*5.1,4.,75.);
         gl_Position=projectionMatrix*p;
+        if(dot(clip,vec4(position,1.))<0.)gl_Position=vec4(2.,2.,2.,1.);
       }
     `,
     fragmentShader:`
@@ -53,5 +55,5 @@ export function streetLights(rows){
   });
   const lights=new T.Points(geo,mat);
   lights.renderOrder=111;lights.visible=false;
-  return {lights,tex,scale:mat.uniforms.scale};
+  return {lights,tex,scale:mat.uniforms.scale,clip:mat.uniforms.clip};
 }

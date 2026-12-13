@@ -1,4 +1,4 @@
-// Offline transfer. A single worker decompresses independent geometry packets.
+// Offline transfer. Decode the next tile in parallel on capable desktops.
 // Script tags work when the project is opened by double click via file://.
 const modelDir=__BUCKET__;
 const inflight=new Map();
@@ -10,10 +10,70 @@ export function script(name){
     tag.src=modelDir+name+'.js';document.head.append(tag);
   });
 }
-function decoder(){
+// Older engines lack Uint8Array.fromBase64. Avoid building a temporary
+// JavaScript array with millions of one-character elements for each tile.
+export function from64(source){
+  if(typeof Uint8Array.fromBase64==='function')return Uint8Array.fromBase64(source);
+  const raw=atob(source),out=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
+  return out;
+}
+function decoder(binary){
+  // Give each connected opaque window one lighting state. No extra vertex
+  // attributes: this byte stores opacity only on transparent (kind 8) panes.
+  // Continuous curtain walls retain a coarser analytic floor pattern.
+  function windowLights(r){
+    const {pos,col,idx,surf}=r;
+    const link=new Int32Array(col.length);
+    function root(i){
+      let j=i;
+      while(link[j]>0)j=link[j]-1;
+      while(i!==j){const next=link[i]-1;link[i]=j+1;i=next}
+      return j;
+    }
+    for(let t=0;t<idx.length;t+=3){
+      if((col[idx[t]]>>>24)!==2)continue;
+      let a=root(idx[t]);
+      for(let k=1;k<=2;k++){
+        const b=root(idx[t+k]);
+        if(a!==b){link[Math.max(a,b)]=Math.min(a,b)+1;a=Math.min(a,b)}
+      }
+    }
+    const lo=new Float32Array(pos.length),hi=new Float32Array(pos.length);
+    const seed=new Uint8Array(col.length);
+    for(let i=0;i<col.length;i++){
+      if((col[i]>>>24)!==2)continue;
+      const j=root(i),a=3*i,b=3*j;
+      for(let k=0;k<3;k++){
+        const p=pos[a+k];
+        if(i===j)lo[b+k]=hi[b+k]=p;
+        else{
+          if(p<lo[b+k])lo[b+k]=p;
+          if(p>hi[b+k])hi[b+k]=p;
+        }
+      }
+    }
+    for(let i=0;i<col.length;i++){
+      if((col[i]>>>24)!==2)continue;
+      const j=link[i]?link[i]-1:i;
+      if(i===j){
+        const b=3*j,dx=hi[b]-lo[b],dy=hi[b+1]-lo[b+1],dz=hi[b+2]-lo[b+2];
+        if(dz<5.21&&dx*dx+dy*dy<42.){
+          const x=Math.round((hi[b]+lo[b])/11),y=Math.round((hi[b+1]+lo[b+1])/11);
+          const floor=Math.floor((hi[b+2]+lo[b+2])*.125+.021);
+          let h=Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(floor,83492791);
+          h=Math.imul(h^(h>>>16),1597334677);
+          const zone=(h>>>16)%211;
+          seed[j]=1+zone+((i*3631>>>6)%32);
+          if(dz<.44)seed[j]=1;
+        }
+      }
+      surf[i]=(surf[i]&0xffffff)|(seed[j]<<24);
+    }
+  }
   let rgb,extra;
-  async function decode(id,packed){
-    const bytes=typeof Uint8Array.fromBase64==='function'?Uint8Array.fromBase64(packed):Uint8Array.from(atob(packed),c=>c.charCodeAt(0));
+  async function decode(id,packed,colors){
+    const bytes=binary(packed);
     const unzip=new DecompressionStream('gzip');
     const buf=await new Response(new Blob([bytes]).stream().pipeThrough(unzip)).arrayBuffer();
     const d=new DataView(buf),src=new Uint8Array(buf);
@@ -25,7 +85,8 @@ function decoder(){
       rgb=meta.palette.map(a=>rgba(a[0],a[1],a[2],a[3]));
       extra=meta.palette.map(a=>rgba(a[4],a[5],a[6],a[7]));
       delete meta.palette;
-    }
+      meta.colors=[rgb,extra];
+    }else if(!rgb&&colors){[rgb,extra]=colors}
     if(!rgb)throw Error('请先载入基础数据');
     const list=[];
     let pos=size+4;
@@ -47,13 +108,16 @@ function decoder(){
         const n=r.n;
         const p=r.pos=new Float32Array(n*3);
         for(let j=0;j<3;++j)unpack(p,3,j,n,(r.micro||r.relief)?xyzInv/64:xyzInv);
+        let windows=false;
         const c=r.col=new Uint32Array(n),s=r.surf=new Uint32Array(n);
         for(let j=0;j<n;++j){
           const mat=d.getUint16(pos,true);pos+=2;
           c[j]=rgb[mat];s[j]=extra[mat];
+          if((c[j]>>>24)===2)windows=true;
         }
         const idx=r.idx=n<65535?new Uint16Array(r.t*3):new Uint32Array(r.t*3);
         unpack(idx,1,0,r.t*3,1);
+        if(windows&&!r.proto)windowLights(r);
         list.push(p.buffer,c.buffer,s.buffer,idx.buffer);
       }
     }
@@ -62,35 +126,47 @@ function decoder(){
   }
   return decode;
 }
-function respond(create){
-  const go=create();
+function respond(create,binary){
+  const go=create(binary);
   self.onmessage=async e=>{
-    const {id,packed}=e.data;
-    try{const {meta,list}=await go(id,packed);self.postMessage({id,meta},list)}
+    const {id,packed,colors}=e.data;
+    try{const {meta,list}=await go(id,packed,colors);self.postMessage({id,meta},list)}
     catch(err){self.postMessage({id,error:String(err)})}
   };
 }
 export class Packets{
   constructor(){
     this.cache=new Map();
-    this.decode=decoder();
+    this.decode=decoder(from64);
+    this.pool=[];
     if(window.Worker){
+      const paired=navigator.hardwareConcurrency>=8&&navigator.deviceMemory>=8&&!matchMedia('(pointer:coarse)').matches;
+      const body=new Blob(['(',respond.toString(),')(',decoder.toString(),',',from64.toString(),')'],{type:'text/javascript'});
+      const url=URL.createObjectURL(body);
       try{
-        const url=URL.createObjectURL(new Blob(['(',respond.toString(),')(',decoder.toString(),')'],{type:'text/javascript'}));
-        this.worker=new Worker(url);
-        URL.revokeObjectURL(url);
-        this.worker.onmessage=({data})=>this.done(data);
-        this.worker.onerror=()=>{
-          this.worker?.terminate();this.worker=null;
-          for(const [id,p]of inflight)this.fallback(id,p.packed);
-        };
-      }catch{this.worker=null}
+        for(let i=0;i<(paired?2:1);i++){
+          const worker=new Worker(url);
+          this.pool.push(worker);
+          worker.onmessage=({data})=>this.done(data);
+          worker.onerror=()=>{
+            this.pool=this.pool.filter(w=>w!==worker);
+            worker.terminate();
+            for(const [id,p]of inflight)if(p.worker===worker)this.fallback(id,p.packed);
+          };
+        }
+      }catch{/* A restrictive browser can still read the data locally. */}
+      finally{URL.revokeObjectURL(url)}
     }
     window.JD_BUFFER=(id,packed)=>{
       const item=inflight.get(id);
       if(!item)return;
       item.packed=packed;
-      if(this.worker)this.worker.postMessage({id,packed});
+      const taken=Array.from(inflight.values(),p=>p.worker);
+      const worker=this.pool.find(w=>!taken.includes(w))||this.pool[0];
+      if(worker){
+        item.worker=worker;
+        worker.postMessage({id,packed,colors:this.colors});
+      }
       else this.fallback(id,packed);
     };
   }
@@ -100,7 +176,7 @@ export class Packets{
     return this.load('core');
   }
   async fallback(id,packed){
-    try{const {meta}=await this.decode(id,packed);this.done({id,meta})}
+    try{const {meta}=await this.decode(id,packed,this.colors);this.done({id,meta})}
     catch(e){this.done({id,error:String(e)})}
   }
   done({id,meta,error}){
@@ -108,7 +184,17 @@ export class Packets{
     if(!item)return;
     inflight.delete(id);
     if(error){this.cache.delete(id);item.reject(new Error(error))}
-    else item.resolve(meta);
+    else{
+      // A worker may stop after the core has loaded. Retain the tiny
+      // palette so that subsequent tiles can also decode on the main thread.
+      if(meta.colors){this.colors=meta.colors;delete meta.colors}
+      item.resolve(meta);
+    }
+  }
+  prepare(id){
+    // One item ahead, never a queue of large inflated geometry packets.
+    // The main thread continues to install them in camera priority order.
+    if(id&&this.pool.length>1&&inflight.size<2&&!this.cache.has(id))this.load(id).catch(()=>{});
   }
   load(id){
     if(this.cache.has(id))return this.cache.get(id);

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {skyLight} from './skylight.js';
 import {getSurfaces} from './loader.js';
 import {roomLighting} from './lighting.js';
 
@@ -22,6 +23,9 @@ export const vertex=`
       smoothN=mat3(instanceMatrix)*smoothN;
     #endif
     RGB=vec4(dye.rgb*(1./255.),dye.a);
+    #ifdef USE_INSTANCING
+      RGB.a+=256.;
+    #endif
     info=recipe;
     gl_Position=projectionMatrix*viewMatrix*p;
   }
@@ -54,6 +58,10 @@ export const surface=`
   uniform float nearShading;
   uniform vec3 biasLocal;
   uniform sampler2D irradiance;
+  uniform sampler2D paneMap;
+  uniform mat4 paneProjection;
+  uniform vec4 panePlane;
+  uniform float paneWeight;
   uniform sampler2D refWater;
   uniform mat4 refProjection;
   uniform float reflection;
@@ -73,6 +81,7 @@ export const surface=`
   uniform vec2 kernel;
   uniform float pass;
   uniform float selected;
+  ${skyLight}
   varying vec4 RGB;
   varying vec4 info;
   varying vec3 relative;
@@ -155,7 +164,9 @@ export const surface=`
       sky+=vec3(.321,.195,.074)*pow(beam,7.)+vec3(1.,.762,.443)*pow(beam,760.);
     }
     float line=.93+.122*hash(floor(ray.xy*5.));
-    return mix(vec3(.125,.213,.228)*line,sky+cloud*.117,k);
+    vec3 env=sky+cloud*.117;
+    if(daylightReady>.5)env=daylightColor(ray,1.39);
+    return mix(vec3(.125,.213,.228)*line,env,k);
   }
   void main(){
     vec3 xyz=relative+cameraPosition;
@@ -178,7 +189,7 @@ export const surface=`
     float fres=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
     vec3 ref=reflect(-eye,normal);
     float spec=pow(clamp(dot(ref,sun),0.,1.),33.);
-    int kind=int(RGB.a+.4);
+    int kind=int(RGB.a+.4)&255;
     bool leaf=(kind==3||kind==11||kind==19);
     bool windowPane=(kind==2||kind==8);
     vec3 base=RGB.rgb;
@@ -337,7 +348,7 @@ export const surface=`
       float f=clamp(.091+.852*fres+.136*z,.054,.912);
       if(indoor)f*=.725;
       reflected=skyRef(wave);
-      if(night>.5)reflected=vec3(.107,.196,.276);
+      if(night>.5)reflected=mix(vec3(.107,.196,.276),reflected,.41);
       if(reflection>.5&&wallReflection<.5&&abs(refLevel-xyz.z)<.11){
         vec4 world=refProjection*vec4(xyz,1.);
         vec2 coord=world.xy/world.w*.5+.5;
@@ -364,11 +375,29 @@ export const surface=`
     col*=.945+.055*smoothstep(.08,3.3,xyz.z);
     if(night>.5){
       vec3 evening=col*mix(vec3(.304,.407,.585),vec3(.532,.573,.624),inside)+vec3(.025,.032,.054);
-      if(windowPane){
-        vec2 cell=vec2(floor((xyz.x+xyz.y)*.295),floor((xyz.z+.95)*.253));
-        float glow=smoothstep(.331,.803,hash(cell));
-        float gate=smoothstep(0.,.16,fract((xyz.z+.74)/3.762))*smoothstep(.0,.121,1.-fract((xyz.z+.74)/3.762));
-        evening=mix(evening,vec3(1.,.872,.654),(.83-.397*inside)*gate*glow);
+      if(windowPane&&RGB.a<255.5){
+        // Room lights belong to the building, never to parked vehicles
+        // or to the transparent cases and doors in front of a lit space.
+        vec2 cells=vec2(floor((xyz.x+xyz.y)*.295),floor((xyz.z+.95)*.253));
+        bool discrete=kind==2&&info.w>.5;
+        float state=discrete?info.w/255.:hash(cells);
+        float glow=smoothstep(.435,.782,state);
+        float gate=discrete?1.:smoothstep(.006,.156,fract((xyz.z+.74)/3.762));
+        gate*=discrete?1.:1.-smoothstep(.881,.994,fract((xyz.z+.74)/3.762));
+        vec3 lamp=mix(vec3(1.,.818,.593),vec3(.836,.917,1.),smoothstep(.769,.953,state));
+        if(kind==8){
+          if(abs(info.w-164.)<.5){
+            // Warm continuous inner light along the gallery of the ring.
+            float shade=.88+.12*max(0.,dot(eye,normal));
+            evening=mix(evening,vec3(1.,.802,.563)*shade,(.648-.193*fres)*(1.-inside));
+          }else evening+=vec3(.18,.142,.085)*(1.-inside);
+        }else{
+          float u=dot(xyz.xy,vec2(normal.y,-normal.x));
+          float frame=1.-.152*abs(2.*fract(u*.714)-1.);
+          float v=1.-.161*fract(xyz.z/3.9-.118);
+          float amount=(.823-.498*inside)*gate*glow*(1.-smoothstep(.47,.922,abs(normal.z)));
+          evening=mix(evening,lamp*frame*v,amount);
+        }
       }
       if(kind==6)evening=vec3(1.,.911,.662);
       if(xyz.z<8.){
@@ -385,6 +414,25 @@ export const surface=`
       col=evening;
     }
     if(water&&clay<.5)col=mix(col,reflected*vec3(.849,.913,.926),factor);
+    // Project the scene on the dominant plane. A pane recessed by e
+    // shifts the reflected eye by 2e along the plane normal.
+    if(windowPane&&clay<.5&&paneWeight>0.&&reflection>-.5){
+      float e=dot(panePlane,vec4(xyz,1.));
+      float front=smoothstep(.9994,.99996,dot(normal,panePlane.xyz));
+      float align=front*(1.-smoothstep(.098,.263,abs(e)));
+      if(align>.002){
+        vec4 rv=paneProjection*vec4(xyz-2.*e*panePlane.xyz,1.);
+        vec2 uv=rv.xy/max(rv.w,.0001)*.5+.5;
+        float edge=smoothstep(.0,.021,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
+        vec2 blur=.84/vec2(textureSize(paneMap,0));
+        vec4 seen=texture2D(paneMap,uv)*.52;
+        seen+=.12*(texture2D(paneMap,uv+blur)+texture2D(paneMap,uv-blur)+texture2D(paneMap,uv+vec2(blur.x,-blur.y))+texture2D(paneMap,uv+vec2(-blur.x,blur.y)));
+        vec3 coat=seen.rgb/max(.638,seen.a)*vec3(.828,.917,.958);
+        float amount=(kind==8?.438:.506)+fres*.279;
+        amount*=paneWeight*align*edge*seen.a*(1.-.58*inside)*(1.-.44*night);
+        col=mix(col,coat,amount);
+      }
+    }
     if(kind==10&&clay<.5&&wallReflection>.5&&reflection>.5&&abs(dot(refPlane,vec4(xyz,1.)))<.0045){
       vec4 m=refProjection*vec4(xyz,1.);
       vec2 uv=clamp(m.xy/m.w*.5+.5,.001,.999);
@@ -457,6 +505,7 @@ export const quadF=`
   uniform vec2 offset0;
   uniform vec3 sun;
   varying vec2 at;
+  ${skyLight}
   float depth(vec2 p){
     float v=textureLod(sceneZ,p,0.).r;
     if(ortho>.5)return mix(nf.x,nf.y,v);
@@ -475,6 +524,7 @@ export const quadF=`
   vec3 overhead(){
     if(exterior<.01)return paper*(1.018-.038*dot(at-.5,at-.5));
     vec3 d=normalize(skyTurn*vec3((at*2.-1.+offset0)*lens,-1.));
+    if(daylightReady>.5)return mix(paper,daylightColor(d,0.),exterior);
     float h=max(0.,d.z),k=smoothstep(-.03,.83,h);
     vec3 sky=mix(vec3(.849,.901,.929),vec3(.227,.522,.818),pow(k,.49));
     vec2 uv=d.xy/(.258+h)*4.37;
@@ -572,6 +622,7 @@ export function postPass(renderer,shared){
   rtt.depthTexture=new T.DepthTexture(2,2,T.UnsignedIntType);
   const history=new T.WebGLRenderTarget(2,2,{depthBuffer:false,stencilBuffer:false,generateMipmaps:false});
   const uniforms={
+    daylight:shared.daylight,daylightReady:shared.daylightReady,
     image0:{value:rtt.texture},sceneZ:{value:rtt.depthTexture},pixel:{value:new T.Vector2()},
     nf:{value:new T.Vector2()},lens:{value:new T.Vector2()},offset0:{value:new T.Vector2()},skyTurn:{value:new T.Matrix3()},
     paper:shared.paper,night:shared.night,gold:shared.gold,exterior:shared.outside,quality:shared.quality,sun:shared.sun,ortho:{value:0},

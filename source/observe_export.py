@@ -16,6 +16,7 @@ root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'source'))
 import space_export as old
 from weather import maps
+import skylight
 from atlas_places import SITE_IDS
 OUT=root/'output/导览资源/model'
 args=sys.argv[sys.argv.index('--')+1:] if '--'in sys.argv else []
@@ -278,7 +279,9 @@ def near_camera(o,g,ev):
         j=mask[0];ix=int(cuts[j])
         dest=['core','skin',None,'city'][ix]
         if dest is None:
-            dest=region(mean[mask].mean(0))
+            # A thin strip spanning the entire map would otherwise make a
+            # central tile (with several other buildings) load in every room.
+            dest='skin' if layer=='roads' and not large and max(ext[:2])>700 else region(mean[mask].mean(0))
         info={**base,'z':ix}
         if trans[j]:info['glass']=1
         add(dest,p,t[mask],mid[mask],info,a[mask])
@@ -384,7 +387,8 @@ def cloud(o,g):
             kinds0.append(template(v.name,v.data,'leaves',tag,2))
     else:
         if tag in ('city','fringe'):dest='city'
-        elif tag in ('street','cars','bikes','air','hedges','stones','seats'):dest='skin'
+        elif tag in ('reading','books','furniture','seats'):dest='fittings'
+        elif tag in ('street','cars','bikes','air','hedges','stones'):dest='skin'
         elif tag in ('flowers','grass','reeds','blooms','veg'):dest='plants'
         else:dest='lives'
         u=models[0]
@@ -392,7 +396,7 @@ def cloud(o,g):
         if len(models)>1 and tag!='people':
             v=models[-1]
             if v.data!=u.data:
-                kinds0.append(template(v.name,v.data,'leaves' if tag in ('hedges','reeds','grass','blooms','flowers','veg') else 'lives',tag,1))
+                kinds0.append(template(v.name,v.data,'leaves' if tag in ('hedges','reeds','grass','blooms','flowers','veg') else 'fittings' if dest=='fittings' else 'lives',tag,1))
     points(dest,g,tag,n,trs,kinds0,site)
 def actors(sets,ev):
     for name,objs in sets.items():
@@ -426,6 +430,7 @@ def emit_chunk(key,sets):
     dim=bbox(tiles.reshape((-1,3)))if len(tiles)else []
     return {'bytes':path.stat().st_size,'raw':len(data),'faces':faces[key],'draws':len(sets),'b':dim,'sha':hashlib.sha256(gz).hexdigest()[:16]}
 def textures():
+    skylight.export(root,OUT)
     payload=[]
     for k in BASE:
         blob=(root/'ref/cc0'/(k+'_diff_1k.jpg')).read_bytes()
@@ -474,6 +479,11 @@ def main():
     report={'groups':{},'stats':dict(stats),'count':len(sites),'version':GEN,'tri':sum(faces.values()),'lamps':len(lights)}
     for k,parts in sorted(stage.items()):
         info=emit_chunk(k,parts)
+        if k.startswith('q'):
+            # A small room index lets the viewer prioritise the current
+            # building before loading scenery visible beyond its windows.
+            info['rooms']=sorted({r['k'] for r,b in parts if r['k'] and r['l']=='inside'})
+            info['sites']=sorted({r['k'] for r,b in parts if r['k'] and r['l']=='building'})
         report['groups'][k]=info
         if not k.startswith('q'):print(k,len(parts),faces[k],info['raw']//1024,info['bytes']//1024,flush=True)
     report['bytes']=sum(d['bytes'] for d in report['groups'].values())

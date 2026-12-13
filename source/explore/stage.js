@@ -4,7 +4,8 @@ import {roomOrbit} from './interior.js';
 import {bakeCanopies} from './canopy.js';
 import {streetLights} from './lamps.js';
 import {roomLights} from './lighting.js';
-import {waterPass} from './reflection.js';
+import {neutralProbe,loadProbe} from './skylight.js';
+import {reflectionPass} from './reflection.js';
 import {vertex,surface,depthVertex,depthFragment,surfaceTiles,loadTiles,postPass} from './shaders.js';
 
 const rad=v=>Math.PI*v/180;
@@ -127,6 +128,8 @@ export function makeStage(canvas,manager,core,events){
     focal:false,fx:0,fy:0,fz:0,strength:48};
   const ui={
     optics:{value:new T.Vector2()},
+    daylight:{value:neutralProbe()},daylightReady:{value:0},
+    paneWeight:{value:0},panePlane:{value:new T.Vector4()},paneMap:{value:null},paneProjection:{value:new T.Matrix4()},
     refPlane:{value:new T.Vector4(0,0,1,.72)},wallReflection:{value:0},refLevel:{value:-.72},reflection:{value:0},refWater:{value:null},refProjection:{value:new T.Matrix4()},
     sun:{value:vec(-.391,-.67,.769).normalize()},gold:{value:0},paper:{value:vec(.9,.93,.92)},night:{value:0},
     clay:{value:0},inside:{value:0},outside:{value:0},textures:{value:0},quality:{value:1},
@@ -136,7 +139,7 @@ export function makeStage(canvas,manager,core,events){
   };
   const rooms=roomLights(core.extras||[],ui);
   const mat=matSet(ui);
-  const water=waterPass(renderer,scene,ui,core.mirrors||[]);
+  const glazing=reflectionPass(renderer,scene,ui,core.mirrors||[],lamps);
   const cap=renderer.capabilities.maxTextureSize;
   const shadow=shadeMap(renderer,Math.min(cap,(soft||coarse)?2048:4096),ui);
   const pp=postPass(renderer,ui);
@@ -151,7 +154,7 @@ export function makeStage(canvas,manager,core,events){
   const limitInterior=roomOrbit(db);
   const cursor={...lensHome,x:0,y:0,z:8,d:2250,az:.5,tilt:.857,fov:DEFAULT_FOV,ortho:false};
   let W=1,H=1,run=false,animation=0,travel=null,initialFit=true,settle=0,activeUntil=0;
-  let lastFrame=0,since=0,still=[],surfaceJob,engaged=false;
+  let lastFrame=0,since=0,still=[],surfaceJob,skyJob,engaged=false;
   // Only change the motion buffer between a few sizes. In particular, a
   // delayed animation callback must never trigger a stationary 4x MSAA pass
   // while the user is still turning the camera.
@@ -266,6 +269,12 @@ export function makeStage(canvas,manager,core,events){
     ui.outside.value=mode.land?1.:0.;
     floor.visible=false;lamps.lights.visible=false;
     if(!busy||db.loaded.size===1)db.request(cursor,cam,mode,mode.land);
+    if(!skyJob&&(mode.land||cursor.d<380)&&!busy&&!low){
+      skyJob=loadProbe(Math.min(cap,soft||coarse?1024:4096)).then(t=>{
+        ui.daylight.value.dispose();ui.daylight.value=t;ui.daylightReady.value=1;
+        glazing.invalidate();request();
+      }).catch(e=>console.warn('天光贴图不可用',String(e)));
+    }
     if(!surfaceJob&&(cursor.d<630||hq)&&!busy&&!low){
       surfaceJob=loadTiles((coarse||soft)?512:1024).then(t=>{
         ui.tiles.value.dispose();ui.tiles.value=t;ui.textures.value=1;request();
@@ -274,9 +283,9 @@ export function makeStage(canvas,manager,core,events){
     if(!busy&&!forest&&db.loaded.has('leaves')&&db.loaded.has('plants')){
       forest=bakeCanopies(renderer,db,ui,coarse||soft);
     }
-    shadow.update(scene,db,cursor,eye,mode,!busy);
-    water.update(cam,db,mode,W,H,q,!busy&&!low&&(!soft||hq));
+    if(shadow.update(scene,db,cursor,eye,mode,!busy))glazing.invalidate();
     db.refresh(cam,eye,mode,q);
+    if(glazing.update(cam,db,mode,W,H,!busy&&!low&&(!soft||hq)))db.refresh(cam,eye,mode,q);
     floor.visible=!mode.land;lamps.lights.visible=mode.night&&!mode.isolate&&mode.cut>81;
     let target=busy?Math.min(1.05,devicePixelRatio||1)*slow:Math.min(hq?2:1.66,Math.max(soft||low?1:1.177,devicePixelRatio||1));
     let pixels=busy?(soft?546000:light?1240000:1850000):soft?1860000:hq?5740000:low?2020000:3360000;
@@ -309,7 +318,7 @@ export function makeStage(canvas,manager,core,events){
     if(on){resize();request()}
     else{pp.stop();travel=null;clearTimeout(settle);cancelAnimationFrame(animation);animation=0}
   }
-  canvas.addEventListener('webglcontextrestored',()=>{shadow.redo();request()});
+  canvas.addEventListener('webglcontextrestored',()=>{glazing.invalidate();shadow.redo();request()});
   new ResizeObserver(resize).observe(canvas);
   function style(update){
     if(['cut','trees','people','isolate','key','roof','era','gold','sunAz','sunEl','lowEl','night','clay','performance'].some(k=>k in update&&mode[k]!==update[k]))shadow.redo();
@@ -619,6 +628,6 @@ export function makeStage(canvas,manager,core,events){
   function idle(){
     return new Promise(done=>{still.push(done);request()});
   }
-  return {...(__QA__?{data:db,renderer,ui,scene,graphic:pp.stats}:{}),samples:pp.status,enable,style,request,fly,locate,shoot,cursor,mode,pick,hit,focus,move,walk,ground,zoom,drag,frame,idle,resize,cancel,
+  return {...(__QA__?{data:db,renderer,ui,scene,glazing,graphic:pp.stats}:{}),samples:pp.status,enable,style,request,fly,locate,shoot,cursor,mode,pick,hit,focus,move,walk,ground,zoom,drag,frame,idle,resize,cancel,
     aperture,valid:id=>db.sites.has(id),isBusy:()=>!!travel||db.running||engaged||activeUntil>performance.now()};
 }
