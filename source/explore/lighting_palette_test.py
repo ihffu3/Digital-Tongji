@@ -29,8 +29,13 @@ def verify(folder):
     groups = {
         0: 'kwlight tjlight txlight gdlight dclight rocklight sandlight cblight orchardlight',
         6: 'kwvelum kwatrium facled dcled aqled kstriplight pgstrip foodlit lamp nwled archlamp',
+        9: 'kwoak kwoak2 kwoak3',
         21: 'kwmetal kwmetal2 kwmetal3',
         22: 'gatelight blade_light pglow wxglow',
+        23: (
+            'libcarpet libseat libcloth yjseat4 yjcarpet perfseat perfseat2 perfcarpet kseatgray '
+            'pgcurt nwwool nwseat pgcarpet drseat dcblue dcplush dcpiping pgfold pgfabric'
+        ),
     }
     rows = palette(folder)
     for kind, names in groups.items():

@@ -78,6 +78,12 @@ git clone --depth 1 https://github.com/ihffu3/Digital-Tongji.git
 | 查看内部 | 切换白模、单独显示选中楼宇，或拖动水平剖切面 |
 | 找回视角 | <kbd>Home</kbd> 返回全校，<kbd>/</kbd> 搜索，<kbd>?</kbd> 查看帮助 |
 
+**室内近看**　在「图层与剖切」中将画质设为「高清」，按 <kbd>/</kbd> 找到下图的机位。靠近椅背或桌沿，等镜头停稳，观察杯底、扶手和座垫边缘的阴影。
+
+| [![实时沙盘中的德才馆报告厅，蓝色织物椅背和木扶手](docs/seats.jpg)](docs/seats.jpg) | [![实时沙盘中的开物书吧，杯碟、木桌和柜台](docs/coffee.jpg)](docs/coffee.jpg) |
+| :---: | :---: |
+| **431**　报告厅 · 实时截图 | **461**　开物书吧 · 实时截图 |
+
 ## 重建模型
 
 只浏览沙盘可以跳过此节。要编辑场景或用 Cycles 精细查看当前构图，可以在 Windows x64 的项目根目录打开 PowerShell，运行下面的命令。

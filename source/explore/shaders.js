@@ -228,9 +228,15 @@ export const surface=`
     }
     if(kind==9&&dst<60.&&quality>.24){
       vec3 an=abs(normal);
-      vec2 point=an.z>.65?xyz.xy:vec2(xyz.x+xyz.y,xyz.z);
-      float stripe=.78*valueNoise(point*vec2(29.8,1.17))+.22*valueNoise(point*vec2(396.,.474));
-      base*=.894+.178*stripe;
+      vec2 point=an.z>.65?xyz.yx:vec2(xyz.x+xyz.y,xyz.z);
+      float bend=.0037*valueNoise(point*vec2(7.7,1.19))+.0085*valueNoise(point*vec2(1.71,.593));
+      point.x+=bend;
+      float pitch=max(length(dFdx(point)),length(dFdy(point)));
+      float grain=valueNoise(point*vec2(26.1,1.24))-.5;
+      float pore=valueNoise(point*vec2(364.,7.171))-.5;
+      float fine=sin((point.x+.028*grain)*417.);
+      float fibres=.107*pore+.039*fine;
+      base*=.992+.142*grain+fibres*(1.-smoothstep(.002,.016,pitch));
     }
     if(leaf){
       float t=sin(xyz.x*.42+sin(xyz.y*.58))*.5+.5;
@@ -253,6 +259,8 @@ export const surface=`
         energy+=vec3(.346,.162,.025)*pow(max(0.,dot(-eye,sun)),5.)*(1.-.62*sh);
       }
     }
+    // Moving views omit the short-range horizon mask on outdoor surfaces.
+    if(quality<.4)energy*=1.-.031*(1.-smoothstep(44.,118.,dst));
     vec3 glow=vec3(0.),shine=vec3(0.);
     float gloss=kind==7?.71:kind==9?.18:kind==8?.62:kind==17?.91:.047;
     if(inside>.0&&clay<.5){
@@ -260,11 +268,15 @@ export const surface=`
         glow=localLight(xyz,normal,ref,gloss,shine,quality<.34?min(6,lightCount):lightCount);
         glow*=1.-smoothstep(43.,68.,dst);
       }
-      vec3 bounce=vec3(.657,.634,.609)+up*vec3(.154,.139,.119);
+      vec3 bounce=vec3(.608,.582,.558)+up*vec3(.209,.192,.17);
       vec3 beam=day*(gold>.5?vec3(.447,.277,.113):vec3(.297,.246,.188));
-      vec3 diffuse=vec3(.61)*(1.-exp(-glow*1.26));
+      vec3 diffuse=vec3(.714)*(1.-exp(-glow*1.682));
       vec3 interior=bounce+beam+vec3(.103,.093,.089)+diffuse-sh*.049;
       if(lightCount==0)interior+=vec3(.088,.092,.092);
+      // Estimate the light lost at nearby contacts when the moving/fast
+      // passes omit detailed occlusion. Only affect the incident room light.
+      float missing=quality<.4?.082:quality<.84?.044:0.;
+      interior*=1.-missing*(1.-smoothstep(36.,77.,dst));
       energy=mix(energy,interior,inside*(1.-smoothstep(27.,121.,dst)));
     }
     if(windowPane){
@@ -279,6 +291,24 @@ export const surface=`
       }
     }
     if(kind==7)base+=spec*.26+fres*.09;
+    if(kind==23&&clay<.5){
+      // Cloth: broad grazing reflectance and a filtered warp/weft pattern.
+      // Keep the fibres in object space so they do not swim while orbiting.
+      vec3 a=abs(normal);
+      vec2 uv=a.z>max(a.x,a.y)?xyz.xy:a.x>a.y?xyz.yz:xyz.xz;
+      float pitch=max(length(dFdx(uv)),length(dFdy(uv)));
+      float close=1.-smoothstep(.001,.0048,pitch);
+      vec2 rib=sin(uv*vec2(1128.,1374.));
+      float weave=.059*close*dot(rib,vec2(.59,.41));
+      float pile=valueNoise(uv*107.)-.5;
+      float nap=1.-smoothstep(.012,.043,pitch);
+      base*=1.+weave+.088*pile*nap;
+      float sheen=pow(1.-clamp(dot(normal,eye),0.,1.),2.45);
+      float light=clamp(dot(energy,vec3(.26,.63,.11)),.32,1.31);
+      vec3 thread=mix(vec3(.92,.938,1.),base,.257);
+      base=mix(base,thread,.039+sheen*(.199+.178*up));
+      base+=thread*(.036+.181*max(0.,normal.z))*(.177+smoothstep(.72,1.36,light))*(.36+.64*inside);
+    }
     if(kind==21){
       // Brushed steel on the Kaiwu plaque. Filter the horizontal grain
       // once its pitch is smaller than a pixel, keeping the broad lobe.
@@ -418,7 +448,8 @@ export const surface=`
         evening+=strength*vec3(.547,.391,.175)*(base*.646+.684);
       }
       if(inside>.0){
-        evening+=inside*(min(glow*.28,vec3(.53))*base*vec3(1.,.892,.805)+shine*(.068+.147*fres));
+        evening+=inside*(min(glow*.417,vec3(.617))*base*vec3(1.,.897,.805)+shine*(.068+.147*fres));
+        if(solo<.5&&kind!=6)evening+=inside*base*vec3(.074,.043,.014);
         if(solo>.5){
           vec3 stage=vec3(.302,.327,.39)*base+base*min(glow*.409,vec3(1.53));
           evening=mix(evening,stage+shine*(.078+.214*fres)+min(glow*.033,vec3(.092)),.942);
@@ -457,6 +488,13 @@ export const surface=`
       float veil=pow(da,9.)*smoothstep(.5,132.,dst)*(.3-.23*inside);
       col=mix(col,vec3(1.,.74,.436),veil);
       if(water)col+=vec3(1.,.717,.362)*pow(clamp(dot(ref,sun),0.,1.),137.)*(.32+.46*valueNoise(xyz.xy*vec2(12.,35.)));
+    }
+    if(inside>.01&&clay<.5&&kind!=6){
+      // Roll off bright patches without flattening the hues on lettering.
+      vec3 excess=max(vec3(0.),col-.78);
+      vec3 tone=col-excess+excess/(1.+excess*3.373);
+      float y=dot(tone,vec3(.2126,.7152,.0722));
+      col=mix(col,mix(tone,vec3(y),.055),inside);
     }
     if(selected>.0)col=mix(col,night>.5?vec3(.972,.782,.434):vec3(.087,.711,.597),selected*(.13+.15*fres));
     if(cut<90.&&cut-xyz.z<clamp(dst*.0019,.027,.123))col=mix(col,vec3(1.,.424,.209),.91);
@@ -499,6 +537,89 @@ export const quadV=`
   varying vec2 at;
   void main(){at=uv;gl_Position=vec4(position.xy,0.,1.);}
 `;
+const ambientPass=`
+  // A half-resolution horizon pass at rest. Output is RGB bounce multiplied
+  // by occlusion, plus the occlusion in alpha. No display history here.
+  varying vec2 at;
+  uniform sampler2D image0;
+  uniform highp sampler2D sceneZ;
+  uniform vec2 pixel;
+  uniform vec2 kernel;
+  uniform vec2 lens;
+  uniform vec2 nf;
+  uniform vec2 offset0;
+  float depth(vec2 p){
+    float v=textureLod(sceneZ,p,0.).r;
+    return nf.x*nf.y/(nf.y+v*(nf.x-nf.y));
+  }
+  // Reconstruct a view-space offset directly, so the subtraction remains
+  // accurate even at centimetre scale. z is the positive camera distance.
+  vec3 surfaceDelta(vec2 offset,vec2 ray,float z,float depthThere){
+    return vec3(ray*(depthThere-z)+2.*lens*offset*depthThere,z-depthThere);
+  }
+  vec3 tangentAt(vec2 uv,vec2 dir,vec2 ray,float z){
+    float lo=depth(uv-dir);
+    float hi=depth(uv+dir);
+    return abs(lo-z)<abs(hi-z)?-surfaceDelta(-dir,ray,z,lo):surfaceDelta(dir,ray,z,hi);
+  }
+  // Integrate the horizon in each direction from near to far. A distant
+  // surface can only cover angles left open by earlier samples. Very thin
+  // rails and grass keep a local contact shadow without dark screen halos.
+  vec4 contact(vec2 uv,float z){
+    vec2 ray=(uv*2.-1.+offset0)*lens;
+    float mpp=max(1.e-7,2.*lens.y*pixel.y*z);
+    float reach=min(1.32,z*.377+.006);
+    float radius=clamp(reach/mpp,3.2,139.);
+    reach=radius*mpp;
+    vec3 tx=tangentAt(uv,vec2(pixel.x,0.),ray,z);
+    vec3 ty=tangentAt(uv,vec2(0.,pixel.y),ray,z);
+    vec3 normal=cross(tx,ty);
+    normal*=inversesqrt(max(dot(normal,normal),1.e-33));
+    if(dot(normal,vec3(-ray,1.))<0.)normal=-normal;
+    float weight=1.-smoothstep(6.,27.,min(length(tx),length(ty))/mpp);
+    float depthError=z*(z/nf.x)*1.76e-7;
+    float phi=fract(52.982*fract(dot(floor(uv/pixel),vec2(.06711056,.00583715))));
+    float theta=(phi-.5)*.51;
+    vec2 dir=mat2(kernel,vec2(-kernel.y,kernel.x))*vec2(cos(theta),sin(theta));
+    float sum=0.;
+    vec3 bounce=vec3(0.);
+    for(int i=0;i<8;i++){
+      float horizon=0.;
+      float jitter=fract(float(i)*.38196+kernel.y*.511)*.66+.34*phi;
+      for(int k=0;k<5;k++){
+        float f=(float(k)+.44+.69*jitter)*.2;
+        float distancePx=1.26+(radius-1.26)*f*f*f;
+        vec2 v=round(dir*distancePx)*pixel;
+        vec2 pos=uv+v;
+        if(any(greaterThan(abs(pos-.5),vec2(.5))))break;
+        float nextZ=depth(pos);
+        vec3 off=surfaceDelta(v,ray,z,nextZ);
+        float r2=dot(off,off);
+        float cosN=(dot(normal,off)-depthError)*inversesqrt(max(1.e-17,r2));
+        float fade=1.-smoothstep(.012,1.02,r2/(reach*reach));
+        float gate=1.-smoothstep(3.6,13.7,abs(off.z)/(mpp*distancePx));
+        float cover=max(0.,cosN-.076)*fade*gate;
+        float gain=max(0.,cover-horizon);
+        if(gain>.012){
+          vec4 c=textureLod(image0,pos,0.);
+          bounce+=gain*c.rgb*c.a;
+        }
+        horizon=max(horizon,cover);
+      }
+      sum+=horizon;
+      dir=mat2(.70710678,.70710678,-.70710678,.70710678)*dir;
+    }
+    vec3 indirect=bounce/max(.00001,sum);
+    float dark=clamp(sum*(1.086/8.),0.,.424)*weight;
+    return vec4(indirect*dark,dark);
+  }
+  void main(){
+    vec2 uv=(floor(at/pixel)+.5)*pixel;
+    float z=depth(uv);
+    if(z>84.||z>=nf.y*.985){gl_FragColor=vec4(0.);return;}
+    gl_FragColor=contact(uv,z);
+  }
+`;
 export const quadF=`
   uniform sampler2D image0;
   uniform vec2 kernel;
@@ -523,6 +644,30 @@ export const quadF=`
     float v=textureLod(sceneZ,p,0.).r;
     if(ortho>.5)return mix(nf.x,nf.y,v);
     return nf.x*nf.y/(nf.y+v*(nf.x-nf.y));
+  }
+  uniform float aoEnabled;
+  uniform sampler2D indirectLight;
+  // A joint bilateral reconstruction. Re-evaluate the depth of each tap
+  // at its source pixel. Thin handles do not darken the wall behind them.
+  vec4 contactAt(vec2 uv,float z){
+    vec2 dims=vec2(textureSize(indirectLight,0));
+    vec2 center=uv*dims-.5;
+    vec4 total=vec4(0.);
+    float norm=.0003;
+    float scale=max(1.e-7,2.*lens.y*pixel.y*z);
+    for(int y=-1;y<=1;y++){
+      for(int x=-1;x<=1;x++){
+        vec2 cell=floor(center+.5)+vec2(x,y);
+        vec2 c=(cell+.5)/dims;
+        vec2 s=(floor(c/pixel)+.5)*pixel;
+        vec2 d=(s-uv)/pixel;
+        float delta=(depth(s)-z)/scale;
+        float w=exp2(-.214*dot(d,d)-.0216*delta*delta);
+        total+=textureLod(indirectLight,c,0.)*w;
+        norm+=w;
+      }
+    }
+    return total/norm;
   }
   float noise0(vec2 p){
     vec3 p3=fract(p.xyx*.1031);
@@ -616,7 +761,18 @@ export const quadF=`
     }
     if(layer.a<.001){gl_FragColor=vec4(overhead(),weight);return;}
     vec3 c=layer.rgb/max(.001,layer.a);
-    if(quality>.44&&z<nf.y*.98)c*=mix(ambient(aligned,z),1.,smoothstep(.56,8.,blur));
+    if(quality>.44&&z<nf.y*.98){
+      float weight0=1.-smoothstep(.56,8.,blur);
+      float transfer=aoEnabled*(1.-smoothstep(45.,78.,z))*(.455+.545*smoothstep(.06,.62,z));
+      float fine=ambient(aligned,z);
+      vec3 light=c*fine;
+      if(transfer>.001&&weight0>.001){
+        vec4 bounce=contactAt(aligned,z);
+        vec3 shaded=c*(1.-bounce.a)+bounce.rgb*(.302*c+.073);
+        light=mix(light,shaded*mix(1.,fine,.334),transfer);
+      }
+      c=mix(c,light,weight0);
+    }
     c=(c-.427)*1.043+.430;
     c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.06);
     c+=.0018*(noise0(gl_FragCoord.xy)-.5);
@@ -634,7 +790,10 @@ export function postPass(renderer,shared){
   const rtt=new T.WebGLRenderTarget(2,2,{depthBuffer:true,stencilBuffer:false});
   rtt.depthTexture=new T.DepthTexture(2,2,T.UnsignedIntType);
   const history=new T.WebGLRenderTarget(2,2,{depthBuffer:false,stencilBuffer:false,generateMipmaps:false});
+  const bounce=new T.WebGLRenderTarget(2,2,{depthBuffer:false,stencilBuffer:false,generateMipmaps:false,
+    minFilter:T.NearestFilter,magFilter:T.NearestFilter});
   const uniforms={
+    aoEnabled:{value:0},indirectLight:{value:bounce.texture},
     daylight:shared.daylight,daylightReady:shared.daylightReady,
     image0:{value:rtt.texture},sceneZ:{value:rtt.depthTexture},pixel:{value:new T.Vector2()},
     nf:{value:new T.Vector2()},lens:{value:new T.Vector2()},offset0:{value:new T.Vector2()},skyTurn:{value:new T.Matrix3()},
@@ -643,6 +802,8 @@ export function postPass(renderer,shared){
   };
   const mat=new T.ShaderMaterial({uniforms,vertexShader:quadV,fragmentShader:quadF,depthTest:false,depthWrite:false,
     transparent:true,forceSinglePass:true});
+  const horizon=new T.ShaderMaterial({uniforms,vertexShader:quadV,fragmentShader:ambientPass,
+    depthTest:false,depthWrite:false,blending:T.NoBlending});
   const present=new T.ShaderMaterial({uniforms:{pic:{value:history.texture}},vertexShader:quadV,
     fragmentShader:'uniform sampler2D pic;varying vec2 at;void main(){gl_FragColor=vec4(texture2D(pic,at).rgb,1.);}',
     depthTest:false,depthWrite:false});
@@ -655,7 +816,7 @@ export function postPass(renderer,shared){
     if(timer){clearTimeout(timer);timer=0}
     if(pending){cancelAnimationFrame(pending);pending=0}
   }
-  function apply(source,camera,w,h,samples,count=1){
+  function apply(source,camera,w,h,samples,count=1,nearFocus=true){
     stop();
     const id=rev;
     if(rtt.samples!==samples){rtt.dispose();rtt.samples=samples}
@@ -668,6 +829,9 @@ export function postPass(renderer,shared){
     uniforms.skyTurn.value.setFromMatrix4(camera.matrixWorld);
     original.copy(camera.projectionMatrix);
     max=Math.min(count,offsets.length);passes=0;
+    const contact=nearFocus&&count>1&&!ortho&&shared.quality.value>.84&&camera.position.z<104;
+    uniforms.aoEnabled.value=+contact;
+    if(contact)bounce.setSize(Math.ceil(w/2),Math.ceil(h/2));
     const stats={};
     function sample(){
       pending=0;
@@ -690,6 +854,11 @@ export function postPass(renderer,shared){
           stats.tris=renderer.info.render.triangles;stats.calls=renderer.info.render.calls;
           if(stats.tris>4300000&&max<=5)max=Math.min(max,3);
           if(max>1)history.setSize(renderer.domElement.width,renderer.domElement.height);
+        }
+        if(contact){
+          quad.material=horizon;
+          renderer.setRenderTarget(bounce);
+          renderer.render(scene,cam);
         }
         quad.material=mat;
         uniforms.weight.value=1./(i+1.);
@@ -716,5 +885,5 @@ export function postPass(renderer,shared){
     sample();
     return stats;
   }
-  return {apply,stop,stats:()=>[rtt.width,rtt.height,rtt.samples],status:()=>({max,passes,active:Boolean(timer||pending)})};
+  return {apply,stop,stats:()=>[rtt.width,rtt.height,rtt.samples],status:()=>({max,passes,active:Boolean(timer||pending),indirect:!!uniforms.aoEnabled.value})};
 }

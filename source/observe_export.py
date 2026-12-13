@@ -111,6 +111,12 @@ def getmat(m):
     if k in ('rxsilver','rxskin','rxrail','rxfin','rxwhite','rxframe','rxflute','rxbronze','rxpost','rxcrown','rxband','rxmesh'):t=7
     if k in ('insecteye','dcpearl','dcgem'):t=17
     if k in ('aqwater','poolwater','water','lake','pool','riverwater','canalwater'):t=1
+    # Woven upholstery includes the seat piping but excludes the varnished
+    # wooden back, frame and armrests. A short pile softens the highlights.
+    if k in ('libseat','libcloth','libcarpet','yjseat4','yjcarpet','kseatgray',
+             'dcblue','dcplush','dcpiping','nwseat','nwwool','pgfabric','pgfold',
+             'pgcurt','pgcarpet','drseat','perfseat','perfseat2','perfcarpet'):t=23
+    if k in ('libtabletop','libdesk','kwcedar','kwbench','kwwalnut','kwsoffit'):t=9
     if k=='aquatic':t=13
     if k in ('yuparapet','yupeach','yutop','yutilewhite','yustone','yukit','yushell')and k not in maps:tx=('concrete_panels',4.45,.21,.01)
     elif k in ('yuroof','yutile','yubricks'):tx=('clay_roof_tiles_03',2.7,.51,.01)

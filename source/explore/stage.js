@@ -3,6 +3,7 @@ import {District} from './lod.js';
 import {roomOrbit} from './interior.js';
 import {bakeCanopies} from './canopy.js';
 import {streetLights} from './lamps.js';
+import {roomShadows} from './room_shadows.js';
 import {roomLights} from './lighting.js';
 import {neutralProbe,loadProbe} from './skylight.js';
 import {reflectionPass} from './reflection.js';
@@ -138,6 +139,7 @@ export function makeStage(canvas,manager,core,events){
     kernel:{value:new T.Vector2(1,0)},bias0:{value:new T.Vector2()},irradiance:{value:lamps.tex}
   };
   const rooms=roomLights(core.extras||[],ui);
+  const lanterns=roomShadows(renderer,ui,depthVertex,depthFragment,coarse||soft||light);
   const mat=matSet(ui);
   const glazing=reflectionPass(renderer,scene,ui,core.mirrors||[],lamps);
   const cap=renderer.capabilities.maxTextureSize;
@@ -148,6 +150,7 @@ export function makeStage(canvas,manager,core,events){
   floor.position.z=-9.74;floor.renderOrder=100;scene.add(floor);
   const db=new District(scene,manager,mat,(id)=>{
     if(id!=='city')shadow.redo();
+    lanterns.invalidate();
     request(false);
   },events.packet);
   db.take(core);
@@ -284,6 +287,7 @@ export function makeStage(canvas,manager,core,events){
       forest=bakeCanopies(renderer,db,ui,coarse||soft);
     }
     if(shadow.update(scene,db,cursor,eye,mode,!busy))glazing.invalidate();
+    lanterns.update(scene,db,eye,mode,!busy&&!soft&&(!coarse||hq)&&(!light||hq));
     db.refresh(cam,eye,mode,q);
     if(glazing.update(cam,db,mode,W,H,!busy&&!low&&(!soft||hq)))db.refresh(cam,eye,mode,q);
     floor.visible=!mode.land;lamps.lights.visible=mode.night&&!mode.isolate&&mode.cut>81;
@@ -297,7 +301,7 @@ export function makeStage(canvas,manager,core,events){
     lamps.scale.value=dispH*1.2;
     const aa=!busy&&!soft&&!low?Math.min(renderer.capabilities.maxSamples,4):0;
     const samples=busy||db.running||low||soft||coarse&&!hq?1:hq?(coarse?5:9):5;
-    const stats=pp.apply(scene,cam,dispW,dispH,aa,samples);
+    const stats=pp.apply(scene,cam,dispW,dispH,aa,samples,cursor.d<148||mode.inside||eye.z<41);
     events.display(cursor,cam,mode,W,H,{...stats,id:stateID,busy,soft,light,detail:db.loaded.size,eye});
     if(!busy&&!db.running){
       const keep=still;still=[];
@@ -318,7 +322,7 @@ export function makeStage(canvas,manager,core,events){
     if(on){resize();request()}
     else{pp.stop();travel=null;clearTimeout(settle);cancelAnimationFrame(animation);animation=0}
   }
-  canvas.addEventListener('webglcontextrestored',()=>{glazing.invalidate();shadow.redo();request()});
+  canvas.addEventListener('webglcontextrestored',()=>{glazing.invalidate();shadow.redo();lanterns.invalidate();request()});
   new ResizeObserver(resize).observe(canvas);
   function style(update){
     if(['cut','trees','people','isolate','key','roof','era','gold','sunAz','sunEl','lowEl','night','clay','performance'].some(k=>k in update&&mode[k]!==update[k]))shadow.redo();
@@ -628,6 +632,6 @@ export function makeStage(canvas,manager,core,events){
   function idle(){
     return new Promise(done=>{still.push(done);request()});
   }
-  return {...(__QA__?{data:db,renderer,ui,scene,glazing,graphic:pp.stats}:{}),samples:pp.status,enable,style,request,fly,locate,shoot,cursor,mode,pick,hit,focus,move,walk,ground,zoom,drag,frame,idle,resize,cancel,
+  return {...(__QA__?{data:db,renderer,ui,scene,glazing,lanterns,device:{light,soft,coarse},graphic:pp.stats}:{}),samples:pp.status,enable,style,request,fly,locate,shoot,cursor,mode,pick,hit,focus,move,walk,ground,zoom,drag,frame,idle,resize,cancel,
     aperture,valid:id=>db.sites.has(id),isBusy:()=>!!travel||db.running||engaged||activeUntil>performance.now()};
 }
