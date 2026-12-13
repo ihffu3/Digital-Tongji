@@ -203,6 +203,19 @@ def setlook(sc,vid,light=None,city=None,haze=None):
         sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1.13 if view==413 else 1.31 if street else 1.277
         if view in (122,418,50,51,53,54,55,414):
             direct_sun(sun,az,daylight_height(view))
+    if 421<=view<=432 and not late:
+        sc.view_settings.look='None'
+        sc.view_settings.exposure={421:.605,422:.772,423:.958,424:.815,425:1.124,
+            426:.984,427:.826,428:.743,429:.419,430:.42,431:.45,432:.454}[view]
+        sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1.32
+        sun=bpy.data.objects['午后阳光']
+        sun.data.energy=2.73;sun.data.angle=.0632
+    if 433<=view<=436 and not late:
+        sc.view_settings.look='None'
+        sc.view_settings.exposure={433:.497,434:.421,435:.724,436:.43}[view]
+        sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1.473
+        sun=bpy.data.objects['午后阳光']
+        sun.data.energy=2.379;sun.data.angle=.0698
     if city==None:city=view not in (1,2,13,79,80,83)
     col=next((col for col in bpy.data.collections if col.name.startswith('14  ')),None)
     if col:col.hide_render=not city
@@ -230,6 +243,10 @@ def setlook(sc,vid,light=None,city=None,haze=None):
     if view in NIGHTS:mood(sc,view)
 def aspect(v):
     if int(v)in(27,396,397,413,414,415):return .75
+    if 433<=int(v)<=435:return {433:577/1024,434:390/1080,435:711/746}[int(v)]
+    if int(v)==421:return .75
+    if int(v)==422:return 650/1920
+    if int(v)==423:return 533/800
     if int(v)==383:return 684/1028
     if int(v)==367:return 608/1080
     if int(v)==372:return 567/745
@@ -247,8 +264,8 @@ def select(sc,view,w):
         cam.data.dof.aperture_fstop=6.347 if int(view)==392 else 4.79
         cam.data.dof.aperture_blades=8
         cam.data.dof.focus_distance=1.55 if int(view)==392 else 2.411
-    if int(view) in (380,381,383,387,388,389,400,418):
-        focus,stop={380:(1.92,4.56),381:(.648,12.),383:(24.67,2.732),387:(.263,7.48),388:(41.82,3.282),389:(.109,21.),400:(1.242,3.447),418:(1.52,7.274)}[int(view)]
+    if int(view) in (380,381,383,387,388,389,400,418,428,431):
+        focus,stop={380:(1.92,4.56),381:(.648,12.),383:(24.67,2.732),387:(.263,7.48),388:(41.82,3.282),389:(.109,21.),400:(1.242,3.447),418:(1.52,7.274),428:(1.304,13.36),431:(2.06,5.824)}[int(view)]
         dof=cam.data.dof
         dof.use_dof=True
         dof.aperture_blades=9

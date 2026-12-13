@@ -157,7 +157,7 @@ def parking_bays(posts):
     rng=posts.rng
     b=Body('地面停车位 · 划线与挡轮器',MOB)
     models=[('carwhite',False),('cargrey',True),('carblack',False),('carwhite',True),('carred',False),('carblue',False)]
-    used=[]
+    used=[];cleared=0
     for c,l,w,deg in parking:
         a=Axis(c,radians(deg));n=int((l-1)/2.63)
         for sign in ([-1,1] if w>14.2 else [1]):
@@ -166,18 +166,26 @@ def parking_bays(posts):
                 p=a(x,y);g=a.r(x,y,2.619,5.21)
                 if not posts.possible.covers(g) or posts.near(p,1.35) or any(dist(p,u)<2.55 for u in used):continue
                 used.append(p)
-                for s in [-1,1]:
-                    b.block(a(x+1.271*s,y),.075,5.227,.096,.009,'line',a.t)
-                    b.block(a(x+.76*s,y+sign*1.904),.57,.134,.096,.113,'rubber',a.t)
-                    b.block(a(x+.76*s,y+sign*1.904),.276,.14,.21,.018,'gold',a.t)
-                b.block(a(x,y+sign*2.576),2.579,.082,.096,.009,'line',a.t)
+                # S1/G1: the lower Decai row is north of the stone sign.
+                # Keep other rows' spacing and random stream independent.
+                decai=c==(-221,337) and sign<0
+                skip=decai and not (i<=2 or 8<=i<=12)
+                if c==(-221,337) and sign>0 and 2<=i<=7:skip=True
+                if skip:cleared+=1
+                if decai and i>=8:y=-2.849
+                if not skip:
+                    for s in [-1,1]:
+                        b.block(a(x+1.271*s,y),.075,5.227,.096,.009,'line',a.t)
+                        b.block(a(x+.76*s,y+sign*1.904),.57,.134,.096,.113,'rubber',a.t)
+                        b.block(a(x+.76*s,y+sign*1.904),.276,.14,.21,.018,'gold',a.t)
+                    b.block(a(x,y+sign*2.576),2.579,.082,.096,.009,'line',a.t)
                 posts.add(p,1.26)
                 if rng.random()>.561:continue
                 theta=a.t-sign*pi/2+(pi if rng.random()<.217 else 0)+rng.uniform(-.036,.036)
                 model=rng.choices(list(range(len(models))),[27,17,21,13,5,4])[0]
                 sc=rng.uniform(.913,1.022)
                 q=a(x+rng.uniform(-.13,.13),y+rng.uniform(-.129,.119))
-                posts.group['汽车'+str(model)].append(((*q,.096),theta,(sc,sc,sc)))
+                if not skip:posts.group['汽车'+str(model)].append(((*q,.096),theta,(sc,sc,sc)))
     b.save()
     for j,(m,suv) in enumerate(models):
         cloud(('SUV' if suv else '轿车')+' · '+m,MOB+'/停车区',posts.group['汽车'+str(j)],car(m,False,suv),car(m,True,suv) if HI else None,SD)
@@ -198,7 +206,7 @@ def parking_bays(posts):
         from coach import busletters,waiting
         busletters(posts.group['接驳车'])
         waiting()
-    print('[Streets]',len(used),'parking spaces')
+    print('[Streets]',len(used)-cleared,'parking spaces')
 def bike_parking(posts):
     b=Body('非机动车停放区 · 钢架与边线',MOB)
     rng=posts.rng
@@ -246,6 +254,12 @@ def bike_parking(posts):
                 # Keep the full approach to the reconstructed western canteen clear.
                 offset=l*f+({-.29:10.32,-.375:-4.721}.get(f,0.0) if i==266233209 and d==-1 else 0.0)
                 if bike_line(a,offset,(w*.5+3.113)*d,n,-d):k+=1
+    # Scattered bicycles in G1, parked ahead of the two short hedges.
+    from materials_hall import entry
+    for x,y,turn,paint in [(5.87,-17.7,.188,'greenbike'),(4.86,-17.476,-.229,'bluebike'),
+                            (7.076,-16.132,.44,'navybike'),(9.868,-13.96,.173,'bluebike'),(11.03,-13.439,-.196,'greenbike')]:
+        b.block(entry(x,y),.81,1.8,.037,.096,'paving2',entry.t+turn)
+        posts.group[paint].append((entry(x,y,.135),entry.t+turn+pi/2,(.966,.966,.966)))
     b.save()
     for j,m in enumerate(options):
         cloud('单车 · '+m,MOB+'/非机动车',posts.group[m],bicycle(m,False),bicycle(m,True) if HI else None,SD)

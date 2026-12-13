@@ -257,6 +257,9 @@ class Posts:
         for k,label,template in [('路灯','路灯 · 支路',None),('迎宾灯','中央大道 · 挂旗弯臂灯',None),('庭灯','步道庭灯',pathlight),('井盖','铸铁井盖',cover),
                                   ('果皮箱','双桶分类箱',bin_pair),('座椅','步道休息椅',bench)]:
             ps=self.group[k]
+            if k=='路灯':
+                # A paired standard is modelled from G1 at the Decai plaza.
+                ps[:]=[p for p in ps if dist(p[0][:2],(-210.64,321.24))>1.]
             if not ps:continue
             cloud(label,FURN,ps,template() if template else lamppost(False,k=='迎宾灯'),lamppost(True,k=='迎宾灯') if not template and HI else None,SD)
         return self

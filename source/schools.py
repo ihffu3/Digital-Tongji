@@ -356,9 +356,9 @@ def lounge(b,c,z,wood=False):
     b.cyl(c(-.637,.162),.042,z+.784,.183,'facair',12)
     b.cyl(c(-.637,.162),.043,z+.967,.049,'facwire',12)
 class Tongda(School):
-    def redwall(self,p,q,n=5,z0=.334):
+    def redwall(self,p,q,n=5,z0=.334,top=21.58):
         l=dist(p,q);k=max(1,round(l/3.796));pitch=l/k
-        b=self.b;a=Axis(p,angle(p,q));H=(21.58-z0)/n
+        b=self.b;a=Axis(p,angle(p,q));H=(top-z0)/n
         for j in range(n):
             z=z0+H*j
             b.band(p,q,.381,z,H-.073,'oldbrick',-.16,.021)
@@ -393,23 +393,13 @@ class Tongda(School):
     def build(self):
         from roofs import vent,rooftop_grid
         b=self.b;a=self.a
-        # The north building is visibly lower than the five-floor triangular court in Y2.
-        lab=a.poly((-40.216,9.615),(-40.216,65.814),(-20.03,65.814),(-20.03,58.577),(1.949,58.577),(1.949,72.541),(32.212,72.541),(32.212,9.615))
-        shell(b,lab,.132,11.958,2,'facgranite','research',4.393,14761)
-        cap(b,lab,12.438,.388,.268,'facstone','tar')
-        rooftop_grid(b,lab,12.44,self.t,4.355)
-        self.block(17.533,41.337,27.46,61.913,12.442,.721,'facgray')
-        for j in range(28):
-            self.block(17.522,11.042+2.188*j,27.381,2.163,13.167,.167,'facpanel')
-        for x in [-16.177,-6.551]:
-            rooflight(b,a(x,36.795),18.63,6.662,self.t+pi/2,12.604,'facglass5')
-        for j in range(5):vent(b,a(-17.298+j*4.265,50.314),self.t,12.487,3.42,1.785)
-        for j in range(6):vent(b,a(-.982,29.766+j*3.198),self.t+pi/2,12.491,2.475,1.473)
+        from transport_hall import northern_hall
+        northern_hall(self)
         # The 5-storey teaching wing, its open central triangle and the setback at the entrance.
         f=a.poly((-40.279,-1.694),(38.764,-3.296),(-2.039,-68.621),(-12.934,-61.877),(15.944,-15.151),
                  (-17.612,-15.477),(-26.348,-29.954),(-19.555,-34.133),(-30.476,-51.655),(-60.031,-33.134))
-        entrance=a.r(-32.866,-6.404,25.116,12.671)
-        inside=a.r(-30.454,-19.521,19.567,14.331)
+        from transport_hall import hollows
+        entrance,inside=hollows()
         room=a.r(-7.247,-8.519,23.941,12.15)
         g=f-entrance-inside-room
         b.solid(g,.236,21.275,'facgranite','facgray')
@@ -418,7 +408,7 @@ class Tongda(School):
         parapet(b,f,21.953,.376,.192,'facgranite')
         rooftop_grid(b,f,21.971,self.t,4.754)
         for u,v in [((37.863,-4.812),(-2.039,-68.621)),((15.944,-15.151),(-17.612,-15.477)),((-19.211,-17.844),(-25.867,-29.404)),
-                    ((-12.931,-61.881),(15.944,-15.151)),((38.699,-3.284),(-18.642,-2.161)),((-26.37,-29.94),(-19.555,-34.133))]:
+                    ((-12.931,-61.881),(15.944,-15.151)),((-18.642,-2.161),(38.699,-3.284)),((-26.37,-29.94),(-19.555,-34.133))]:
             self.redwall(a(*v),a(*u))
         for x,y in [(5.438,-8.856),(20.339,-8.746),(-30.112,-29.788)]:
             vent(b,a(x,y),self.t,21.979,5.632,2.033,1.66)
@@ -435,78 +425,12 @@ class Tongda(School):
         if HI:self.lobby()
         b.save()
     def entrance(self):
-        a=self.a;b=self.b
-        u0=(-60.031,-33.134);u1=(-40.279,-1.694);u2=(-18.642,-2.162)
-        v=Axis(a(*u1),angle(a(*u1),a(*u0)))
-        self.tall(v(18.182,0),v(30.103,0),4,'facpost',17.099)
-        b.block(v(33.664,0),5.132,.665,.143,21.783,'facgranite',v.t)
-        for j in range(143):
-            b.block(v(30.456,-.263),1.024,.263,.274+.15*j,.065,'facbronzed',v.t)
-        # Entry portal open at ground level; the long horizontal gallery braces the corner.
-        front=LineString([v(30.,0),a(*u1),a(*u2)]).buffer(.761,join_style=2,cap_style=2)
-        b.solid(front,17.258,4.711,'facshade')
-        b.solid(REG[self.i]['g'].intersection(a.r(-32.911,-7.412,24.439,10.56)).intersection(a.poly((-40.279,-1.694),(38.764,-3.296),(-2.,-68.),(-60.031,-33.134))),17.981,3.672,'facshade')
-        for p,q in [(v(-.144,0),v(32.135,0)),(a(*u2),a(*u1))]:
-            n=round(dist(p,q)/1.175)
-            c=Axis(p,angle(p,q));l=dist(p,q)
-            for m in [17.175,21.369]:b.band(p,q,2.357,m,.636,'facgranite',.82,.232)
-            self.stripe(c(0,-1.015),c(l,-1.015),17.812,3.57,n*2,'facglass2','facwire',.066,.289)
-            for k in range(n+1):
-                b.block(c(l*k/n,-1.174),.104,.657,17.805,3.619,'facshade',c.t)
-            b.band(p,q,.257,18.647,.083,'facsteel',.347,1.136)
-        self.block(-40.322,-2.458,1.568,1.574,.141,17.348,'facgranite')
-        self.panels(a(-39.557,-1.639),a(-41.075,-1.639),.148,17.158,1,'facgranite',.711)
-        self.plate('通达馆',-40.294,-1.566,4.491,.529,'facsign',pi,.026,True)
-        self.block(-20.054,-2.502,3.283,1.651,.135,17.19,'facgranite')
-        self.panels(a(-18.419,-1.66),a(-21.696,-1.66),.161,17.194,2,'facgranite')
-        self.plate('同济大学交通学院',-20.019,-1.582,9.695,.923,'facsign',pi,.048,True)
-        for x in np.arange(-38.972,-20.72,3.564):self.block(x,-7.912,.312,10.66,17.384,.643,'faclimestone')
-        for y in [-4.873,-9.61,-12.628]:self.block(-30.954,y,18.648,.287,17.376,.678,'faclimestone')
-        self.block(-31.077,-7.736,19.712,11.364,17.874,.236,'faclimestone')
-        # Left and right reveals and nine bays of entrance glazing.
-        self.redwall(a(-20.446,-2.604),a(-20.446,-12.833),4)
-        self.block(-39.496,-12.926,5.592,.665,.245,17.159,'facpost')
-        self.tall(a(-36.735,-12.565),a(-42.377,-12.565),4,'facpost',17.162)
-        self.block(-36.324,-12.673,1.412,.884,.234,17.397,'facgranite')
-        for k in range(4):
-            z=.275+4.306*k
-            if k==0:
-                self.block(-28.117,-12.427,14.999,.064,z,4.291,'libinnerglass')
-                self.lampdoor(Axis(a(-28.002,-12.211),self.t+pi),6)
-            for j in range(10):
-                x=-35.421+j*1.515
-                if k:
-                    self.block(x+.717,-12.497,1.468,.064,z,4.291,['facglass','facglass7','facglass3','facglass2'][(k+j*5)%4])
-                    self.block(x+.717,-12.417,1.488,.064,z+3.271,.965,'facglass4')
-                self.block(x,-12.357,.077,.185,z,4.31,'facwire')
-            for g in [0.,1.843,3.247]:self.block(-28.075,-12.383,15.246,.128,z+g,.061,'facwire')
-        self.block(-27.937,-12.096,9.354,.326,3.279,.945,'facback')
-        self.plate('同 济 大 学　交 通 学 院',-27.937,-11.896,3.758,.421,'facled',pi)
-        self.block(-31.038,-7.017,22.37,11.243,.032,.268,'facfloor')
-        for j in range(3):
-            self.block(-31.018,-1.216+j*.448,21.747,.451,.023,.278-.079*j,'facstone2')
-        for p,q in [((-65,13),(-40.778,-.4)),((-35.489,-1.),(-5.541,3.229))]:
-            b.band(a(*p),a(*q),5.163,.028,.103,'paving')
-        b.solid(a.poly((-63.577,-33.098),(-65.835,-23.412),(-58.027,4.311),(-35.672,6.351),(-22.229,1.777),(-22.183,-2.772),(-43.053,-2.144)),.011,.109,'apron')
-        self.sign(-10.219,-69.776,.14,4.262,1.993,'交 通 学 院','COLLEGE OF TRANSPORTATION',-.412)
-        for k in range(3):
-            xx=-17.114+6.087*k
-            if k==1:continue
-            hedge([a(xx,-67.921),a(xx+5.184,-70.642)],1.479,.451,'holly',.018)
+        from transport_hall import entry
+        entry(self)
     def lobby(self):
-        # T5 entry bay and partial 2F study (G1/50). Use only documented dates in the stair tribute.
         main=self.b;b=Body('通达馆 · 校史台阶和开放自习区',self.group,{'依据':'G1/50、T5–6。仅保留有图像与文字依据的少量年表节点。布局与尺寸推测。'})
         self.b=b;a=self.a
         z0=.298;z=4.548
-        self.block(-30.505,-19.418,18.8,13.302,.253,.044,'facfloor2')
-        self.block(-30.509,-19.336,18.782,13.327,4.306,.242,'facwhite')
-        self.block(-30.476,-26.261,18.811,.421,z0,4.111,'facwhite')
-        self.block(-39.785,-19.343,.328,13.286,z0,4.055,'facwhite')
-        self.plate('交 通 学 院',-30.447,-26.024,2.169,.484,'facbronzed',pi)
-        for k in range(7):
-            x=-38.874+k*2.723
-            self.block(x,-18.222,.91,9.723,4.198,.119,'facled')
-        self.lamp(-30.126,-19.751,4.038,12.22,6.657,856)
         # Readable ochre dates at the start and end; fine parallel strokes for the other markers.
         x=-7.379;n=26
         for i in range(n):
@@ -825,108 +749,9 @@ class Kaiwu(School):
         b.save()
 
 class Decai(School):
-    def terra(self,p,q,first=0):
-        b=self.b;t=angle(p,q);a=Axis(p,t);l=dist(p,q)
-        n=round(l/2.537);pitch=l/n
-        b.band(p,q,.274,4.976,16.36,'facgray')
-        for j in range(first,4):
-            z=5.372+3.905*j
-            self.stripe(a(.061,-.126),a(l-.061,-.126),z,2.333,n,'facglass2','facwire',.149,.265)
-            for k in range(n):
-                x=pitch*(k+.5)
-                b.block(a(x,-.218),pitch-.184,.081,z+.049,2.157,self.rng.choice(['facglass','facglass2','facglass3','facglass7','facglass8']),t)
-                b.block(a(x,-.328),.078,.107,z,.742,'facsteel',t)
-                b.block(a(x,-.319),pitch-.154,.063,z+1.869,.075,'facwire',t)
-                if HI and self.rng.random()<.201:
-                    b.face([a(x-.846,-.646,z+.467),a(x+.836,-.646,z+.467),a(x+.836,-.29,z+1.836),a(x-.846,-.29,z+1.836)],'facglass2')
-            b.band(p,q,.57,z+2.22,1.702,'facterrashade',.16,.249)
-            for k in range(7):
-                b.band(p,q,.232,z+2.237+.239*k,.218,'facterra' if k!=6 else 'facterratop',.071,.514)
-            if HI:
-                for k in range(1,n):
-                    b.block(a(k*pitch,-.627),.012,.015,z+2.263,1.608,'facterrashade',t)
-    def end(self,p,q):
-        c=Axis(p,angle(p,q));l=dist(p,q)
-        self.panels(p,q,4.633,17.368,round(l/1.788),'facwhite',2.61)
-        for j in range(3):
-            x=l*.235+1.392*j
-            self.b.block(c(x,-.123),.388,.294,7.173,14.51,'facglass',c.t)
-            self.b.block(c(x-.277,-.319),.189,.655,6.807,15.126,'facwhite',c.t)
     def build(self):
-        a=self.a;b=self.b
-        from roofs import vent,rooftop_grid
-        obs=[((-39.541,15.216),(-29.387,-3.565),(33.337,-3.508),(39.123,-14.805),(55.242,-14.809),(41.578,12.679),(20.274,14.236)),
-             ((-65.393,65.177),(-55.69,47.19),(21.392,45.812),(13.656,63.229))]
-        both=[a.poly(*vs) for vs in obs]
-        lower=a.poly((-36.242,14.817),(-27.128,-.271),(36.671,-.294),(42.201,-12.683),(51.313,-12.683),(38.215,10.365),(17.22,11.602))
-        shell(b,lower,.158,4.509,1,'facgray','curtain',2.144,68153)
-        shell(b,both[1].buffer(-1.32,join_style=2),.164,4.446,1,'facgray','curtain',2.166,68111)
-        for j,g in enumerate(both):
-            b.solid(g,4.515,17.065,'facwhite','tar')
-            cap(b,g,21.799,.561,.188,'faclimestone','tar')
-            parapet(b,g,21.788,.355,.193,'facgray')
-            rooftop_grid(b,g,21.811,self.t,4.222)
-            for p,q in edges(g,2.3):
-                l=dist(p,q)
-                if l>40:
-                    self.terra(p,q)
-                    b.band(p,q,.878,4.476,.893,'facgranite',1.051,.262)
-                    v=Axis(p,angle(p,q))
-                    for i in range(round(l/7.831)):
-                        b.block(v(4.4+8.018*i,.994),.682,.641,.127,4.442,'facgray',v.t)
-                elif l>12:
-                    self.end(p,q)
-        # Recessed return with a suspended inner connection.
-        self.terra(a(41.724,12.651),a(20.128,14.27))
-        self.terra(a(39.119,-14.793),a(55.241,-14.817))
-        self.block(-7.739,10.934,1.267,6.233,.265,4.298,'facglass')
-        self.plate('德才馆',-30.573,-1.724,7.023,.436,'facbronzed',-2.628,.023)
-        # Concourse, east bar and the opaque oval auditorium inside the courtyard.
-        g=a.poly((11.518,13.973),(20.218,13.931),(22.467,46.445),(12.63,47.119))
-        shell(b,g,4.584,12.91,3,'facstone','curtain',2.355,8125)
-        cap(b,g,17.854,.4,.224,'facstone','tar')
-        for yy in [16.31,24.93,33.19,41.32]:
-            for x in [13.688,18.739]:self.block(x,yy,.749,.774,.113,4.796,'faclimestone')
-        g=a.r(-26.732,31.254,12.345,34.579)
-        b.solid(g,4.416,.588,'facgray','facfloor')
-        for s in [-1,1]:
-            x=-26.732+5.753*s
-            self.stripe(a(x,14.43),a(x,48.252),4.957,4.338,21,'facglass4')
-            self.block(x,31.244,.332,33.958,4.941,.661,'facstone')
-            for y in np.arange(16.714,47.239,7.36):self.block(x,y,.587,.58,.124,4.425,'facgray')
-        b.solid(g,9.326,.412,'facsteel','facglass5')
-        for j in range(21):
-            self.block(-26.721,14.459+1.642*j,12.391,.11,9.741,.077,'facsteel')
-        # A walk and a planted court link the façades around the elliptical roof.
-        self.block(-16.372,30.97,43.164,31.492,.013,.164,'facfloor2')
-        self.block(-10.37,30.397,20.663,29.916,.177,.064,'lawn')
-        oval1=scale(circ(a(-10.268,30.398),6.393,92),xfact=1.0,yfact=1.308,origin=a(-10.268,30.398))
-        oval1=rotate(oval1,degrees(a.t),origin=a(-10.268,30.398))
-        b.solid(oval1.buffer(1.622),.229,.167,'facstone')
-        b.solid(oval1,.393,9.491,'facpanel','facgray')
-        b.solid(oval1.buffer(.223),9.843,.461,'facsteel','tar')
-        for p,q in edges(oval1,.01):
-            b.cyl(p,.047,.441,9.396,'facgray')
-            b.band(p,q,.097,1.153,7.631,'facglass2',.004,.058)
-            for d in [4.434,7.724]:b.band(p,q,.313,d,.177,'facsteel',.014,.126)
-        self.block(-10.492,30.398,5.034,4.81,10.304,1.361,'facwhite')
-        for x in [-13.,-10.,-7.231]:vent(b,a(x,26.04),self.t,10.307,2.017,1.165,1.264)
-        self.block(5.669,30.472,9.918,31.183,.171,.147,'lawn')
-        hedge([a(6.33,17.394),a(6.33,44.221)],2.179,1.044,'holly',.293)
-        for k in range(3):self.grow(1.967,20.364+9.143*k,.257,4.886,14+k,False)
-        self.block(-7.567,31.023,56.52,3.413,.132,.191,'facfloor2')
-        # Roof mechanical plant grouped over the four visible service zones.
-        for x,y in [(-20,6.),(17.,4.088),(34.,6.147),(-46.749,56.981),(-27.161,56.772),(-6.451,56.486),(9.446,54.465)]:
-            self.block(x,y,7.591,3.936,21.814,1.164,'facgray')
-            for j in range(3):vent(b,a(x-2.583+j*2.587,y),self.t+pi/2,22.984,3.579,1.835,1.222)
-        self.sign(9.011,-11.941,.129,5.462,2.037,'材料科学与工程学院','SCHOOL OF MATERIALS SCIENCE AND ENGINEERING',-.237,'facgray','facletter')
-        self.block(8.954,-9.628,12.145,10.981,.033,.11,'apron')
-        for j in range(3):
-            hedge([a(.413,-10.018+.998*j),a(16.752,-10.018+.998*j)],1.197,.817+.126*j,'purple',.151)
-        hedge([a(8.62,-14.184),a(15.342,-13.689)],1.112,.684,'holly',.018)
-        self.block(24.371,-6.48,2.763,9.363,.03,.136,'apron')
-        b.save()
-        if HI:self.meeting()
+        from materials_hall import building
+        building(self)
     def meeting(self):
         self.a=Axis(dc(-7.113,0.),dc.t)
         a=self.a;b=self.b=Body('德才馆 · 研讨室',self.group,{'对照':'D3 访问新闻照片。研讨室空间与摆设推测，内部位置为示意。'})

@@ -252,6 +252,16 @@ def forest():
         if z<.12:z+=max(0.,grade(x,y)-.022)
         width=h*.1*w*rng.uniform(.85,1.08)
         if dist((x,y),circle)<17.3:continue
+        # Low hedges at the entrance plaza in G1/51, not a continuous
+        # avenue. Keep the full-height canopy on the two outer flanks.
+        if -226<x<-200 and 311<y<321 and layer=='行道树':continue
+        if k=='camphor' and -248<x<-239 and 314<y<315.:
+            # Young crowns at the kerb, below the D4 facade lettering.
+            scale=(6.137 if x>-244. else 7.052)/h
+            h*=scale;width*=scale*.731;w*=.731
+        if k=='camphor' and dist((x,y),(-225.23,294.9))<.35:
+            # Retain the street tree, using a compact crown along sight line D4.
+            width*=.53;w*=.54
         if k=='dawn' and dist((x,y),STAR.c)<31:
             # G1 shows the central trees entering the opening. The short
             # rows at the two ends stay below the underside of the deck.

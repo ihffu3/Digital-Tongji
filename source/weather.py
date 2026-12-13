@@ -426,13 +426,30 @@ def detailing(key,m):
             link(back.outputs[0],remap.inputs['Value']);link(remap.outputs[0],mix.inputs[0])
         link(bs.outputs[0],mix.inputs[1]);link(trans.outputs[0],mix.inputs[2])
         out=nd.get('Material Output');out.location=(999.,67);link(mix.outputs[0],out.inputs[0])
-    if key in ('facscreen','facbeam','facled'):
+    if key in ('facscreen','facbeam','facled','dcled'):
         bs.inputs['Emission Color'].default_value=m.diffuse_color
-        bs.inputs['Emission Strength'].default_value={'facscreen':1.292,'facbeam':1.539,'facled':2.717}[key]
+        bs.inputs['Emission Strength'].default_value={'facscreen':1.292,'facbeam':1.539,'facled':2.717,'dcled':2.817}[key]
+    if key in ('dcpearl','dcgem'):
+        bs.inputs['Roughness'].default_value=.215
+        bs.inputs['Coat Weight'].default_value=.426
+        bs.inputs['Coat Roughness'].default_value=.159
+    if key in ('dcplush','dcblue'):
+        bs.inputs['Sheen Weight'].default_value=.237
+        bs.inputs['Roughness'].default_value=.693
+        geo=node(nd,'NewGeometry',-984,-174)
+        noise=node(nd,'TexNoise',-745,-236)
+        noise.inputs['Scale'].default_value=382.
+        noise.inputs['Detail'].default_value=2.763
+        bump=node(nd,'Bump',-414,-211)
+        bump.inputs['Strength'].default_value=.314
+        bump.inputs['Distance'].default_value=.0021
+        link(geo.outputs['Position'],noise.inputs['Vector'])
+        link(noise.outputs['Fac'],bump.inputs['Height'])
+        link(bump.outputs[0],bs.inputs['Normal'])
     if key in ('facfloor','facfloor2'):
         bs.inputs['Roughness'].default_value=.276
         bs.inputs['Coat Weight'].default_value=.253
-    if key in ('facwire','facthin','facsteel','facbronze','faclid'):
+    if key in ('facwire','facthin','facsteel','facbronze','faclid','dcmetal','dcbrass','dcrail','dcsign','dcpanel'):
         bs.inputs['Metallic'].default_value=.562
         bs.inputs['Roughness'].default_value=.365
     if key in ('wxred','wxred2'):
@@ -661,11 +678,11 @@ def detailing(key,m):
         bs.inputs['Roughness'].default_value=.075
         link(bs.outputs[0],mix.inputs[1]);link(trans.outputs[0],mix.inputs[2])
         link(mix.outputs[0],nd.get('Material Output').inputs[0])
-    if key=='tjroundglass' or key in ('postglass','clearvehicle','yijglass','yijglassrail','arailglass','atriumtopglass','pgclear','dishglass','cafeview','clubview','orchardglass','orchardmilk','ventureclear','sharedpane','yucourtglass','drglass'):
+    if key in ('dcskyglass','tjroundglass') or key in ('postglass','clearvehicle','yijglass','yijglassrail','arailglass','atriumtopglass','pgclear','dishglass','cafeview','clubview','orchardglass','orchardmilk','ventureclear','sharedpane','yucourtglass','drglass'):
         trans=node(nd,'BsdfTransparent',384,-242)
         trans.inputs[0].default_value=(.934,.965,.98,1.) if key.startswith('yij') else (.963,.947,.902,1.)
         mix=node(nd,'MixShader',798,-184)
-        mix.inputs[0].default_value=.623 if key=='orchardmilk' else .88 if key=='orchardglass' else .928 if key=='atriumtopglass' else .793 if key=='arailglass' else .605 if key=='yijglass' else .854 if key=='tjroundglass' else .817
+        mix.inputs[0].default_value=.623 if key=='orchardmilk' else .88 if key=='orchardglass' else .928 if key=='atriumtopglass' else .793 if key=='arailglass' else .605 if key=='yijglass' else .738 if key=='dcskyglass' else .854 if key=='tjroundglass' else .817
         if key=='tjroundglass':
             trans.inputs[0].default_value=(.78,.878,.942,1.)
             bs.inputs['Metallic'].default_value=.936

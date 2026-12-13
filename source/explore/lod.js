@@ -24,8 +24,14 @@ function geometry(r){
   g.setIndex(new T.BufferAttribute(r.idx,1));
   // Only curves, never coplanar walls. Packed material boundaries are
   // separate indices, so the plumage never softens the beak or the eyes.
-  if(r.l==='people'||r.micro||r.k==='birds'&&r.l==='fine'||r.k==='peak'&&r.a?.includes('孔洞')){
+  const crystal=r.k==='25'&&r.l==='inside'&&r.col.some(t=>(t>>>24)===17);
+  if(crystal||r.l==='people'||r.micro||r.k==='birds'&&r.l==='fine'||r.k==='peak'&&r.a?.includes('孔洞')){
     g.computeVertexNormals();
+    if(crystal){
+      // The NaCl teaching model shares a packet with flat exhibition panels.
+      const normal=g.getAttribute('normal');
+      for(let i=0;i<normal.count;i++)if((r.col[i]>>>24)!==17)normal.setXYZ(i,0,0,0);
+    }
     // This shader handles flat and smooth surfaces together. Three keys its
     // built-in normal attribute separately, which otherwise forces a new
     // program and a GPU sync the first time a nearby person enters the view.

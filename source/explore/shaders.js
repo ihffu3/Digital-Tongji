@@ -46,11 +46,11 @@ export const surface=`
   precision highp sampler2DArray;
   ${roomLighting}
   uniform sampler2DArray tiles;
-  uniform sampler2D depth0;
+  uniform highp sampler2D depth0;
   uniform mat4 shadow0;
   uniform vec2 bias0;
   uniform mat4 shadowLocal;
-  uniform sampler2D depthLocal;
+  uniform highp sampler2D depthLocal;
   uniform float nearShading;
   uniform vec3 biasLocal;
   uniform sampler2D irradiance;
@@ -87,59 +87,62 @@ export const surface=`
     return mix(mix(hash(k),hash(k+vec2(1.,0.)),u.x),
                mix(hash(k+vec2(0.,1.)),hash(k+1.),u.x),u.y);
   }
-  float campusShade(vec3 w,float lum){
+  // Project each tap back onto the receiver plane, including nearest-texel
+  // rounding. A constant depth offset leaves moire on sloping paving at low
+  // sun angles, and increasing it detaches the shadow from small objects.
+  float occluder(highp sampler2D tex,vec3 uv,vec2 move,vec2 scale,vec2 slope){
+    vec2 f=uv.xy/scale.x;
+    vec2 v=clamp(floor(f+move)+.5,vec2(.5),vec2(1./scale.x-.5));
+    float depth=texelFetch(tex,ivec2(v),0).r;
+    float ref=uv.z+dot(slope,v-f)*scale.y;
+    float bias=scale.y*(.148+.042*length(slope))+.0000006;
+    return ref-depth-bias;
+  }
+  vec4 ringGap(highp sampler2D tex,vec3 uv,vec2 a,vec2 scale,vec2 slope){
+    vec2 b=vec2(-a.y,a.x);
+    return vec4(occluder(tex,uv,a,scale,slope),occluder(tex,uv,-a,scale,slope),
+                occluder(tex,uv,b,scale,slope),occluder(tex,uv,-b,scale,slope));
+  }
+  float campusShade(vec3 w,vec2 slope){
     vec3 p=(shadow0*vec4(w,1.)).xyz*.5+.5;
     vec3 q=abs(p-.5);
     if(max(q.x,max(q.y,q.z))>=.499)return 0.;
-    float t=p.z-bias0.y*(.87+1.21*(1.-lum));
-    vec2 uv=p.xy;
-    float v=step(texture2D(depth0,uv).r,t);
+    float v=step(0.,occluder(depth0,p,vec2(0.),bias0,slope));
     if(quality<.3)return v;
-    vec2 a=mat2(kernel,vec2(-kernel.y,kernel.x))*vec2(.648,1.119)*bias0.x;
-    vec2 b=vec2(-a.y,a.x);
-    float z=step(texture2D(depth0,uv+a).r,t)+step(texture2D(depth0,uv-a).r,t)+
-            step(texture2D(depth0,uv+b).r,t)+step(texture2D(depth0,uv-b).r,t);
+    vec2 a=mat2(kernel,vec2(-kernel.y,kernel.x))*vec2(.648,1.119);
+    float z=dot(step(0.,ringGap(depth0,p,a,bias0,slope)),vec4(1.));
     float avg=(z+v*1.55)/5.55;
     if(quality>.89&&bias0.y<.00026){
-      a*=1.931;b*=1.931;
-      float n=step(texture2D(depth0,uv+a).r,t)+step(texture2D(depth0,uv-a).r,t)+
-          step(texture2D(depth0,uv+b).r,t)+step(texture2D(depth0,uv-b).r,t);
-      avg=mix(avg,n*.25,.244);
+      vec4 outer=ringGap(depth0,p,a*1.931,bias0,slope);
+      avg=mix(avg,dot(step(0.,outer),vec4(.25)),.244);
     }
     return avg;
   }
-  float detailShade(vec3 p,float lum){
-    float bias=biasLocal.y*(.816+1.388*(1.-lum));
-    float t=p.z-bias;
-    vec2 uv=p.xy;
-    float occ=texture2D(depthLocal,uv).r;
-    float v=step(occ,t);
+  float detailShade(vec3 p,vec2 slope){
+    float dz=occluder(depthLocal,p,vec2(0.),biasLocal.xy,slope);
+    float v=step(0.,dz);
     if(quality<.3)return v;
-    // The gap from receiver to occluder approximates the disk subtended
-    // by the sun. Fine contacts stay sharp while distant foliage softens.
+    // Estimate the penumbra in world units from all four blockers.
     vec2 e=mat2(kernel,vec2(-kernel.y,kernel.x))*vec2(.73,.691);
-    vec2 d=vec2(-e.y,e.x);
-    vec2 a=e*biasLocal.x;
-    vec2 b=d*biasLocal.x;
-    vec4 nearby=vec4(texture2D(depthLocal,uv+a).r,texture2D(depthLocal,uv-a).r,
-                     texture2D(depthLocal,uv+b).r,texture2D(depthLocal,uv-b).r);
-    vec4 fronts=step(nearby,vec4(t));
-    float sum=v+dot(fronts,vec4(1.));
-    float gap=(v*(t-occ)+dot(fronts,vec4(t)-nearby))/max(1.,sum);
+    vec4 nearby=ringGap(depthLocal,p,e,biasLocal.xy,slope);
+    float sum=v+dot(step(0.,nearby),vec4(1.));
+    float gap=(max(0.,dz)+dot(max(nearby,vec4(0.)),vec4(1.)))/max(1.,sum);
     float radius=clamp(.824+biasLocal.z*gap,1.412,7.54);
-    a*=radius;b*=radius;
-    float other=step(texture2D(depthLocal,uv+a).r,t)+step(texture2D(depthLocal,uv-a).r,t)
-               +step(texture2D(depthLocal,uv+b).r,t)+step(texture2D(depthLocal,uv-b).r,t);
-    return mix(sum*.2,other*.25,mix(.28,.586,smoothstep(1.5,6.,radius)));
+    vec4 outer=ringGap(depthLocal,p,e*radius,biasLocal.xy,slope);
+    float other=dot(step(0.,outer),vec4(.25));
+    return mix(sum*.2,other,mix(.28,.586,smoothstep(1.5,6.,radius)));
   }
-  float shade(vec3 w,float lum){
+  float shade(vec3 w,vec3 N){
+    vec3 right=normalize(vec3(-sun.y,sun.x,0.));
+    float tilt=dot(N,sun);
+    vec2 slope=vec2(dot(N,right),dot(N,cross(sun,right)))*sign(tilt)/max(.045,abs(tilt));
     vec3 p=(shadowLocal*vec4(w,1.)).xyz*.5+.5;
     vec3 q=abs(p-.5);
     float edge=max(q.x,max(q.y,q.z));
     float localWeight=nearShading*(1.-smoothstep(.419,.49,edge));
     float light=0.;
-    if(localWeight>.001)light=detailShade(p,lum);
-    if(localWeight<.999)light=mix(campusShade(w,lum),light,localWeight);
+    if(localWeight>.001)light=detailShade(p,slope);
+    if(localWeight<.999)light=mix(campusShade(w,slope),light,localWeight);
     return light;
   }
   vec3 skyRef(vec3 ray){
@@ -162,6 +165,7 @@ export const surface=`
     vec3 eye=look/max(.0001,dst);
     vec3 nf=cross(dFdx(relative),dFdy(relative));
     vec3 normal=nf*inversesqrt(max(dot(nf,nf),1e-30));
+    float sh=shade(xyz,normal);
     float nq=dot(smoothN,smoothN);
     if(nq>.063){
       vec3 n=smoothN*inversesqrt(nq);
@@ -169,7 +173,6 @@ export const surface=`
       normal=normalize(mix(normal,n,.942));
     }
     float lum=max(0.,dot(normal,sun));
-    float sh=shade(xyz,lum);
     float day=lum*(1.-sh);
     float up=normal.z*.5+.5;
     float fres=pow(1.-clamp(dot(normal,eye),0.,1.),3.);
@@ -439,7 +442,7 @@ export const quadF=`
   uniform sampler2D image0;
   uniform vec2 kernel;
   uniform float weight;
-  uniform sampler2D sceneZ;
+  uniform highp sampler2D sceneZ;
   uniform vec2 pixel;
   uniform vec2 lens;
   uniform vec2 optics;

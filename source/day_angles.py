@@ -62,6 +62,10 @@ from daily import VIEWS as LIFE_VIEWS
 LIGHTS.update({i:(entry[5],False) for i,entry in LIFE_VIEWS.items()})
 LIGHTS.update({413:(-108,False),414:(-157,False),415:(-68,False),416:(-148,False),
                417:(-98,False),418:(-44,False),420:(-130,False)})
+LIGHTS.update({421:(-51,False),422:(-6,False),423:(-37,False),424:(-67,False),
+               425:(-29,False),426:(-16,False),427:(-61,False),428:(-61,False),
+               429:(-42,False),430:(-42,False),431:(-42,False),432:(-87,False)})
+LIGHTS.update({433:(168,False),434:(138,False),435:(177,False),436:(84,False)})
 def daylight_height(view):
     if int(view) in (122,418):return 69.44
     if int(view) in (50,51,53,54,55,414):return 56.339

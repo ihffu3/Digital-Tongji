@@ -86,12 +86,12 @@ def getmat(m):
     if k in ('hammerbrass','perfbrass','reedgold','lowwire','inox','artblack'):t=7
     if k=='plkarst':t=18
     if k in ('gdvege','gdshade','gdvein','gdleaf','gdfern','gdleafshade','gdwaxy','gdbroad'):t=11
-    if k in ('gdmetal','gdbrass','gdsteel'):t=7
-    if k in ('rxglass','rxskyglass','insectwing'):t=8
+    if k in ('gdmetal','gdbrass','gdsteel','dcmetal','dcbrass','dcrail','dcsign','dcpanel'):t=7
+    if k in ('rxglass','rxskyglass','dcskyglass','insectwing'):t=8
     if k in ('castback','castframe','castmetal','castmark','castinset','castcenter'):t=20
     if k in ('rxcable','rxsoffit','rxchannel'):t=7
     if k in ('rxsilver','rxskin','rxrail','rxfin','rxwhite','rxframe','rxflute','rxbronze','rxpost','rxcrown','rxband','rxmesh'):t=7
-    if k=='insecteye':t=17
+    if k in ('insecteye','dcpearl','dcgem'):t=17
     if k in ('aqwater','poolwater','water','lake','pool','riverwater','canalwater'):t=1
     if k=='aquatic':t=13
     if k in ('yuparapet','yupeach','yutop','yutilewhite','yustone','yukit','yushell')and k not in maps:tx=('concrete_panels',4.45,.21,.01)
@@ -102,7 +102,7 @@ def getmat(m):
     tex=BASE.index(tx[0])+1 if tx else 0
     scale=round(tx[1]*25)if tx else 0
     strength=round(tx[2]*244)if tx else 0
-    typetex=164 if k in ('rxglass','rxskyglass') else 233 if k=='orchardmilk' else 186 if k in ('libfacadeglass','yijglass') else 128 if k in ('tjroundglass','arailglass','xcglasswall') else 83
+    typetex=164 if k in ('rxglass','rxskyglass') else 233 if k=='orchardmilk' else 186 if k in ('libfacadeglass','yijglass') else 128 if k in ('dcskyglass','tjroundglass','arailglass','xcglasswall') else 83
     a=[int(p)for p in (r,g,b,t,tex,min(255,scale),strength,typetex)]
     n=bind_material(m.name if m else '@default',a)
     matids[m]=n

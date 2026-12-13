@@ -101,7 +101,7 @@ function shadeMap(renderer,size,shared){
     lightCam.position.copy(shared.sun.value).multiplyScalar((lightCam.far+1)*.5).add(at);
     lightCam.lookAt(at);lightCam.updateProjectionMatrix();lightCam.updateMatrixWorld(true);
     shared.shadow0.value.multiplyMatrices(lightCam.projectionMatrix,lightCam.matrixWorldInverse);
-    shared.bias0.value.set(1/size,(radius*2/size+.0023)/lightCam.far);
+    shared.bias0.value.set(1/size,radius*2/(size*(lightCam.far-lightCam.near)));
     db.refresh(lightCam,eye,mode,radius>916?.63:.88,true);
     scene.overrideMaterial=shadow;
     renderer.setRenderTarget(target);renderer.clear();renderer.render(scene,lightCam);

@@ -266,6 +266,10 @@ def cameras(sc):
         daily_views(camera)
         from sky_ring import ring_views
         ring_views(camera)
+        from materials_hall import decai_views
+        decai_views(camera)
+        from transport_hall import transport_views
+        transport_views(camera)
     sc.camera=main
     return main
 def setup_view(sc,cam):
