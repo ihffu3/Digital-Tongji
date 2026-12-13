@@ -1,6 +1,6 @@
 """View-specific light, long-distance aerial perspective and optional surrounding city."""
 import bpy
-from weather import daylight
+from weather import daylight,direct_sun
 def atmosphere(sc,start=34,reach=2080,density=.66,warm=False):
     sc.use_nodes=True
     nt=sc.node_tree
@@ -72,7 +72,7 @@ def setlook(sc,vid,light=None,city=None,haze=None):
     if bpy.data.collections.get('友园 9–10 · 2025 花园'):
         from cultivation import change
         change(view)
-    from day_angles import lighting
+    from day_angles import lighting,daylight_height
     # Shots 097 and 017 are adjacent. Keep the same flower bed through the edit.
     filming=sc.camera and sc.camera.name.startswith('00 ')
     spring(sc,view in (17,18,101) and not filming,view==100)
@@ -189,6 +189,20 @@ def setlook(sc,vid,light=None,city=None,haze=None):
         sc.view_settings.exposure={348:.354,349:.12,350:.156,351:.228,352:.066,353:.053,354:.288,355:.147,356:.364,357:.203,358:.162,359:.169}[view]
     from daily import VIEWS as LIFE_VIEWS
     if view in LIFE_VIEWS and not late:sc.view_settings.exposure=LIFE_VIEWS[view][4]
+    # At ground level a frame contains bright sky, glass and the ceiling
+    # in deep shadow. Keep the penumbra visible and avoid clipping the fins.
+    crossing=view in (21,50,51,53,54,55,122,239,374) or 413<=view<=420
+    sc.view_settings.look='None' if crossing and not late else 'AgX - Medium High Contrast'
+    if crossing and not late:
+        street=view in (21,50,51,53,54,55,413,414,417)
+        sc.view_settings.exposure={21:1.29,50:1.18,51:1.49,53:1.26,54:1.2,55:1.23,122:.28,374:.609,
+            413:1.131,414:1.492,415:.604,416:.543,417:1.119,418:.593,420:.483}.get(view,1.14)
+        sun=bpy.data.objects['午后阳光']
+        sun.data.angle=.071
+        sun.data.energy=2.17 if street else 3.278
+        sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1.13 if view==413 else 1.31 if street else 1.277
+        if view in (122,418,50,51,53,54,55,414):
+            direct_sun(sun,az,daylight_height(view))
     if city==None:city=view not in (1,2,13,79,80,83)
     col=next((col for col in bpy.data.collections if col.name.startswith('14  ')),None)
     if col:col.hide_render=not city
@@ -215,7 +229,7 @@ def setlook(sc,vid,light=None,city=None,haze=None):
     else:sc.use_nodes=False
     if view in NIGHTS:mood(sc,view)
 def aspect(v):
-    if int(v)in(27,396,397):return .75
+    if int(v)in(27,396,397,413,414,415):return .75
     if int(v)==383:return 684/1028
     if int(v)==367:return 608/1080
     if int(v)==372:return 567/745
@@ -233,8 +247,8 @@ def select(sc,view,w):
         cam.data.dof.aperture_fstop=6.347 if int(view)==392 else 4.79
         cam.data.dof.aperture_blades=8
         cam.data.dof.focus_distance=1.55 if int(view)==392 else 2.411
-    if int(view) in (380,381,383,387,388,389,400):
-        focus,stop={380:(1.92,4.56),381:(.648,12.),383:(24.67,2.732),387:(.263,7.48),388:(41.82,3.282),389:(.109,21.),400:(1.242,3.447)}[int(view)]
+    if int(view) in (380,381,383,387,388,389,400,418):
+        focus,stop={380:(1.92,4.56),381:(.648,12.),383:(24.67,2.732),387:(.263,7.48),388:(41.82,3.282),389:(.109,21.),400:(1.242,3.447),418:(1.52,7.274)}[int(view)]
         dof=cam.data.dof
         dof.use_dof=True
         dof.aperture_blades=9

@@ -41,9 +41,13 @@ def run(pw,i):
             p.wait_for_timeout(1500)
             p.keyboard.press('b')
             p.locator('#spScene').click(position=dict(x=526,y=265))
-            p.wait_for_function("document.querySelector('#spToast').textContent.includes('焦平面')")
+            p.locator('#spToast').filter(has_text='焦平面').wait_for(state='visible')
             p.locator('[data-tone=gold]').click()
             cmd('settings')
+            p.locator('#spAltitude').focus()
+            p.keyboard.press('Home')
+            for n in range(6):p.keyboard.press('ArrowRight')
+            assert p.locator('#spElevation').text_content()=='9°'
             p.locator('#spIris').focus();p.keyboard.press('Home')
             for n in range(6):p.keyboard.press('PageUp')
             p.locator('[data-opt=people]').uncheck()
@@ -51,13 +55,15 @@ def run(pw,i):
             result=save()
             assert result['current']==381 and result['mode']['focal'] and result['mode']['gold']and not result['mode']['people']
             assert result['mode']['strength']>40
+            assert result['mode']['lowEl']==9 and result['mode']['sunEl']==37.79
         else:
             cmd('settings');cmd('open')
-            p.wait_for_function('location.hash==="#space/v381"')
+            p.wait_for_url(url+'#space/v381')
             p.wait_for_timeout(1380)
             cmd('settings')
             assert p.locator('#spQuality').input_value()=='fine'
             assert p.locator('#spIris').is_visible()
+            assert p.locator('#spAltitude').input_value()=='9'
             result=save()
         toastgone()
         p.mouse.move(1,1)

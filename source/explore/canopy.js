@@ -5,6 +5,9 @@
  */
 import * as T from 'three';
 
+// Each master needs fifteen cells. Reserve a square atlas for the extra
+// avenue conifers and the single open-crowned tree on the traffic island.
+const grid=18;
 const bakeVertex=`
   uniform float base;
   uniform vec3 origin;
@@ -20,8 +23,9 @@ const bakeVertex=`
     vec3 p=n<5?pos.yzx:(n<10?pos.xzy:pos.xyz);
     float z=1.-(p.z*5.-float(n%5))*2.;
     float j=base+float(n);
-    vec2 t=vec2(mod(j,16.),floor(j/16.));
-    gl_Position=vec4((t+p.xy)/8.-1.,z,1.);
+    const float cells=${grid}.;
+    vec2 t=vec2(mod(j,cells),floor(j/cells));
+    gl_Position=vec4((t+p.xy)*(2./cells)-1.,z,1.);
   }`;
 const bakeFragment=`
   varying vec3 a;
@@ -103,7 +107,7 @@ function section(bounds,base){
   const g=new T.BufferGeometry(),p=[],n=[],uv=[],volume=[],t=[];
   const v=new T.Vector3();
   for(let k=0;k<15;k++){
-    const j=base+k,dx=j%16,dy=Math.floor(j/16);
+    const j=base+k,dx=j%grid,dy=Math.floor(j/grid);
     const axis=Math.floor(k/5),z=(k%5+.5)*.2;
     const first=p.length/3;
     for(const [x,y] of [[0,0],[1,0],[1,1],[0,1]]){
@@ -112,7 +116,7 @@ function section(bounds,base){
       v.set(...co).multiply(bounds.getSize(new T.Vector3())).add(bounds.min);
       p.push(...v.toArray());
       n.push(+(axis===0),+(axis===1),+(axis===2));
-      uv.push((dx+x)/16,(dy+y)/16);
+      uv.push((dx+x)/grid,(dy+y)/grid);
     }
     t.push(first,first+1,first+2,first,first+2,first+3);
   }
@@ -124,7 +128,7 @@ function section(bounds,base){
   g.computeBoundingBox();g.computeBoundingSphere();return g;
 }
 export function bakeCanopies(renderer,db,shared,small=false){
-  const n=Math.min(renderer.capabilities.maxTextureSize,small?2048:4096);
+  const n=grid*Math.floor(Math.min(renderer.capabilities.maxTextureSize,small?2048:4096)/grid);
   const atlas=new T.WebGLRenderTarget(n,n,{generateMipmaps:true,magFilter:T.LinearFilter,minFilter:T.LinearMipmapLinearFilter,depthBuffer:true,stencilBuffer:false});
   const mat=new T.ShaderMaterial({side:T.DoubleSide,vertexShader:treeVertex,fragmentShader:treeFragment,
     uniforms:{...shared,atlas:{value:atlas.texture}}});
@@ -137,7 +141,7 @@ export function bakeCanopies(renderer,db,shared,small=false){
     if(b.r.l!=='trees'||!b.slots[1]||!b.slots[2])continue;
     const src=b.slots[2].geometry;
     if(!roots.has(src)){
-      if(idx>=17)break;
+      if((idx+1)*15>grid*grid)break;
       const base=15*idx++;
       const bounds=src.boundingBox.clone();
       const size=bounds.getSize(new T.Vector3());

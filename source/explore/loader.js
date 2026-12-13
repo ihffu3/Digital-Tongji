@@ -46,7 +46,7 @@ function decoder(){
       }else{
         const n=r.n;
         const p=r.pos=new Float32Array(n*3);
-        for(let j=0;j<3;++j)unpack(p,3,j,n,r.micro?xyzInv/64:xyzInv);
+        for(let j=0;j<3;++j)unpack(p,3,j,n,(r.micro||r.relief)?xyzInv/64:xyzInv);
         const c=r.col=new Uint32Array(n),s=r.surf=new Uint32Array(n);
         for(let j=0;j<n;++j){
           const mat=d.getUint16(pos,true);pos+=2;

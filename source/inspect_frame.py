@@ -6,6 +6,7 @@ from mathutils import Matrix,Vector
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'source'))
 from lens import optix,setlook
+from weather import direct_sun
 from night import NIGHTS,mood
 from gymnasium import roof_state
 
@@ -76,6 +77,9 @@ def update(sc,cam,d):
     show_city=mode['land']or mode['city']
     sun=mode.get('sunAz',-103)
     setlook(sc,v,light=(sun,mode.get('gold',False)),city=show_city,haze=show_city and not mode['inside'] and not d['ortho'])
+    height=mode.get('lowEl' if mode.get('gold',False) else 'sunEl')
+    if not mode['night'] and height is not None:
+        direct_sun(bpy.data.objects['午后阳光'],sun,height)
     if mode['night']and v not in NIGHTS and not mode.get('recital'):mood(sc,v or 243)
     if mode.get('recital') and not mode['night']:
         from recital import music_lighting

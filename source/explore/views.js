@@ -5,7 +5,7 @@ export function viewsDialog(panel,D,H,ic,onView,onPlace){
   const P=D.places,V=D.views;
   const inside=new Set(D.routes.find(c=>c.id==='inside').views);
   const blue=new Set(D.routes.find(c=>c.id==='blue').views);
-  const recommendations=[26,144,202,401,410,408,383,387,389,391,390,17,22,72,380,381,368,367,80,237,350,351,360,364,375,376,355,224,282,153,53,201,278,317,347,30,334,243];
+  const recommendations=[26,144,414,415,413,202,401,410,408,383,387,389,391,390,17,22,72,380,381,368,367,80,237,350,351,360,364,375,376,355,224,282,153,53,201,278,317,347,30,334,243];
   const picks=[...new Set([...recommendations,...D.routes[0].views])].filter(n=>V[n]);
   const routes=['inside','people','water','study','life','arts','play','blue','air','entrance','institutes'].map(k=>D.routes.find(r=>r.id===k)).filter(Boolean);
   const frames=Object.values(V);

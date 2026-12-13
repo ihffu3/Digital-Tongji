@@ -85,9 +85,10 @@ def paving():
                 for s in np.arange(0,g.length-1.,1):
                     if any(left-5.66<s<right+5.66 for left,right in median_parts):continue
                     left=s;right=s+1.
-                    if right>38.105 and left<39.295:
-                        if left<38.105:right=38.105
-                        elif right>39.295:left=39.295
+                    lo,hi=DIAL_STATION-.595,DIAL_STATION+.595
+                    if right>lo and left<hi:
+                        if left<lo:right=lo
+                        elif right>hi:left=hi
                         else:continue
                     b.band(station(g,left).c,station(g,right).c,.084,.071,.0028,'gold',.008,sign*.123)
                 for off in [3.845]:

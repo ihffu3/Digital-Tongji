@@ -29,7 +29,10 @@ add(263926504,'启后门',CENT,28.5,0,'F1、G1/20、G1/24 与 Y2/11','估算',de
 add(135405205,'济事楼',CENT,21,5,'F1 • real24',FL,desc='南北翼按校方资料设5层与4层，倾斜支承。')
 # Orthorectified roof spans: see check_star.py. Adjust the connectors to the road-centred ring.
 STAR=Axis((117.15,167.99),radians(-33.6))
-add(7099861,'仰望星空',TEACH,16.4,0,'G1 • real31–32,65 + Y2 • yi11 + OSM r7099861',EX,STAR.r(0,0,45.,56.5)-circ(STAR.c,15.8,96),'以中央大道、街景与斜视航拍重定位，地图屋面中心至实景中线有偏差。')
+RING_DATA=json.loads((ROOT/'source/ring_pose.json').read_text(encoding='utf8'))
+RING_BASE,RING_SPAN,RING_RADIUS,RING_SILL,RING_UPPER,RING_DIAL,RING_RIB,RING_COUNT,RING_LIP=RING_DATA['design']
+add(7099861,'仰望星空',TEACH,round(RING_BASE+RING_SPAN,2),0,'G1 • real30–32,65 + Y2 • yi11 + OSM r7099861 + JR1 JR2','多视角推断',
+    STAR.r(0,0,45.,56.5)-circ(STAR.c,RING_RADIUS,104),'413–415 号对照两次街景和一次航拍。洞口直径约 31 米，廊顶约 22.4 米，估算 104 格。3 组检验偏差中位数为 2.79、1.60、3.91 像素，仅反映画面吻合度。')
 for letter,n,i in zip('ABCDEFGH','安博诚德迩复广华',[266167562,263922904,263922903,266169310,368398620,266160342,263922908,263922907]):
     add(i,n+'楼 · 教学'+letter+'楼',TEACH,dict(A=19.1,B=17.2,C=16.85).get(letter,20.8),4 if letter in 'ABC' else 5,
         'M1 G1 G2 • real33–39/65'+(' F2 F3' if letter=='F' else ''),EX,desc='' if letter in 'ABC' else
@@ -38,7 +41,7 @@ for j,(i,pts) in enumerate([(384792927,[(-37.68,16.58),(-37.61,28.1),(-22.44,28.
                             (384792928,[(-22.39,-28.28),(-40.02,-28.47),(-39.77,-15.2),(-22.39,-15.2)]),
                             (384792929,[(22.39,28.24),(42.72,28.86),(42.41,19.21),(22.39,18.67)]),
                             (384792930,[(22.39,-28.24),(22.39,-20.12),(40.42,-19.54),(40.09,-28.12)])]):
-    add(i,'仰望星空 · '+['诚','博','复北','复南'][j]+'楼连廊',TEACH,15.,0,'G1 Y2 + OSM',EX,STAR.poly(*pts),'依修正后的架空连廊重接教学楼。')
+    add(i,'仰望星空 · '+['诚','博','复北','复南'][j]+'楼连廊',TEACH,18.49,0,'G1 Y2 JT1 JT3 + OSM',EX,STAR.poly(*pts),'按环廊与教学楼上部的连接关系推算，底部开敞，非实测层高。')
 add(1456310339,'艺嘉楼 · 学生活动中心',TEACH,40,9,'Y1 Y2 • yi03/11/12/14/17/25/43/58–69',OFF,desc='按竣工介绍采用9层与2层组合、总高40米。早期资料标主楼8层。楼板、花园、下沉庭院及坡道按图估绘。')
 add(263927461,'惟新馆 · 艺术与传媒',LAB,13.97,3,'A1 A2 A3 A4 WX1 • S1、S11、Y2/11、G1/66 和 75–78','多视角推断',desc='用学院斜拍估算主压顶高约 5.6 米，屋顶体块局部升高。下沉庭院、红厅和新媒体展馆的高差与内部均为示意。')
 add(263927458,'通达馆 · 交通',LAB,22,5,'M1 S1 OSM G1/50 T4–7 Y2',EX,desc='五层南部三角中庭与北部低层实验楼分开估高。入口朝向、内部布置依据立面和屋面图推测。')

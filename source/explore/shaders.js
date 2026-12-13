@@ -176,7 +176,7 @@ export const surface=`
     vec3 ref=reflect(-eye,normal);
     float spec=pow(clamp(dot(ref,sun),0.,1.),33.);
     int kind=int(RGB.a+.4);
-    bool leaf=(kind==3||kind==11);
+    bool leaf=(kind==3||kind==11||kind==19);
     bool windowPane=(kind==2||kind==8);
     vec3 base=RGB.rgb;
     float opacity=1.;
@@ -198,6 +198,19 @@ export const surface=`
     if(kind==4){
       float patches=.934+.073*sin(xyz.x*.139+.9)*sin(xyz.y*.071)+.044*hash(floor(xyz.xy*1.31));
       base*=patches*vec3(.913,.984,.934);
+    }
+    if(kind==19&&quality>.24){
+      // Stable mottling on the clipped hedge proxy, filtered as each clump
+      // falls below one screen pixel. Nearby foliage has its own geometry.
+      vec2 p=xyz.xy+vec2(.49,-.69)*xyz.z;
+      vec2 dx=dFdx(p),dy=dFdy(p);
+      float pix=max(length(dx),length(dy));
+      float coarse=valueNoise(p*2.9);
+      float fine=valueNoise(p*17.7);
+      float speck=hash(floor(p*34.));
+      float mask=1.-smoothstep(.045,.31,pix);
+      base*=(1.085+.39*(coarse-.5)+.59*mask*(fine-.5)+.42*(speck-.5)*(1.-smoothstep(.017,.085,pix)));
+      base+=vec3(.084,.072,.037)*smoothstep(.53,.87,fine)*mask;
     }
     if(kind==9&&dst<60.&&quality>.24){
       vec3 an=abs(normal);
@@ -252,6 +265,15 @@ export const surface=`
       }
     }
     if(kind==7)base+=spec*.26+fres*.09;
+    if(kind==20){
+      // Cast metal, in metres. The raised stars and lettering are meshes.
+      vec2 p=xyz.xy;
+      float patina=.63*valueNoise(p*8.79)+.37*valueNoise(p*47.24);
+      float grain=hash(floor(p*379.))- .5;
+      base*=.688+patina*.689+grain*.131*(1.-smoothstep(.82,3.76,dst));
+      base+=vec3(.941,.926,.817)*(spec*.219+fres*.1+.041*up);
+      energy=mix(energy,vec3(.953,.931,.892),.441);
+    }
     if(kind==14||kind==15){
       // Dark, overlapping coverts give a grazing blue sheen. Down has
       // broader half-shadow and softer transmission at the edge.

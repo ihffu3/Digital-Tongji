@@ -6,6 +6,8 @@ from memorial import flower_patch
 palette("""
 bloom_azalea=c74a57 petalbell=d57678 crown_box0=394b1d crown_box1=5b771f crown_box2=84a236 crown_box3=a2b741
 crown_purple0=371f24 crown_purple1=633f34 crown_purple2=8a4d39 crown_purple3=9e5335
+crown_wine0=271823 crown_wine1=451c33 crown_wine2=632139 crown_wine3=922640
+crown_lime0=385519 crown_lime1=589412 crown_lime2=77b422 crown_lime3=a2cb36
 crown_holly0=23351a crown_holly1=375427 crown_holly2=45702e crown_holly3=709237
 weathered=695d53 bronze2=654631 garnet=a52224 vermilion=cb3226 orangeflower=e13b23 bloom_orange=e7773d
 fossil=5a5144 railgrey=5d6869 cage=8c9195 gunmetal=565d60 ochregravel=b99a70
@@ -48,7 +50,7 @@ def hedge(pts,width=1.5,h=.87,kind='box',z=.011,clear=False):
         HEDGES[kind].append(((*c,z),angle(p,q),(dist(p,q)*1.065,width,h*rseed.uniform(.951,1.059))))
 def finish_hedges():
     for name,pts in HEDGES.items():
-        cloud('整形灌丛 · '+dict(box='黄杨',holly='冬青',purple='红叶')[name],GREEN+'/绿篱',pts,boxwood(name,False),boxwood(name,True) if HI else None,'花坛与铺地')
+        cloud('整形灌丛 · '+dict(box='黄杨',holly='冬青',purple='红叶',wine='红花檵木',lime='环岛绿篱')[name],GREEN+'/绿篱',pts,boxwood(name,False),boxwood(name,True) if HI else None,'花坛与铺地')
 def boulder(b,a,w,d,h,z,m='rockskin',n=32,profile=None,seed=0,rough=.11):
     # A series of profiles and continuous normals describe weathered freestanding stones.
     rng=random.Random(seed+213)
@@ -208,22 +210,61 @@ def panlong():
     text3('济海石 · 铭','济 海',(22.96,-63.38,1.15),radians(-12),.72,'oxblood',STREET,.029)
     b.save()
 def star_garden():
+    """JT3. The central tree, two clipped ribbons and radial, inlaid paving."""
     b=Body('仰望星空环岛 · 星形花坛',STREET)
     c=circle
-    b.cyl(c,19.32,.062,.134,'stone',96)
-    b.cyl(c,18.92,.196,.15,'path2',96)
-    b.cyl(c,16.96,.346,.214,'stone',96)
-    b.cyl(c,16.58,.56,.108,'lawn',96)
-    pts=[shift(c,15.46 if j%2==0 else 11.84,j*pi/5+pi/2) for j in range(10)]
-    f=fillet(Polygon(pts),2.92)
-    b.solid(f,.656,.138,'mulch','mulch')
-    for path in loop(f):hedge(path,2.32,1.14,'purple',.699)
-    for path in loop(f.buffer(-3.21)):hedge(path,2.85,.85,'box',.761)
-    hedge(arc(c,6.54),1.68,.81,'holly',.762)
-    b.cyl(c,5.76,.679,.131,'green',56)
-    for j in range(15):
-        t=j*pi/7.5
-        b.cyl(shift(c,17.84,t),.123,.35,.091,'lamp',8)
+    a=Axis(c,STAR.t)
+    for r,z,h,m in [(19.78,.034,.162,'basalt'),(19.64,.196,.111,'chalk'),
+                    (17.39,.307,.049,'greywalk'),(16.914,.356,.265,'graphite'),
+                    (16.946,.621,.097,'porcelain'),(16.331,.718,.037,'lawn')]:
+        b.cyl(c,r,z,h,m,192)
+    if HI:
+        for r in (17.46,18.06,18.973,19.57):
+            b.plane(ring(c,r,.024,192),.311,'ash')
+        for j in range(480):
+            t=STAR.t+j*pi/240
+            b.band(shift(c,17.397,t),shift(c,19.616,t),.011,.306,.004,'ash')
+        for j in range(80):
+            t=STAR.t+j*pi/40
+            p=shift(c,18.51,t)
+            star=Polygon([shift(p,.338 if i%2==0 else .147,t+i*pi/5) for i in range(10)])
+            b.plane(star,.313,'basalt' if j%5==0 else 'plinth')
+            b.band(shift(c,16.331,t),shift(c,16.944,t),.016,.717,.004,'stone')
+    # A continuous contour avoids the facets of a polygonal pentagon, while
+    # retaining a flat segment of hedge between successive lobes.
+    outer=[shift(c,13.653+1.771*cos(5*t)+.134*cos(10*t),STAR.t-pi/2+t)
+           for t in np.linspace(0,2*pi,201)]
+    shape=Polygon(outer)
+    b.solid(shape,.754,.067,'soil','ochregravel')
+    b.solid(shape.buffer(1.126)-shape.buffer(-1.121),.754,.217,'mulch')
+    hedge(outer,2.415,1.22,'wine',.811)
+    for path in loop(shape.buffer(-2.872)):
+        hedge(path,2.705,1.025,'lime',.808)
+    b.cyl(c,5.36,.821,.139,'mulch',96)
+    for r,h,w in [(4.42,1.214,1.943),(2.566,1.329,2.),(1.164,1.442,1.256)]:
+        hedge(arc(c,r,n=68),w,h,'wine',.926)
+    # Twin arms above the dark hedge, two roundabout signs with raised
+    # rings. Their precise spacing, markings and heights are inferred.
+    for side in (-1,1):
+        p=a(side*13.446,1.923)
+        b.cyl(p,.111,.76,.637,'silver')
+        b.cyl(p,.065,1.394,3.864,'chalk',12,.048)
+        b.block(p,1.18,.126,5.221,.102,'silver',a.t)
+        for sign in (-1,1):
+            q=shift(p,sign*.493,a.t)
+            b.block(q,.261,.343,5.279,.098,'chalk',a.t)
+            b.block(q,.217,.301,5.247,.032,'lamp',a.t)
+        u=Axis(a(0,side*16.128),a.t+(pi if side>0 else 0))
+        b.cyl(u(),.036,.75,1.878,'silver',8)
+        for r,y,m in [(.373,-.041,'silver'),(.356,-.057,'chalk'),(.338,-.066,'sign')]:
+            b.rod(u(0,y,2.189),u(0,y-.01,2.189),r,m,36)
+        for j in range(3):
+            t=j*2*pi/3
+            def mark(theta,r=.213):
+                return u(cos(theta)*r,-.08,2.189+sin(theta)*r)
+            for i in range(6):
+                b.rod(mark(t+.22*i),mark(t+.22*(i+1)),.023,'white',5)
+            b.face([mark(t+.981,.292),mark(t+1.675,.185),mark(t+1.036,.118)],'chalk')
     b.save()
 
 

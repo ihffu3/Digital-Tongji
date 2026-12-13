@@ -79,6 +79,8 @@ def camera(data):
     if mode.get('clay')or mode.get('isolate')or mode.get('cut',165)<90:raise ValueError('请先回到完整场景')
     look={k:mode.get(k) is True for k in ('trees','people','train','night','gold','land','inside','city','recital')}
     look['sunAz']=bounded(mode.get('sunAz',-103),-370,370)
+    for name in ('sunEl','lowEl'):
+        if name in mode:look[name]=bounded(mode[name],3,87)
     look['roof']=bounded(mode.get('roof',0),0,1)
     look['era']=mode['era']if mode.get('era')in(38,100,323)else 0
     focus,blur=data.get('optics',[0,0])
@@ -108,6 +110,8 @@ def bookmark(data):
     if type(selected)!=str or not re.fullmatch('[a-zA-Z0-9_-]{1,48}',selected):raise ValueError()
     m={k:settings.get(k)is True for k in ('walk','night','gold','recital','names','clay','people','trees','train','tint','inside','city','isolate')}
     m['sunAz']=bounded(settings.get('sunAz',-103),-370,370)
+    for name in ('sunEl','lowEl'):
+        if name in settings:m[name]=bounded(settings[name],3,87)
     m['focal']=settings.get('focal') is True
     for k in ('fx','fy','fz'):m[k]=bounded(settings.get(k,0),-18000,18000)
     m['strength']=int(bounded(settings.get('strength',48),1,100))

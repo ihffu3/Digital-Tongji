@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import least_squares
 from math import radians,cos,sin
+ring=json.loads(Path(__file__).with_name('ring_pose.json').read_text(encoding='utf8'))['design']
 td=radians(-34.4)
 tower=[285.55-10.2*cos(td)-26.7*sin(td),-105.1-10.2*sin(td)+26.7*cos(td),40]
 fit=[
@@ -15,7 +16,7 @@ fit=[
  ('同心楼圆厅',(-280.6,-59.8,20.65),(304,289)),
  ('启后门',(3.2,-227.6,23.5),(416,506)),
  ('智源石广场',(-161.4,165.27,0),(570,232)),
- ('仰望星空圆环',(117.15,167.99,16.4),(835,287)),
+ ('仰望星空圆环',(117.15,167.99,round(ring[0]+ring[1],2)),(835,287)),
  ('北田径场',(288.2,624.7,0),(1147,164)),
  ('南田径场',(201.2,412.1,0),(1014,223)),
  ('桃李桥花池',(197.1,-227.6,1),(678,656)),
@@ -61,4 +62,4 @@ if __name__=='__main__':
     for i,(name,w,p) in enumerate(fit+check):
         print('+' if i<n else '?',name,np.round(err[i],1),round(mag[i],2))
         doc['points'].append(dict(name=name,fit=i<n,world=w,observed=p,projected=(xy[i]+err[i]).tolist(),err_px=float(mag[i])))
-    (Path(__file__).parent/'match.json').write_text(json.dumps(doc,ensure_ascii=False,indent=1),encoding='utf8')
+    (Path(__file__).parent/'match.json').write_text(json.dumps(doc,ensure_ascii=False,indent=1)+'\n',encoding='utf8')

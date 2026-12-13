@@ -176,7 +176,7 @@ window.JIADING_space=api=>{
   }
   function resetHome(){
     // A reset always recovers a recognisable, unobstructed overview.
-    engine.style({city:false,tint:false,train:false,trees:true});
+    engine.style({city:false,tint:false,train:false,trees:true,sunAz:-103,sunEl:37.79,lowEl:12.3});
     goPlace('overview');
   }
   function focusPoint(x,y){
@@ -194,7 +194,8 @@ window.JIADING_space=api=>{
     const m=engine.mode;
     panel.dataset.look=m.night?'night':m.clay?'clay':m.gold?'gold':'sun';
     $('#spLighting').hidden=m.night||m.clay;
-    $('#spSun').value=Math.round((450-m.sunAz)%360);
+    $('#spSun').value=Math.round((450-m.sunAz)%360)%360;
+    $('#spAltitude').value=Math.round(m.gold?m.lowEl:m.sunEl);
     sunName();
     panel.querySelectorAll('[data-tone]').forEach(b=>toggle(b,b.dataset.tone===panel.dataset.look));
     toggle(cmd('names'),m.names);
@@ -328,6 +329,9 @@ window.JIADING_space=api=>{
     current=V[+data.current]?+data.current:0;
     const opts={};
     for(const k of Object.keys(engine.mode))if(typeof mode[k]===typeof engine.mode[k])opts[k]=mode[k];
+    for(const [key,fallback] of [['sunEl',37.79],['lowEl',12.3]]){
+      if(!Number.isFinite(opts[key])||opts[key]<3||opts[key]>87)opts[key]=V[current]?.sun?.[key==='sunEl'?2:3]??fallback;
+    }
     const valid={};
     for(const k of ['x','y','z','az','tilt','d','fov'])valid[k]=cursor[k];
     for(const k of ['roll','sx','sy','clip'])valid[k]=Number.isFinite(cursor[k])?cursor[k]:0;
@@ -393,7 +397,12 @@ window.JIADING_space=api=>{
     const v=+$('#spSun').value;
     const label=['北','东北','东','东南','南','西南','西','西北'][Math.round(v/45)%8]+' '+v+'°';
     $('#spBearing').textContent=label;$('#spSun').setAttribute('aria-valuetext',label);
+    const altitude=$('#spAltitude'),height=altitude.value+'°';
+    $('#spElevation').textContent=height;altitude.setAttribute('aria-valuetext',height);
   }
+  $('#spAltitude').addEventListener('input',e=>{
+    engine.style({[engine.mode.gold?'lowEl':'sunEl']:+e.target.value});sunName();
+  });
   $('#spSun').addEventListener('input',e=>{
     const raw=90-(+e.target.value);
     engine.style({sunAz:raw< -180?raw+360:raw});sunName();

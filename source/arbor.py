@@ -145,7 +145,7 @@ def broad(b,rng,k,var,quality):
                     for j0 in range(16 if not isg else 13):
                         q=lerp(pos,tip,(j0+rng.uniform(.1,.9))/16)
                         v2=v1+2.4*j0+rng.uniform(-.24,.24)
-                        length=rng.uniform(.128,.267)*(1.22 if isp else 1.83 if isg else .876 if isw else 1.02)
+                        length=rng.uniform(.128,.267)*(1.22 if isp else 1.83 if isg else .876 if isw else .601 if k=='camphor' and var==3 else 1.02)
                         width=length*rng.uniform(.205,.445) if not isw else length*.141
                         col=cs[shade+rng.choice((0,1,1,1,2,2,2,3))]
                         if k=='cherry' and rng.random()<.54:col=cs[rng.choice([3,4,4])]
@@ -179,11 +179,60 @@ def redwood(b,rng,k,var,quality):
                     v1=v+s*(-1)**j0*rng.uniform(.75,1.79)
                     c=cs[rng.choice([1,1,2,2,3,4]) if u>.49 else rng.choice([0,1,1,2,3])]
                     leaf(b,a,v1,rng.uniform(.111,.33)*(1-u*.34),rng.uniform(.026,.074),rng.uniform(-.23,.92),rng.uniform(-1.,1.),c)
+def avenue_conifer(b,rng,high):
+    """Sparse tiered boughs and short shoots inferred from G1/31–32."""
+    cs=['crown_pineway'+str(i) for i in range(5)]
+    for name,value in zip(cs,('173c30','214a31','375d36','4b773d','739544')):
+        PALETTE[name]=value
+    axis=trunk(b,rng,'dawn',9.71,.172,high)
+    count=64 if high else 24
+    for j in range(count):
+        u=(j+.41)/count
+        t=2.39997*j+rng.uniform(-.21,.21)
+        h=2.55+7.12*u
+        p=axis(h)
+        length=(.268+2.1*(1.-u)**.62)*rng.uniform(.668,1.06)
+        swell=rng.uniform(.16,.81)
+        q=vec(p,t+.123,length*.46,swell*.28-.21*(1.-u))
+        end=vec(q,t,length*.54,swell*.71)
+        pipe(b,[p,q,end],[.053-.03*u,.027-.013*u,.009],'trunk',6 if high else 4)
+        if not high:
+            oval(b,end,(.83-.43*u,.731-.41*u,.736),[cs[1],cs[2],cs[3]],6,4,t,.18,rng)
+            continue
+        for i in range(12):
+            f=(i+.3)/12
+            root=lerp(p,q,f*2) if f<.5 else lerp(q,end,2*f-1)
+            t1=t+(-1 if i%2 else 1)*rng.uniform(.38,1.37)
+            arm=vec(root,t1,rng.uniform(.28,.74)*(1.-u*.57),rng.uniform(.151,.51))
+            pipe(b,[root,arm],[.013,.0043],'trunk',4,False)
+            for side in (-1,1):
+                r=lerp(root,arm,rng.uniform(.48,.84))
+                az=t1+side*rng.uniform(.65,1.3)
+                bud=vec(r,az,rng.uniform(.07,.264),rng.uniform(.101,.298))
+                pipe(b,[r,bud],[.004,.0023],'trunk',3,False)
+                for m in range(15):
+                    at=lerp(r,bud,(m+.41)/15)
+                    angle=az+m*2.399+rng.uniform(-.25,.25)
+                    leaf(b,at,angle,rng.uniform(.085,.202),rng.uniform(.011,.029),
+                         rng.uniform(-.08,.968)+m*.032,rng.uniform(-1.3,1.3),
+                         cs[rng.choice([0,1,1,2,2,3]) + (1 if u>.63 else 0)])
+
+def island_tree(b,rng,high):
+    """Single spreading crown over the inner clipped disc in JT3."""
+    broad(b,rng,'camphor',3,high)
+    # Raise the first boughs and keep the trunk visible from the south.
+    b.v=[(x,y,z+.91*min(1.,max(0.,z/2.28))) for x,y,z in b.v]
+    for i,v in enumerate(('524922','757028','898a27','b6ad3d','cbc75a')):
+        PALETTE['crown_island'+str(i)]=v
+    b.m=[m.replace('crown_camphor','crown_island') for m in b.m]
+
 def prototype(k,var=0,high=True):
     label,n,m=TYPES[k]
     b=Body(label+str(var+1)+(' · 枝叶' if high else ' · 简模'),ASSET)
     rng=random.Random(1801+373*list(TYPES).index(k)+var)
-    if k=='dawn':redwood(b,rng,k,var,high)
+    if k=='dawn' and var==2:avenue_conifer(b,rng,high)
+    elif k=='camphor' and var==3:island_tree(b,rng,high)
+    elif k=='dawn':redwood(b,rng,k,var,high)
     else:broad(b,rng,k,var,high)
     # Enforce the point inventory height for all crown variants.
     h=max(p[2] for p in b.v)
@@ -192,6 +241,7 @@ def prototype(k,var=0,high=True):
 def forest():
     from relief import grade
     import sakura
+    from plan import STAR,circle
     records=json.loads((ROOT/'source/trees.json').read_text(encoding='utf8'))
     placements=collections.defaultdict(list)
     rng=random.Random(13289)
@@ -201,8 +251,27 @@ def forest():
         if LITE or '--draft' in sys.argv:var=0
         if z<.12:z+=max(0.,grade(x,y)-.022)
         width=h*.1*w*rng.uniform(.85,1.08)
+        if dist((x,y),circle)<17.3:continue
+        if k=='dawn' and dist((x,y),STAR.c)<31:
+            # G1 shows the central trees entering the opening. The short
+            # rows at the two ends stay below the underside of the deck.
+            along=(y-STAR.c[1])*STAR.u-(x-STAR.c[0])*STAR.v
+            transverse=(x-STAR.c[0])*STAR.u+(y-STAR.c[1])*STAR.v
+            bank=(22.7,19.1,21.61) if transverse<0 else (11.36,13.45,20.67)
+            height=bank[round(along/6.86)+1] if abs(along)<10 else h*1.39
+            var=2
+            spread=1.248 if abs(along)<10 else 1.122
+            if 4.<abs(along)<10 and height>14.:
+                # Tuck the three high corner crowns into the opening. Both
+                # branch and proxy extents leave clearance from the glazing.
+                x,y=STAR(transverse,along*.881)
+                spread=.893
+            width*=spread
+            w*=spread*h/height
+            h=height
         if sakura.in_strip(x,y):continue
         placements[k,var].append(((x,y,z),t,(h*.1*w,width,h*.1)))
+    placements['camphor',3].append(((*circle,.892),.69,(1.698,1.61,1.208)))
     from cultivation import yard_trees
     from nursery import new_trees
     for j,spot in [*yard_trees(),*new_trees()]:

@@ -121,7 +121,7 @@ export function makeStage(canvas,manager,core,events){
   let cam=camera;
   const scene=new T.Scene();
   const lamps=streetLights(core.lamps);scene.add(lamps.lights);
-  const mode={key:'',hover:'',night:false,gold:false,sunAz:-103,recital:false,clay:false,names:true,trees:true,people:true,roof:0,
+  const mode={key:'',hover:'',night:false,gold:false,sunAz:-103,sunEl:37.79,lowEl:12.3,recital:false,clay:false,names:true,trees:true,people:true,roof:0,
     train:false,era:0,tint:false,cut:165,walk:false,inside:false,land:false,city:false,isolate:false,performance:'auto',
     focal:false,fx:0,fy:0,fz:0,strength:48};
   const ui={
@@ -257,7 +257,7 @@ export function makeStage(canvas,manager,core,events){
     updateFocus();
     const gold=mode.gold&&!mode.clay&&!mode.night;
     ui.gold.value=+gold;
-    const angle=rad(mode.sunAz),alt=rad(gold?12.3:37.79);
+    const angle=rad(mode.sunAz),alt=rad(gold?mode.lowEl:mode.sunEl);
     ui.sun.value.set(Math.cos(alt)*Math.cos(angle),Math.cos(alt)*Math.sin(angle),Math.sin(alt));
     if(gold)paper.set(...(mode.land?[.947,.825,.695]:[.946,.919,.871]));
     rooms.update(eye,cursor,mode);
@@ -310,7 +310,7 @@ export function makeStage(canvas,manager,core,events){
   canvas.addEventListener('webglcontextrestored',()=>{shadow.redo();request()});
   new ResizeObserver(resize).observe(canvas);
   function style(update){
-    if(['cut','trees','people','isolate','key','roof','era','gold','sunAz','night','clay','performance'].some(k=>k in update&&mode[k]!==update[k]))shadow.redo();
+    if(['cut','trees','people','isolate','key','roof','era','gold','sunAz','sunEl','lowEl','night','clay','performance'].some(k=>k in update&&mode[k]!==update[k]))shadow.redo();
     if(Object.keys(update).some(k=>k!=='hover'&&k!=='names'&&k!=='tint')){
       stateID++;events.changing?.();
     }
@@ -359,7 +359,7 @@ export function makeStage(canvas,manager,core,events){
     const roll=v.up?Math.asin(clamp(-Math.cos(az)*v.up[0]-Math.sin(az)*v.up[1],-1,1)):0;
     const optics={roll,sx:2*ratio*dx,sy:2*ratio*dy,clip:v.near||0};
     const num=+v.id;
-    style({hover:'',key:v.site,inside,sunAz:v.sun?.[0]??-103,gold:!!v.sun?.[1],recital:num>=291&&num<=293,walk:!v.ortho&&dist>1.51&&(inside||eye.z<5.7),isolate:false,cut:165,
+    style({hover:'',key:v.site,inside,sunAz:v.sun?.[0]??-103,sunEl:v.sun?.[2]??37.79,lowEl:v.sun?.[3]??12.3,gold:!!v.sun?.[1],recital:num>=291&&num<=293,walk:!v.ortho&&dist>1.51&&(inside||eye.z<5.7),isolate:false,cut:165,
       era:[323,324].includes(num)?323:[38,100].includes(num)?num:0,train:[223,224,225].includes(num),roof:[201,205,207].includes(num)?1:0,tint:false,focal:false});
     fly({...target,...optics,d:dist,az,tilt,fov,ortho:v.ortho>0},instant,617);
   }

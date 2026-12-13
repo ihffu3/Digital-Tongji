@@ -15,6 +15,7 @@ rockgold=c39761 rockgrey=868075 rockcut=d5c6a9 cutshade=795a43 dust=b69c7a ink=5
 maps={
     **{m:('concrete_pavers_02',1.677,.724,.013) for m in ('nxgrit','nxgrit4','nxwall')},
     **{m:('brown_mud_dry',1.527,.942,.064) for m in ('gdsoil','gddark','gdsand','gdclod','gdmulch')},
+    'ochregravel':('brown_mud_dry',2.51,.72,.032),
     **{m:('concrete_pavement_03',3.022,.58,.007) for m in ('gdpath','gdstone','gdedge1','gdedge2','gdedge3','gdedge4','gdpaver1','gdpaver2','gdpaver3','gdpaver4')},
     **{m:('concrete_panels',5.34,.228,.008) for m in ('tuash','tufascia','tuftile','tulime','turoof','turoof2','tucement','tubase','tupewter','txblank','txtile')},
     **{m:('granite_tile_02',2.818,.354,.004) for m in ('txstep','acbase','acstone','acash','acfoot','acdark')},
@@ -496,6 +497,21 @@ def detailing(key,m):
         bump.inputs['Strength'].default_value=.416
         link(v.outputs['Fac'],bump.inputs['Height'])
         link(bump.outputs['Normal'],bs.inputs['Normal'])
+        # Low-frequency patina and brushed highlights above the fine grain.
+        patina=node(nd,'TexNoise',-601,-379)
+        patina.inputs['Scale'].default_value=6.08
+        patina.inputs['Detail'].default_value=9.
+        patina.inputs['Roughness'].default_value=.731
+        link(u.outputs['Position'],patina.inputs['Vector'])
+        ramp=node(nd,'ValToRGB',-327,-429)
+        a,b=ramp.color_ramp.elements
+        a.position=.293
+        a.color=tuple(x*.448 for x in m.diffuse_color[:3])+(1.,)
+        b.position=.667
+        b.color=tuple(x*1.513 for x in m.diffuse_color[:3])+(1.,)
+        link(patina.outputs['Fac'],ramp.inputs[0])
+        link(ramp.outputs[0],bs.inputs['Base Color'])
+        link(v.outputs['Fac'],bs.inputs['Roughness'])
     if key in ('wheelcast','brushedrim','grillechrome'):
         bs.inputs['Metallic'].default_value=.812
         bs.inputs['Roughness'].default_value=.241
@@ -630,6 +646,21 @@ def detailing(key,m):
     if key in ('pgstrip','foodlit','caflit','cafecream'):
         bs.inputs['Emission Color'].default_value=linear('fff8eb' if key in ('pgstrip','foodlit') else 'ffcf9c')
         bs.inputs['Emission Strength'].default_value=3.934 if key=='caflit' else 5.18 if key!='cafecream' else .45
+    if key in ('rxsilver','rxskin','rxrail','rxfin','rxwhite','rxframe','rxflute','rxbronze','rxpost','rxcrown','rxband','rxmesh'):
+        bs.inputs['Metallic'].default_value=.38
+        bs.inputs['Roughness'].default_value=.331
+    if key in ('rxsoffit','rxchannel','rxpost','rxflute','rxcable'):
+        bs.inputs['Roughness'].default_value=.42
+        bs.inputs['Metallic'].default_value=.352
+    if key in ('rxglass','rxskyglass'):
+        trans=node(nd,'BsdfTransparent',384,-242)
+        trans.inputs[0].default_value=(.85,.915,.976,1.)
+        mix=node(nd,'MixShader',798,-184)
+        mix.inputs[0].default_value=.436
+        bs.inputs['Metallic'].default_value=.852
+        bs.inputs['Roughness'].default_value=.075
+        link(bs.outputs[0],mix.inputs[1]);link(trans.outputs[0],mix.inputs[2])
+        link(mix.outputs[0],nd.get('Material Output').inputs[0])
     if key=='tjroundglass' or key in ('postglass','clearvehicle','yijglass','yijglassrail','arailglass','atriumtopglass','pgclear','dishglass','cafeview','clubview','orchardglass','orchardmilk','ventureclear','sharedpane','yucourtglass','drglass'):
         trans=node(nd,'BsdfTransparent',384,-242)
         trans.inputs[0].default_value=(.934,.965,.98,1.) if key.startswith('yij') else (.963,.947,.902,1.)
@@ -705,8 +736,13 @@ def sky(sc):
     color.name='天空平衡';link(lim.outputs[0],color.inputs[0]);link(color.outputs[0],bg.inputs['Color'])
     bg.inputs['Strength'].default_value=1.17
     daylight(sc)
-def daylight(sc,az=-103,late=False):
+def direct_sun(sun,az,height):
     from mathutils import Vector
+    el=radians(height)
+    d=Vector((-cos(radians(az))*cos(el),-sin(radians(az))*cos(el),-sin(el)))
+    sun.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
+
+def daylight(sc,az=-103,late=False):
     if '时段' not in sc.world.node_tree.nodes:return
     nd=sc.world.node_tree.nodes
     sun=bpy.data.objects.get('午后阳光')
@@ -717,7 +753,5 @@ def daylight(sc,az=-103,late=False):
     sun.data.color=(1.,.711,.445) if late else (1.,.878,.744)
     sun.data.energy=7.15 if late else 4.28
     sun.data.angle=radians(1.1 if late else 1.35)
-    el=radians(7.65 if late else 37.79)
-    d=Vector((-cos(radians(az))*cos(el),-sin(radians(az))*cos(el),-sin(el)))
-    sun.rotation_euler=d.to_track_quat('-Z','Y').to_euler()
+    direct_sun(sun,az,7.65 if late else 37.79)
     sc.view_settings.exposure=.66 if late else .39

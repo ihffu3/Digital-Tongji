@@ -170,6 +170,7 @@
 .sp-check:has(:disabled){color:#65757b;cursor:default}
 .sp-adjust,.sp-tier,.sp-ops{border-top:1px solid var(--line);padding-block:5px}
 .sp-adjust>div,.sp-tier{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+#spLighting>div{min-height:32px}
 .sp-adjust output{font-size:.826rem;color:var(--accent);font-weight:620}
 .sp-adjust input[type=range]{margin:0;padding:0;width:100%;height:34px;accent-color:var(--accent);touch-action:pan-y}
 .sp-tier select{height:40px;padding:0 28px 0 9px;background-color:white;border:1px solid var(--line);border-radius:8px}

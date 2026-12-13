@@ -25,12 +25,37 @@ GEN=3
 SCALE=4096
 names={r['name']:str(SITE_IDS.index(r['id']))for r in old.load('register.json')}
 BASE=list(dict.fromkeys(m[0] for m in maps.values()))
-kinds=[]
-mats=[]
-namesmat=[]
+# Material numbers are part of the compressed mesh payload in every tile.
+# Preserve existing slots when a new object is added before an old one.
+# Original and dependency-graph materials can have the same Blender name.
+# Keep those occurrences in order, even when an older slot is retired.
+namesmat=json.loads((root/'source/material_slots.json').read_bytes())
+slots=defaultdict(list)
+for index,name in enumerate(namesmat):slots[name].append(index)
+used=Counter()
+mats=[[128,128,128,0,0,0,0,0] for _ in namesmat]
+kinds=[0]*len(mats)
 matids={}
+
+def bind_material(name,values):
+    occurrence=used[name]
+    used[name]+=1
+    if occurrence>=len(slots[name]):
+        slots[name].append(len(mats))
+        namesmat.append(name);mats.append(values);kinds.append(values[3])
+    i=slots[name][occurrence]
+    mats[i]=values
+    kinds[i]=values[3]
+    return i
+
 stage=defaultdict(list)
 faces=Counter()
+# Referenced across packets. Index by (name, level) so new templates cannot
+# renumber an otherwise unchanged library. An optional third item preserves
+# the procedural canopy seed independently of the order of traversal.
+prototypes=json.loads((root/'source/prototype_slots.json').read_bytes())
+reserved={tuple(p[:2]):i for i,p in enumerate(prototypes,1)}
+assert len(reserved)==len(prototypes), 'Duplicate template slot'
 asset_ids={}
 lights=[]
 mirrors=[]
@@ -62,7 +87,10 @@ def getmat(m):
     if k=='plkarst':t=18
     if k in ('gdvege','gdshade','gdvein','gdleaf','gdfern','gdleafshade','gdwaxy','gdbroad'):t=11
     if k in ('gdmetal','gdbrass','gdsteel'):t=7
-    if k=='insectwing':t=8
+    if k in ('rxglass','rxskyglass','insectwing'):t=8
+    if k in ('castback','castframe','castmetal','castmark','castinset','castcenter'):t=20
+    if k in ('rxcable','rxsoffit','rxchannel'):t=7
+    if k in ('rxsilver','rxskin','rxrail','rxfin','rxwhite','rxframe','rxflute','rxbronze','rxpost','rxcrown','rxband','rxmesh'):t=7
     if k=='insecteye':t=17
     if k in ('aqwater','poolwater','water','lake','pool','riverwater','canalwater'):t=1
     if k=='aquatic':t=13
@@ -74,11 +102,10 @@ def getmat(m):
     tex=BASE.index(tx[0])+1 if tx else 0
     scale=round(tx[1]*25)if tx else 0
     strength=round(tx[2]*244)if tx else 0
-    typetex=233 if k=='orchardmilk' else 186 if k in ('libfacadeglass','yijglass') else 128 if k in ('tjroundglass','arailglass','xcglasswall') else 83
+    typetex=164 if k in ('rxglass','rxskyglass') else 233 if k=='orchardmilk' else 186 if k in ('libfacadeglass','yijglass') else 128 if k in ('tjroundglass','arailglass','xcglasswall') else 83
     a=[int(p)for p in (r,g,b,t,tex,min(255,scale),strength,typetex)]
-    n=len(mats);matids[m]=n
-    kinds.append(t)
-    mats.append(a);namesmat.append(k)
+    n=bind_material(m.name if m else '@default',a)
+    matids[m]=n
     return n
 def raw(me,matrix=None):
     me.calc_loop_triangles()
@@ -171,7 +198,7 @@ def add(key,p,i,m,meta,a=None):
         steps=[int(q)for q in counts]
     else:
         order=np.arange(len(i));steps=[]
-    data,rec=pack(p,i,m,order,SCALE*(64 if meta.get('micro') else 1))
+    data,rec=pack(p,i,m,order,SCALE*(64 if meta.get('micro') or meta.get('relief') else 1))
     rec.update(meta)
     if steps:rec.update(c=steps)
     stage[key].append((rec,data))
@@ -188,6 +215,8 @@ def near_camera(o,g,ev):
     if len(t)==0:return
     base={'l':layer,'k':site,'a':n}
     if n.startswith('低枝春樱'):base.update(micro=1,foliage=1)
+    if n.startswith(('中央大道 · 仰望星空铸饰','星空方位 ·','星空 · 1907')):
+        base.update(relief=1,k='7')
     if '秋谷苑 · 2025 旧貌'in g:base['era']=38
     if '秋谷苑 · 2026 建成外立面'in g:base['era']=-38
     if '2021 图像对照'in g:base['era']=100
@@ -273,17 +302,52 @@ def reduced_actor(vertices,triangles,materials):
 def figure_assets(name,mesh):
     return [template(name,mesh,'lives','people',tier)for tier in (0,1)]
 
+def clipped_hedge(mesh):
+    """Round the shoulder of the one-box botanical proxy at medium distance.
+
+    This tier follows the height of the leafy crown and overlaps the next
+    segment at bends. Close approaches still use individual branches.
+    """
+    box=old.get(mesh.vertices,'co')
+    hx,hy,sz=box.max(axis=0)
+    v=[];f=[]
+    for j,(x,y,z) in enumerate(((1.071,1.02,.0),(1.092,1.063,.82),
+                               (1.061,1.027,.979),(.945,.831,1.038))):
+        for i,(u,w) in enumerate([(-1,-1),(-.5,-1),(0,-1),(.5,-1),(1,-1),(1,0),
+                                (1,1),(.5,1),(0,1),(-.5,1),(-1,1),(-1,0)]):
+            noise=.024*sin(71*i+j*7.11)
+            v.append((u*x*hx,w*(y+noise)*hy,(z+(noise if j>0 else 0.))*sz))
+            if j:
+                a=(j-1)*12+i;b=(j-1)*12+(i+1)%12
+                f.extend([(a,b,b+12),(a,b+12,a+12)])
+    v.append((0.,0.,1.054*sz))
+    f.extend([(36+i,36+(i+1)%12,48)for i in range(12)])
+    f.extend([(0,i+1,i)for i in range(1,11)])
+    # Only the proxy gets the dappled shader. Do not add noise to real leaves.
+    original=getmat(mesh.materials[0])
+    col=list(mats[original])
+    col[3]=19
+    idx=bind_material('@hedge/'+mesh.name,col)
+    return np.array(v,np.float32),np.array(f,np.int32),np.full(len(f),idx,np.int32)
+
 def template(key,mesh,load,cat,tier=0,simple=False,model=None):
     label=(key,tier)
     if label in asset_ids:return asset_ids[label]
-    uid=len(asset_ids)+1;asset_ids[label]=uid
+    if label not in reserved:
+        prototypes.append(list(label))
+        reserved[label]=len(prototypes)
+    uid=asset_ids[label]=reserved[label]
     if simple:
-        pts,i,clr=old.simpl_tree(model,uid)
+        row=prototypes[uid-1]
+        if len(row)==2:row.append(uid)
+        pts,i,clr=old.simpl_tree(model,row[2])
         # old.simpl_tree indexes its local colour table; translate colours
         # back to the corresponding material in the high-resolution palette.
         by={old.idx(m):getmat(m) for m in model.data.materials}
         fallback=next(iter(by.values()))
         k=np.array([by.get(x,fallback) for x in clr],np.int32)
+    elif cat=='hedges' and tier==0 and key.startswith('绿篱 · ') and len(mesh.vertices)==8:
+        pts,i,k=clipped_hedge(mesh)
     else:
         pts,i,k=raw(mesh)
         if cat=='people' and tier==0:pts,i,k=reduced_actor(pts,i,k)
@@ -412,6 +476,9 @@ def main():
         if not k.startswith('q'):print(k,len(parts),faces[k],info['raw']//1024,info['bytes']//1024,flush=True)
     report['bytes']=sum(d['bytes'] for d in report['groups'].values())
     (root/'work/observe_stats.json').write_text(json.dumps(report,indent=1,ensure_ascii=False),encoding='utf8')
+    (root/'work/material_slots.json').write_text(json.dumps(namesmat,indent=1,ensure_ascii=False)+'\n',encoding='utf8')
+    rows=',\n'.join(' '+json.dumps(v,ensure_ascii=False) for v in prototypes)
+    (root/'work/prototype_slots.json').write_text('[\n'+rows+'\n]\n',encoding='utf8')
     (root/'work/observe_palette.json').write_text(json.dumps(dict(zip(namesmat,mats)),ensure_ascii=False),encoding='utf8')
     (root/'work/observe_manifest.json').write_text(json.dumps({k:[a for a,b in sets]for k,sets in stage.items()},separators=(',',':'),ensure_ascii=False),encoding='utf8')
     (OUT/'manifest.js').write_text('window.JD_MANIFEST='+json.dumps(report,separators=(',',':'),ensure_ascii=False)+';\n',encoding='utf8')

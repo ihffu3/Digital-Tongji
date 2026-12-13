@@ -29,7 +29,7 @@ try:
         data=sys.argv[1:]or['26','144','202','22d','237']
         for s in data:
             move='d'in s
-            n=int(s.strip('dgnfhb'))
+            n=int(s.strip('dgnfhbu'))
             # A second pass at the same viewpoint must not reuse the
             # comparison wheel motion performed at the end of the last pass.
             if page.url.endswith(f'#space/v{n}'):
@@ -40,6 +40,13 @@ try:
             page.wait_for_timeout(1150)
             if 'g'in s:page.locator('[data-tone=gold]').click()
             if 'n'in s:page.locator('[data-tone=night]').click()
+            if 'u'in s:
+                page.locator('[data-cmd=settings]').click()
+                page.locator('#spAltitude').focus()
+                page.keyboard.press('Home')
+                for _ in range(11):page.keyboard.press('ArrowRight')
+                assert_ok(page.locator('#spElevation').text_content()=='14°','height')
+                page.locator('[data-cmd=unsets]').click()
             if 'f'in s:
                 page.locator('[data-cmd=settings]').click()
                 page.locator('#spQuality').select_option('fine')

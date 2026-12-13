@@ -60,5 +60,18 @@ LIGHTS.update({323:(158,False),324:(-17,False),390:(-20,False),391:(-17,False),
 LIGHTS.update({396:(-155,False),397:(-132,False),398:(-137,False),399:(-118,False),400:(-145,False)})
 from daily import VIEWS as LIFE_VIEWS
 LIGHTS.update({i:(entry[5],False) for i,entry in LIFE_VIEWS.items()})
+LIGHTS.update({413:(-108,False),414:(-157,False),415:(-68,False),416:(-148,False),
+               417:(-98,False),418:(-44,False),420:(-130,False)})
+def daylight_height(view):
+    if int(view) in (122,418):return 69.44
+    if int(view) in (50,51,53,54,55,414):return 56.339
+    if int(view)==123:return 34.38
+    return 37.79
+
+def viewer_light(view):
+    az,golden=lighting(view)
+    if int(view)==123:az=71.315
+    return (az,golden,daylight_height(view),18.3 if int(view)==30 else 7.65 if golden else 12.3)
+
 def lighting(view):
     return LIGHTS.get(int(view),(-103.,False))

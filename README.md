@@ -6,12 +6,14 @@
 
 从济海上空落到湖边，沿蝴蝶桥走进图书馆，再靠近一朵樱花。
 
-[**下载离线沙盘**](https://github.com/ihffu3/Digital-Tongji/archive/refs/heads/main.zip)　 · 　[使用说明](三维校园使用说明.md)　 · 　[浏览图集](output/图集)　 · 　[精度说明](output/建模说明.md)　 · 　[重建模型](#重建模型)　 · 　[版本记录](CHANGELOG.md)
+[**下载离线沙盘**](https://github.com/ihffu3/Digital-Tongji/archive/refs/heads/main.zip)&nbsp; · &nbsp;[使用说明](三维校园使用说明.md)&nbsp; · &nbsp;[浏览图集](output/图集)
 
 [![从济海上空望向图书馆、校前区和教学楼群。由嘉定校区三维模型渲染](docs/jiading.jpg)](docs/jiading.jpg)
 
 **144**&nbsp;项建筑与构筑物　　**173**&nbsp;个地点<br>
-**412**&nbsp;个固定视角　　**142**&nbsp;项资料
+**420**&nbsp;个固定视角　　**144**&nbsp;项资料
+
+[精度说明](output/建模说明.md)&nbsp; · &nbsp;[重建模型](#重建模型)&nbsp; · &nbsp;[版本记录](CHANGELOG.md)
 
 </div>
 
@@ -32,17 +34,21 @@ git clone --depth 1 https://github.com/ihffu3/Digital-Tongji.git
 
 </details>
 
-## 六个观察点
+## 九个观察点
 
 点击图片看大图，也可以在沙盘中搜索编号，离开固定机位继续探索。以下都是场景渲染。
 
 | [![蝴蝶桥和临水步道](output/导览资源/thumb/026.jpg)](output/图集/026.jpg) | [![德楼橙色阶梯教室和连廊](output/导览资源/thumb/368.jpg)](output/图集/368.jpg) | [![图书馆木色中庭和电子阅览区](output/导览资源/thumb/144.jpg)](output/图集/144.jpg) |
 | :---: | :---: | :---: |
 | **026**　蝴蝶桥 | **368**　德楼 | **144**　嘉图阅览区 |
+| [![从中央大道仰望环廊内圈的竖向格栅](output/导览资源/thumb/413.jpg)](output/图集/413.jpg) | [![中央大道上的交通标线与玻璃连廊](output/导览资源/thumb/414.jpg)](output/图集/414.jpg) | [![教学楼之间的五角花坛与环廊](output/导览资源/thumb/415.jpg)](output/图集/415.jpg) |
+| **413**　仰望星空 | **414**　中央大道 | **415**　环岛花坛 |
 | [![游泳馆标准池及其弧形屋盖](output/导览资源/thumb/202.jpg)](output/图集/202.jpg) | [![集翔苑水面的天鹅幼鸟](output/导览资源/thumb/381.jpg)](output/图集/381.jpg) | [![樱花上的蜜蜂、翅脉和花粉](output/导览资源/thumb/389.jpg)](output/图集/389.jpg) |
 | **202**　游泳馆 | **381**　雏鸟绒毛 | **389**　樱花与蜜蜂 |
 
-想看看课间的校园，在「选择视角」里找「校园生活」，从 [401 栋梁桥](output/图集/401.jpg) 走到 [407 田径场](output/图集/407.jpg)，再去 [411 嘉图](output/图集/411.jpg) 看自习的同学。按 <kbd>B</kbd> 点选人物，试试让身后的校园虚化。
+**同一座连廊，三个角度**　中间一排分别对应仰拍、车道平视和环岛上空。想知道照片如何帮助判断高度，可以看[机位对照与误差记录](output/建模说明.md#从三张照片重建仰望星空)。试试从 [418 地面星纹](output/图集/418.jpg) 抬头看，再切到 [419 夜景](output/图集/419.jpg)。
+
+**课间的校园**　在「选择视角」里找「校园生活」，从 [401 栋梁桥](output/图集/401.jpg) 走到 [407 田径场](output/图集/407.jpg)，再去 [411 嘉图](output/图集/411.jpg) 看自习的同学。按 <kbd>B</kbd> 点选人物，试试让身后的校园虚化。
 
 ## 自由探索
 
@@ -54,7 +60,8 @@ git clone --depth 1 https://github.com/ihffu3/Digital-Tongji.git
 | 飞到别处 | <kbd>F</kbd> 切换模式，<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 平移，<kbd>Q</kbd> 下降，<kbd>E</kbd> 上升 |
 | 放慢或加速 | 自由模式按住 <kbd>C</kbd> 慢移，按住 <kbd>Shift</kbd> 加速 |
 | 给近景对焦 | 按 <kbd>B</kbd> 点选主体，或按回车对焦中心。再按 <kbd>B</kbd> 恢复全景清晰 |
-| 换时间、看内部 | 选择日景、斜阳、暮色或白模，用图层面板切换内容或剖切 |
+| 移动光影 | 在日景或斜阳下打开「图层与剖切」，调节太阳方位与高度角 |
+| 查看内部 | 切换白模、单独显示选中楼宇，或拖动水平剖切面 |
 | 找回视角 | <kbd>Home</kbd> 返回全校，<kbd>/</kbd> 搜索，<kbd>?</kbd> 查看帮助 |
 
 ## 重建模型
@@ -84,6 +91,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\rebuild.ps1 -V
 ```
 
 从全新副本一次性重建模型和网页，用 `-WithViewer` 替代 `-ViewerOnly`。脚本按锁文件在 `tools/guide-dev` 重装依赖，会更新 `output` 下的网页、模型分块和缩略图。已有图集大图会保留，如要更换构图，需要另行渲染相应照片。
+
+导出器按 `source/material_slots.json` 和 `source/prototype_slots.json` 分配编号，使未受影响的模型分块保持稳定。添加材质或实例原型后，先检查导出结果，再将 `work` 下对应的两份编号表同步回 `source`。保留旧编号，避免重排已有条目。
 
 </details>
 

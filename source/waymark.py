@@ -1,11 +1,11 @@
-"""Cast bronze dial on the centreline. Project surveyed points from G1/30 onto a square.
+"""Cast metal dial on the centreline. Project surveyed points from G1/30 onto a square.
 Photo grain is not part of the mesh. Curve counts inferred via radial FFT (see check_cast.py).
 """
 from streets import *
 from facade import text3
 palette('castback=46423e castframe=756f66 castmetal=aba392 castmark=d2c7b6 castinset=373434 castcenter=584e43')
 def insert():
-    qt=station(spine,38.7)
+    qt=station(spine,DIAL_STATION)
     a=Axis(qt.c,qt.t-pi/2)
     b=Body('中央大道 · 仰望星空铸饰',FURN,
            {'对照':'G1/30、32 。按两道环纹的空间频率设 52 + 53 枚星。校徽与字形简描。',

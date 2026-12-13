@@ -5,10 +5,11 @@ from math import sin,cos,pi,radians
 from mathutils import Vector
 from kit import linear,Axis,collection
 GROUP='16  蓝调时刻 · 路灯与投光'
-NIGHTS=frozenset(range(233,247))|{255}
+NIGHTS=frozenset(range(233,247))|{255,419}
 GLASS='glass glass2 glass3 glass4 glasswarm gdeep greenpane skyglass darkglass blueglass adarkglass iglass iglass2 iwindowglass eglass marketglass marketglass2 sportglass facglass facglass2 facglass3 facglass4 facglass5 facglass6 facglass7 facglass8 mdglass0 mdglass1 mdglass2 mdglass3 mdglass4 readingglass1 readingglass2 readingglass3 readingglass4'.split()
 # Emission values are restored to the original settings between views.
-LEVELS={'nightlight':49.6,'lamp':5.94,'yijceiling':3.18,'yijlight':6.11,'litname':2.717,'postlamp':5.32,'libglow':4.97,
+LEVELS={'rxglass':.181,'rxskyglass':.231,'rxsootglass':.144,'rxwarmglass':.103,
+        'nightlight':49.6,'lamp':5.94,'yijceiling':3.18,'yijlight':6.11,'litname':2.717,'postlamp':5.32,'libglow':4.97,
         'litletters':2.524,'pglow':15.681,'pgtrim':7.93,'aqled':1.831,'libfacadeglass':.051,'yijglass':.614,'yijblind':.436,'tjroundglass':.135,
         'tjceiling':1.409,'atriumglass':.121,'wxglass':.148,'museumglass':.071,'aqglass':.177,'ledstrip':2.4,'archlamp':1.918,
         'tilelight':.334,'postglass':.113,'wxglow':3.419,'facled':1.415,'yijsign':.915,'oillamp':1.408,'mdlight':3.776,
@@ -72,6 +73,10 @@ def install():
             a=Axis((x,y),t)
             if light==small:setlight(light,a(0.,-.319,z+2.968))
             else:setlight(light,a(0.,-2.43*scale,z+9.077*scale),a(0.,-4.18*scale,z))
+    from sky_ring import tree_lamps
+    up=source('仰望星空 · 照树灯','SPOT',210.,(1.,.625,.285),.228,1.28)
+    for pos,aim in tree_lamps():
+        setlight(up,pos,aim)
     # Low wall washers on the arts foyer, bridge and the south entrance.
     from planted import yj
     from plan import entry,bridges

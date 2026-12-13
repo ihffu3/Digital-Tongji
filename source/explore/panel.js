@@ -67,6 +67,8 @@ export function setup(panel,{D,H,ic}){
         <div class="sp-adjust" id="spLighting">
           <div><label for="spSun">太阳方位</label><output id="spBearing" for="spSun">西南</output></div>
           <input type="range" id="spSun" aria-label="太阳方位，正北为零度，顺时针" min="0" max="359" value="193" step="1">
+          <div><label for="spAltitude">太阳高度角</label><output id="spElevation" for="spAltitude">38°</output></div>
+          <input type="range" id="spAltitude" aria-label="太阳高度角，距地平线的角度" min="3" max="87" value="38" step="1">
         </div>
         <div class="sp-adjust" id="spCut">
           <div>${tick('slice','水平剖切')}<output id="spCutLevel" for="spPlane">未开启</output></div>

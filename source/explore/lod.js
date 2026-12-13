@@ -329,7 +329,7 @@ export class District{
       if((l==='fine'&&z>305)||(l==='inside'&&z>320&&!same))continue;
       if(shadow&&l==='inside'&&z>129&&mode.cut>80)continue;
       let count=r.t;
-      if(r.c?.length&&!(r.micro&&dist<3.8)){
+      if(r.c?.length&&!((r.micro||r.relief)&&dist<3.8)){
         let dd=z;
         if(l==='roads'||l==='bridge'||l==='sports'||l==='feature')dd*=.62;
         if(l==='ground')dd*=.38;

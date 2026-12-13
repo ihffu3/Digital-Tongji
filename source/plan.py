@@ -217,6 +217,7 @@ spine=LineString(midpoints).simplify(.14)
 def direction(g,pos):
     return angle(g.interpolate(max(0,pos-.58)).coords[0],g.interpolate(min(g.length,pos+.58)).coords[0])
 def station(g,pos):return Axis(g.interpolate(pos).coords[0],direction(g,pos))
+DIAL_STATION=spine.project(Point(STAR(0,RING_DIAL)))
 median_parts=[(139.,154.),(203.,284.),(337.,380.),(454.,512.),(568.,614.)]
 def median(l,r):
     pts=[station(spine,s).c for s in np.linspace(l,r,int((r-l)/3)+2)]

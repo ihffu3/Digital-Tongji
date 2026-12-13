@@ -2,8 +2,8 @@
 All spatial layers in this file are map derivatives © OpenStreetMap contributors (ODbL).
 Run source/camera_data.py in Blender first when camera geometry changes.
 """
-from catalog import REG,ROOT
-from day_angles import lighting
+from catalog import REG,ROOT,RING_BASE
+from day_angles import viewer_light
 from atlas_places import SITE_IDS,PLACES,ROUTES,PRIMARY,ids
 from trip import SHOTS,FPS,TOTAL
 from shapely.affinity import affine_transform,translate
@@ -71,7 +71,7 @@ def records():
             p.update(reg=sid,name=r['name'],group=r['group'].split('  ')[-1],floor=r['floors'],
                      height=H,basis=r['basis'],remark=r['remarks'],sources=r['sources'],
                      xy=[qnum(C.x),qnum(C.y),H],area=round(g.area,1))
-            z0=9.35 if sid=='7099861' else 8.97 if sid in ('384792927','384792928','384792929','384792930')else 0.
+            z0=RING_BASE if sid=='7099861' else RING_BASE-.174 if sid in ('384792927','384792928','384792929','384792930')else 0.
             p['shape']={cam:outline(g,cam,H,z0)for cam in(1,2)}
         p['refs']=links(p.get('sources',''))
         p['at']={cam:project(cam,p['xy']) for cam in(1,2)}
@@ -88,7 +88,7 @@ def manifest(result=None):
         views[str(i)]=dict(id=i,title=v['name'],site=ref,ratio=round(1/v['aspect'],5),
                            eye=[round(x,5)for x in v['eye']],direction=[round(x,6)for x in v['dir']],
                            target=[round(x,5)for x in v['target']],up=[round(x,6)for x in v['up']],
-                           sun=lighting(i),focal=v['lens'] if v['ortho']==0 else 0,shift=v['shift'],near=v['near'],
+                           sun=viewer_light(i),focal=v['lens'] if v['ortho']==0 else 0,shift=v['shift'],near=v['near'],
                            ortho=qnum(v['ortho']),hi=hi.is_file()and hi.stat().st_size>20000)
     layers={}
     for cam in (1,2):
