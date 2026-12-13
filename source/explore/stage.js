@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {District} from './lod.js';
+import {roomOrbit} from './interior.js';
 import {bakeCanopies} from './canopy.js';
 import {streetLights} from './lamps.js';
 import {roomLights} from './lighting.js';
@@ -147,6 +148,7 @@ export function makeStage(canvas,manager,core,events){
     request(false);
   },events.packet);
   db.take(core);
+  const limitInterior=roomOrbit(db);
   const cursor={...lensHome,x:0,y:0,z:8,d:2250,az:.5,tilt:.857,fov:DEFAULT_FOV,ortho:false};
   let W=1,H=1,run=false,animation=0,travel=null,initialFit=true,settle=0,activeUntil=0;
   let lastFrame=0,since=0,still=[],surfaceJob,engaged=false;
@@ -467,6 +469,7 @@ export function makeStage(canvas,manager,core,events){
       return;
     }
     if(mode.walk)style({walk:false,inside:false});
+    const start=mode.inside?eye.clone():null;
     const refresh=!sticky||!lastZoom||now-lastZoom>487||Math.hypot(sticky.x-x,sticky.y-y)>6;
     if(refresh){
       const actual=hit(x,y,'plane').p;
@@ -482,7 +485,11 @@ export function makeStage(canvas,manager,core,events){
     lastZoom=now;
     const p=sticky.p;
     const front=p.clone().sub(eye).dot(axis);
-    const base=c.ortho?c.d:front>.025?clamp(front,MIND,Math.max(c.d*2.6,38)):c.d;
+    // Through a gap in a desk or railing the next hit may be the far
+    // wall or another floor. Keep one indoor wheel step proportional
+    // to the current radius while following the selected pixel.
+    const range=mode.inside?Math.max(c.d*1.24,.6):Math.max(c.d*2.6,38);
+    const base=c.ortho?c.d:front>.025?clamp(front,MIND,range):c.d;
     const d=clamp(base*factor,MIND,MAXD);
     const f=d/base;
     const delta=p.clone().sub(eye).addScaledVector(axis,-front);
@@ -504,6 +511,7 @@ export function makeStage(canvas,manager,core,events){
       Object.assign(c,target,{d:focusDistance});
     }
     if(c.d>128&&!mode.walk)mode.inside=false;
+    if(start)limitInterior(c,mode,start,eyeOf(),false,true);
     constrained(c);request(true);
   }
   function focus(x=W/2,y=H/2){
@@ -523,6 +531,7 @@ export function makeStage(canvas,manager,core,events){
   function drag(dx,dy,pan=false){
     cancel();sticky=null;
     const c=cursor;
+    const start=mode.inside&&!mode.walk?eyeOf():null;
     if(pan){
       const xx=Math.cos(c.roll)*dx+Math.sin(c.roll)*dy;
       dy=-Math.sin(c.roll)*dx+Math.cos(c.roll)*dy;dx=xx;
@@ -536,6 +545,7 @@ export function makeStage(canvas,manager,core,events){
       c.az+=dx*a;c.tilt=clamp(c.tilt-dy*a,-lowAngle,lowAngle);
       if(mode.walk)Object.assign(c,eye.addScaledVector(dir(),c.d));
     }
+    if(start)limitInterior(c,mode,start,eyeOf(),!pan);
     constrained(c);request(true);
   }
   function move(dx,dy,dz,dt=1){

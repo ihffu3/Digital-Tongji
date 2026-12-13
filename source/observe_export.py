@@ -136,7 +136,7 @@ def assign(o,g):
                 room=any(z in n for z in ('室内','休息厅','会客','研讨','红厅','新媒体','展车','展柜','车型','展台','餐椅','方程式','展厅'))
                 return str(i),'inside' if room else 'trim'
     if k=='06':
-        for key,s in [('42','驿站'),('39','夏菽苑'),('70','梦想嘉园'),('37','西北风味'),('55','友园青年'),('55','青年社区'),('52','9–10'),('97','样板层'),('38','秋谷苑')]:
+        for key,s in [('42','驿站'),('39','夏菽苑'),('70','梦想嘉园'),('37','西北风味'),('55','友园青年'),('55','青年社区'),('52','9–10'),('95','样板层'),('38','秋谷苑')]:
             if s in g+n:
                 exterior=any(part in n for part in ('外立面','门头','屋檐','外墙','外壳','露台','店招','门廊','楼体','外观','窗带','立面','标志','天棚','入口','雨棚','室外','幕墙','登高','广场','灯笼','前场'))
                 return key,'trim' if exterior else 'inside'
@@ -152,6 +152,8 @@ def assign(o,g):
     if k=='09'and '水禽'in g:return 'birds','fine'
     if '树木点位'in g and n.startswith('低枝春樱'):return 'peak','fine'
     if '蟠龙广场与樱花大道'in g:return 'peak','feature'
+    if '创业谷'in g or n.startswith('创业谷 · '):
+        return '88','inside' if '玻璃展廊' in n or '展示厅' in n else 'trim'
     if k=='10'and '校名石'in g:return 'entry','fine'
     pair=old.select(g,n)
     if pair:return pair[1],pair[0]
