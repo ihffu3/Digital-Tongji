@@ -69,6 +69,8 @@ def getmat(m):
     k=m.name.lower().split('.')[0]if m else 'none'
     r,g,b,t=old.material(m)
     # 8 clear glass, 9 timber, 10 metallic mirror, 11 soft leaf, 12 paper.
+    if k in ('pgchrome','pgfin','pgalloy','pgbrushed','pgsteel','pgglyph','pgrailcap'):t=7
+    if k in ('pgcork','pgboards'):t=9
     if 'panel' in k or k in ('curtainwhite','pgcurtain'):t=0
     if k in ('txvitre','txpanel','txglow'):t=2
     if k in ('hfchrome','tutop','acrim','txalum','tualu','txgrey','tufin','tutrim','acgrille','acgrey','tusilver'):t=7
@@ -79,7 +81,7 @@ def getmat(m):
     if k in ('drmirror','mirror','polishedglass','poolmirror'):t=10
     if k.startswith(('leaf_','leaflet','bloom_','grassblade','crown_','sakura_','blade_')) or k in ('darkleaf','leaf','willow','flower','reed','stem','petals','maple','pine','hedge','grassblade','lawnblade'):t=11
     if any(k.startswith(s)for s in ['libpage','book_','bookedge','drpaper','drbook']):t=12
-    if k in ('aclit','acrearlight','klight','kslide','kscreenlit','kstriplight','nwlit','nwled','nwmenu','drlit','drstrip','drlamp','studiolight','liblit','libled','litpanel','litline','aqlight') or k.endswith(('light','emit','led'))and max(r,g,b)>172:t=6
+    if k in ('aclit','acrearlight','klight','kslide','kscreenlit','kstriplight','nwlit','nwled','nwmenu','drlit','drstrip','drlamp','studiolight','liblit','libled','litpanel','litline','aqlight','pgstrip') or k.endswith(('light','emit','led'))and max(r,g,b)>172:t=6
     if k.startswith(('birdneck','birdcover','birdflight','birdrachis','feather','wing','mhead','mbody')) or k=='quill':t=14
     if k.startswith(('birdchick','birdwhite','down')) or k in ('wingcream','feathercream','winggray'):t=15
     if k in ('rediris','pupil','eyehigh','birdglaze','billivory','billred','billdark','billcoal','billrose','birdnail','birdmask'):t=16
@@ -137,9 +139,9 @@ def assign(o,g):
                 room=any(z in n for z in ('室内','休息厅','会客','研讨','红厅','新媒体','展车','展柜','车型','展台','餐椅','方程式','展厅'))
                 return str(i),'inside' if room else 'trim'
     if k=='06':
-        for key,s in [('42','驿站'),('39','夏菽苑'),('70','梦想嘉园'),('37','西北风味'),('55','友园青年'),('55','青年社区'),('52','9–10'),('95','样板层'),('38','秋谷苑')]:
+        for key,s in [('96','七号楼入口与门厅'),('96','朋园7号楼'),('95','朋园6号楼'),('42','驿站'),('39','夏菽苑'),('70','梦想嘉园'),('37','西北风味'),('55','友园青年'),('55','青年社区'),('52','9–10'),('95','样板层'),('38','秋谷苑')]:
             if s in g+n:
-                exterior=any(part in n for part in ('外立面','门头','屋檐','外墙','外壳','露台','店招','门廊','楼体','外观','窗带','立面','标志','天棚','入口','雨棚','室外','幕墙','登高','广场','灯笼','前场'))
+                exterior=any(part in n for part in ('外立面','门头','屋檐','外墙','外壳','露台','店招','门廊','楼体','外观','窗带','立面','标志','门牌','天棚','入口','雨棚','室外','幕墙','登高','广场','灯笼','前场'))
                 return key,'trim' if exterior else 'inside'
     if k=='07':
         if '仁术馆' in g+n:return '98','inside' if any(s in n for s in ('候诊','诊室','座椅','诊疗','前台'))else 'trim'

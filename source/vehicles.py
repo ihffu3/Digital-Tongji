@@ -212,34 +212,34 @@ def bike_parking(posts):
     rng=posts.rng
     options=['yellowbike','bluebike','greenbike','navybike','mattebike']
     lines_used=[]
-    def bike_line(a,x,y,n,d,hero=False):
+    def bike_line(a,x,y,n,d,hero=False,level=0.):
         c=a(x,y);theta=a.t
         if any(dist(c,p)<9 for p in lines_used):return False
         def place(j):return a(x+(j-(n-1)*.5)*.742,y)
         if any(posts.reject(place(j),.706) or not hero and not shp.contains_xy(posts.footing,*place(j)) for j in range(n)):return False
         if any(posts.reject(a(x+(j-(n-1)*.5)*.742,y+s*.851),.242) for j in range(n) for s in [1,-1]):return False
         lines_used.append(c)
-        b.block(c,n*.742+.08,1.992,-.039,.148,'basalt',theta)
-        b.block(c,n*.742,1.982,.109,.011,'path2',theta)
-        for s in [-1,1]:b.block(a(x,y+s*.915),n*.742,.054,.121,.005,'white',theta)
-        b.block(a(x,y+d*.651),n*.742,.073,.124,.052,'metal',theta)
+        b.block(c,n*.742+.08,1.992,-.039,.148+level,'basalt',theta)
+        b.block(c,n*.742,1.982,level+.109,.011,'path2',theta)
+        for s in [-1,1]:b.block(a(x,y+s*.915),n*.742,.054,level+.121,.005,'white',theta)
+        b.block(a(x,y+d*.651),n*.742,.073,level+.124,.052,'metal',theta)
         for j in range(n):
             u=x+(j-(n-1)*.5)*.742
             p=place(j)
             posts.add(p,.712)
             for s in [-1,1]:
-                b.rod(a(u+s*.091,y+d*.651,.166),a(u+s*.091,y+d*.725,.444),.018,'metal',6)
-            b.rod(a(u-.097,y+d*.725,.444),a(u+.097,y+d*.725,.444),.018,'metal',6)
+                b.rod(a(u+s*.091,y+d*.651,level+.166),a(u+s*.091,y+d*.725,level+.444),.018,'metal',6)
+            b.rod(a(u-.097,y+d*.725,level+.444),a(u+.097,y+d*.725,level+.444),.018,'metal',6)
             if rng.random()>.81:continue
             m=rng.choices(options,weights=[22,28,14,19,16])[0]
             sc=rng.uniform(.927,1.041)
-            pos=a(u,y+rng.uniform(-.095,.06)*d,.122)
+            pos=a(u,y+rng.uniform(-.095,.06)*d,level+.122)
             posts.group[m].append((pos,theta+d*pi/2+rng.uniform(-.054,.043),(sc,sc,sc)))
         return True
     from catalog import PG
-    community=Axis(PG(-29.213,-6.835),PG.t+pi/2)
+    community=Axis(PG(-19.34,-11.62),PG.t)
     for x,y in [(0,0),(-.665,1.682),(1.305,-.748)]:
-        if bike_line(community,x,y,8,-1,True):break
+        if bike_line(community,x,y,8,-1,True,.046):break
     for y,d in [(11.611,1),(-11.817,-1)]:
         for u in [37,52,65,81]:
             for off in [0,1.12,-1.12,1.8]:
@@ -253,8 +253,19 @@ def bike_parking(posts):
                 if k>=(2 if l>46 else 1):break
                 # Keep the full approach to the reconstructed western canteen clear.
                 offset=l*f+({-.29:10.32,-.375:-4.721}.get(f,0.0) if i==266233209 and d==-1 else 0.0)
-                if bike_line(a,offset,(w*.5+3.113)*d,n,-d):k+=1
+                # The short side of the sixth hall now meets a stair, so
+                # put the rack along the return path on the terrace side.
+                if i==1540669968 and d==-1 and f==.32:
+                    if bike_line(PG,-27.823,20.769,9,-d,True,.046):k+=1
+                    else:
+                        if bike_line(PG,-28.594,18.63,9,-d,True,.046):k+=1
+                    continue
+                level=.046 if i==1540669969 and d==-1 and offset<0 else .0
+                if bike_line(a,offset,(w*.5+3.113)*d,n,-d,level=level):k+=1
     # Scattered bicycles in G1, parked ahead of the two short hedges.
+    # The row in P2/33 leaves the steps and escalator completely clear.
+    for x,y,t,paint in [(-39.04,-6.747,.07,'mattebike'),(-33.514,-6.67,-.314,'navybike'),(-19.306,-7.387,-.471,'greenbike')]:
+        posts.group[paint].append((PG(x,y,.164),PG.t+t+pi/2,(1.,1.,1.)))
     from materials_hall import entry
     for x,y,turn,paint in [(5.87,-17.7,.188,'greenbike'),(4.86,-17.476,-.229,'bluebike'),
                             (7.076,-16.132,.44,'navybike'),(9.868,-13.96,.173,'bluebike'),(11.03,-13.439,-.196,'greenbike')]:

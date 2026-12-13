@@ -130,8 +130,8 @@ for i,(g,t) in build.items():
         num=int(re.search(r'\d+',n)[0])
         lev=17 if num>5 else 9 if num==5 else 6
         if num>=6:
-            add(i,f'朋园{num}号楼',LIFE,round(PGH,2),lev,'P1 P2 P5 • peng2_03/32',EX,PG_AXES[i].r(0,0,PGL,PGW),
-                '以 P2 两幅航拍联合估计轮廓及顶部装饰框高度，层数推绘。样板间展示通用户型，不对应实际房间。')
+            add(i,f'朋园{num}号楼',LIFE,round(PGH,2),lev,'P1 P2 P5 P9 • peng2_03/05/32/33',EX,PG_AXES[i].r(0,0,PGL,PGW),
+                '以 P2 航拍估计装饰框高，地面照片核对 6、7 号立面。P9 公告的 63.85 米为项目建筑高度。层数与室内位置推绘。')
         else:add(i,f'朋园{num}号楼',LIFE,29.2 if num==5 else 20.,lev,'P3 P7 P8 S1 OSM',OFF,po_shape(num),
                  '原专家公寓。9层，高度据 P7。北面错位条窗依立面摄影，南侧参照航拍。' if num==5 else
                  '学生公寓。P7 记 5 层，基建处 P8 记 5 跃 6 层，按 5 层加局部跃层表现。阳台、楼梯间、窗洞和屋面据设计图、现场摄影及 S1 估绘。')

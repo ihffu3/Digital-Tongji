@@ -149,8 +149,11 @@ def suites():
     b=Body('朋园 · 黄白双人间与橙色四人间',ROOM,{'依据':'P2/08–16。示例房间，楼层和位置为展示选取；无实际房号。'})
     a=A;z=Z
     span=T-Z
-    pg(b,a,0.,0.,PGL-1.167,PGW-1.989,z-.218,.229,'pgroom')
-    pg(b,a,0.,0.,PGL-.783,PGW-1.723,T-.126,.126,'pgroom')
+    # Set back both end walls of the slab to match the return glazing.
+    from peng_facade import outline
+    mask=outline(a,6).buffer(-.21,join_style=2)
+    b.solid(a.r(0,0,PGL-1.167,PGW-1.989)&mask,z-.218,.229,'pgroom')
+    b.solid(a.r(0,0,PGL-.783,PGW-1.723)&mask,T-.126,.126,'pgroom')
     pg(b,a,0.,0.,PGL-.844,2.524,z,.022,'pgcarpet')
     for k in (4,5):bedroom(b,k)
     for s in [-1,1]:

@@ -241,7 +241,7 @@ def prototype(k,var=0,high=True):
 def forest():
     from relief import grade
     import sakura
-    from plan import STAR,circle
+    from plan import STAR,circle,PG
     records=json.loads((ROOT/'source/trees.json').read_text(encoding='utf8'))
     placements=collections.defaultdict(list)
     rng=random.Random(13289)
@@ -252,6 +252,11 @@ def forest():
         if z<.12:z+=max(0.,grade(x,y)-.022)
         width=h*.1*w*rng.uniform(.85,1.08)
         if dist((x,y),circle)<17.3:continue
+        if k=='plane' and dist((x,y),PG(-34.63,-15.19))<.28:
+            # The young crown is just at the edge of P2/33, leaving the
+            # corner glazing visible. Keep it in the kerb planting band.
+            x,y=PG(-31.24,-15.68)
+            width*=.473;w*=.678;h*=.699
         # Low hedges at the entrance plaza in G1/51, not a continuous
         # avenue. Keep the full-height canopy on the two outer flanks.
         if -226<x<-200 and 311<y<321 and layer=='行道树':continue

@@ -68,8 +68,12 @@ def paving():
     b.solid((drive.buffer(.28,quad_segs=2)-drive).intersection(dry),.04,.081,'plinth','cement',False)
     b.save()
     b=Body('广场 · 入口平台与院落铺装',ROAD)
-    b.solid(pave,.004,.078,'stone','paving',False)
-    b.solid((pathway-drive).intersection(dry),.021,.078,'stone','path',False)
+    # The square paving shown during construction was replaced by the
+    # lawn in the handover photographs P2 / 03 and 05.
+    grasscourt=PG.poly((-86.57,-14.197),(-48.651,-14.197),(-48.651,8.841),(-45.053,13.621),
+                       (-45.053,22.917),(-86.57,22.917))
+    b.solid(pave-grasscourt,.004,.078,'stone','paving',False)
+    b.solid((pathway-drive-grasscourt).intersection(dry),.021,.078,'stone','path',False)
     b.solid(usablepark,.014,.081,'stone','greywalk',False)
     b.save()
     b=Body('环校车道 · 主干路及支路',ROAD)

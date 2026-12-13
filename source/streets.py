@@ -254,6 +254,15 @@ class Posts:
                     break
         return self
     def finish(self):
+        # P2/05 shows one continuous green in front of the sixth residence.
+        # Reposition the furniture near the new paths after placement so
+        # this local edit cannot move seating elsewhere on campus.
+        from catalog import PG
+        for k,x,y,u,v in [('座椅',-79.53,13.51,-78.3,24.31),('庭灯',-81.2,18.4,-80.09,24.27),
+                           ('果皮箱',-77.55,13.62,-76.28,24.23),('庭灯',-56.61,17.91,-55.997,24.21),
+                           ('座椅',-39.75,-11.79,-46.7,-8.277),('庭灯',-38.97,-9.56,-46.32,-10.275)]:
+            for i,(loc,turn,sc) in enumerate(self.group[k]):
+                if dist(loc[:2],PG(x,y))<.175:self.group[k][i]=(PG(u,v,.096 if v>0 else .164),turn,sc)
         for k,label,template in [('路灯','路灯 · 支路',None),('迎宾灯','中央大道 · 挂旗弯臂灯',None),('庭灯','步道庭灯',pathlight),('井盖','铸铁井盖',cover),
                                   ('果皮箱','双桶分类箱',bin_pair),('座椅','步道休息椅',bench)]:
             ps=self.group[k]

@@ -137,9 +137,19 @@ def desktop(p):
     check('restore layers and camera',same(f['eye'],r['eye']) and r['mode']['roof']==1 and r['mode']['gold'] and r['mode']['sunAz']==89,r['eye'])
     c.focus();K('Space');p.wait_for_timeout(230)
     check('hide interface',not L('#spDock').is_visible() and L('#spUnhide').is_visible())
-    K('Space');K('h');p.wait_for_timeout(240)
-    check('full screen',L('#spacePage.sp-wide').count()==1)
-    K('h');p.wait_for_timeout(210)
+    K('Space')
+    # The browser delivers fullscreenchange asynchronously. Check the panel
+    # and its accessible toggle after each transition, including exit.
+    for on in (True,False):
+        K('h')
+        p.wait_for_function("""on=>{
+            const panel=document.querySelector('#spacePage');
+            const button=panel.querySelector('[data-cmd="full"]');
+            return panel.classList.contains('sp-wide')===on
+                && button.getAttribute('aria-pressed')===String(on)
+                && (on||document.fullscreenElement!==panel);
+        }""",arg=on,timeout=5000)
+        check('full screen' if on else 'exit full screen',L('#spacePage.sp-wide').count()==int(on))
     v=view(p,26)
     click(p,'refine')
     check('file guidance',L('#spNote').is_visible() and '打开三维校园.cmd'in L('#spNote').inner_text())

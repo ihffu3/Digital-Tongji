@@ -20,6 +20,7 @@ maps={
     **{m:('concrete_panels',5.34,.228,.008) for m in ('tuash','tufascia','tuftile','tulime','turoof','turoof2','tucement','tubase','tupewter','txblank','txtile')},
     **{m:('granite_tile_02',2.818,.354,.004) for m in ('txstep','acbase','acstone','acash','acfoot','acdark')},
     **{m:('concrete_panels',2.936,.147,.003) for m in ('tuorange','tubrick','tupanel','tusienna')},
+    'pgsod':('leafy_grass',1.263,.512,.026),
     **{m:('leafy_grass',2.,.8,.066) for m in ('grass','lawn','meadow','green','darklawn')},
     **{m:('clean_asphalt',2.1,.87,.017) for m in ('road','road2','road3','greywalk','tar')},
     **{m:('concrete_pavers_02',2.86,.63,.013) for m in ('path','path2')},
@@ -50,9 +51,9 @@ maps={
     **{m:('leafy_grass',2.672,.73,.038) for m in ('ivgrass','ivlime')},
     'ivroad':('clean_asphalt',3.85,.53,.021),
     **{m:('red_brick_03',1.25,.582,.013) for m in ('pgface','pgpiers','pgside','pgbond','pgcap','pgsoffit')},
-    **{m:('concrete_panels',5.256,.294,.009) for m in ('pgblock','pgdeck','pgpath')},
+    **{m:('concrete_panels',5.256,.294,.009) for m in ('pgblock','pgdeck','pgpath','pggate','pgmarble','pgstair')},
     'pgpav':('concrete_pavers_02',2.137,.587,.009),
-    **{m:('granite_tile_02',2.951,.436,.008) for m in ('foodgrain','foodslate','pgcarpet','cafetile')},
+    **{m:('granite_tile_02',2.951,.436,.008) for m in ('foodgrain','foodslate','pgcarpet','cafetile','pgfloorgray')},
     **{m:('clean_asphalt',.713,.335,.006) for m in ('rtrack','rtrack2','darktrack','deepcourt','redsport','sportfloor','jumpbar','sandy')},
     **{m:('leafy_grass',1.082,.481,.02) for m in ('sportgrass','sportgrass2','sportgrass3','sportgrass4')},
     **{m:('granite_wall',3.764,.268,.004) for m in ('drstone','drspeck')},
@@ -663,6 +664,9 @@ def detailing(key,m):
     if key in ('pgstrip','foodlit','caflit','cafecream'):
         bs.inputs['Emission Color'].default_value=linear('fff8eb' if key in ('pgstrip','foodlit') else 'ffcf9c')
         bs.inputs['Emission Strength'].default_value=3.934 if key=='caflit' else 5.18 if key!='cafecream' else .45
+    if key in ('pgglyph','pgsteel','pgfin','pgalloy','pgrailcap','pgbrushed','pgrail'):
+        bs.inputs['Metallic'].default_value=.54 if key=='pgglyph' else .39
+        bs.inputs['Roughness'].default_value=.329
     if key in ('rxsilver','rxskin','rxrail','rxfin','rxwhite','rxframe','rxflute','rxbronze','rxpost','rxcrown','rxband','rxmesh'):
         bs.inputs['Metallic'].default_value=.38
         bs.inputs['Roughness'].default_value=.331
