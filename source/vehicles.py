@@ -154,7 +154,7 @@ def bicycle(m,high):
             b.block((.685,0),.031,.256,.786,.102,m)
     return b.save((0,0,0),True)
 def parking_bays(posts):
-    from planted import kw
+    from planted import kw,zx
     rng=posts.rng
     b=Body('地面停车位 · 划线与挡轮器',MOB)
     models=[('carwhite',False),('cargrey',True),('carblack',False),('carwhite',True),('carred',False),('carblue',False)]
@@ -173,6 +173,7 @@ def parking_bays(posts):
                 skip=decai and not (i<=2 or 8<=i<=12)
                 if c==(-221,337) and sign>0 and 2<=i<=7:skip=True
                 if c==(-116,490) or dist(c,kw(58.735,28.554))<.01:skip=True
+                if dist(c,zx(35.38,87.70))<.02:skip=True
                 if skip:cleared+=1
                 if decai and i>=8:y=-2.849
                 if not skip:
@@ -189,6 +190,23 @@ def parking_bays(posts):
                 q=a(x+rng.uniform(-.13,.13),y+rng.uniform(-.129,.119))
                 if not skip and not (c==(-78,437) and sign>0):
                     posts.group['汽车'+str(model)].append(((*q,.096),theta,(sc,sc,sc)))
+    # A single bay along the north arcade (Z1). The old footprint in
+    # parking is consumed above to keep the rest of the random stream stable.
+    step=2.634
+    for j in range(20):
+        x=35.381+step*(j-9.5)
+        b.block(zx(x,87.996),.078,5.213,.151,.006,'line',zx.t)
+    b.block(zx(35.381,85.424),step*19,.084,.151,.006,'line',zx.t)
+    for j,model in enumerate([3,0,1,None,2,2,1,0,1,0,2,None,1,0,2,None,2,3,0]):
+        x=35.381+step*(j-9)
+        for s in (-1,1):
+            q=zx(x+s*.751,86.034)
+            b.block(q,.578,.139,.153,.096,'rubber',zx.t)
+            b.block(q,.263,.143,.245,.01,'gold',zx.t)
+        if model is None:continue
+        p=zx(x+.073*cos(7*j),88.063+.054*sin(2.31*j),.154)
+        theta=zx.t+(-pi/2 if j in (0,2,9,12) else pi/2)+.019*sin(j*4.56)
+        posts.group['汽车'+str(model)].append((p,theta,(.967+.028*cos(1.78*j),)*3))
     # Kaiwu. Leave the area by the nameplate open, as in K1.
     for x,y,n,sign in [(62.736,27.692,8,1),(69.179,17.026,3,-1)]:
         for j in range(n+1):

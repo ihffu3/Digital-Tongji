@@ -70,7 +70,7 @@ EMITTERS=frozenset("""
 lamp nightlight archlamp boatlamp postlamp redlamp brakelamp fleetled perflamp
 aclit acrearlight aqled klight kslide kscreenlit kstriplight yijlight caflit foodlit
 nwlit nwled nwmenu drlit drstrip drlamp drled studiolight liblit libled litpanel litline
-kwvelum kwatrium aqlight pgstrip litname litletters mdlight cliniclight facled dcled ledstrip
+zxvelum zxled zxsnow zxwhite zxflare kwvelum kwatrium aqlight pgstrip litname litletters mdlight cliniclight facled dcled ledstrip
 """.split())
 NIGHT_ACCENTS={'gatelight':.128,'blade_light':.901,'tilelight':.334,'pglow':1.,'wxglow':1.}
 
@@ -81,6 +81,9 @@ def getmat(m):
     r,g,b,t=old.material(m)
     # 8 clear glass, 9 timber, 10 metallic mirror, 11 soft leaf, 12 paper.
     if k in ('pgchrome','pgfin','pgalloy','pgbrushed','pgsteel','pgglyph','pgrailcap'):t=7
+    if k.startswith('zxg') and k[3:].isdigit():t=2
+    if k in ('zxchrome','zxmesh','zxbrass','zxbronze','zxalum','zxwire','zxmill'):t=7
+    if k in ('zxash','zxback','zxmaple','zxmaple2'):t=9
     if k in ('kwsteel','kwstain','kwletter','kwrim','kwgold'):t=7
     if k in ('kwmetal','kwmetal2','kwmetal3'):t=21
     if k in ('pgcork','pgboards','kwcedar','kwbench','kwwalnut','kwsoffit','kwwicker','kwwicker2','kwcoffee2','kwcoffee3','kwbrown'):t=9
@@ -114,7 +117,7 @@ def getmat(m):
     # Woven upholstery includes the seat piping but excludes the varnished
     # wooden back, frame and armrests. A short pile softens the highlights.
     if k in ('libseat','libcloth','libcarpet','yjseat4','yjcarpet','kseatgray',
-             'dcblue','dcplush','dcpiping','nwseat','nwwool','pgfabric','pgfold',
+             'dcblue','dcplush','dcpiping','zxplush','zxteal','zxseam','nwseat','nwwool','pgfabric','pgfold',
              'pgcurt','pgcarpet','drseat','perfseat','perfseat2','perfcarpet'):t=23
     if k in ('libtabletop','libdesk','kwcedar','kwbench','kwwalnut','kwsoffit'):t=9
     if k=='aquatic':t=13

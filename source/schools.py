@@ -1,5 +1,5 @@
 """School quadrangles in the north: independent massing and photo-based frontages.
-Z1-Z4, T4-T5, K1-K6, D3-D4, C1-C3 and G1. Dimensions without architectural
+Z1-Z10, T4-T5, K1-K6, D3-D4, C1-C3 and G1. Dimensions without architectural
 drawings are estimated. The partial atriums are illustrative and not floor plans.
 """
 from facade import *
@@ -120,190 +120,9 @@ class Zhixin(School):
                     b.block(c(x+dx,-.345),.813,.404,5.034,.742,'facair',t)
                     b.rod(c(x+dx,-.543,5.417),c(x+dx,-.571,5.417),.26,'facgray',18)
                     for u in range(-4,5):b.block(c(x+dx+u*.055,-.579),.008,.013,5.134,.509,'facair',t)
-    def patch(self,p,q):
-        # Glass collage: horizontal bands interrupted by alternating double-height
-        # and single panels. The projecting awnings are actual sloped glass planes.
-        b=self.b;c=Axis(p,angle(p,q));l=dist(p,q)
-        n=round(l/.913);pitch=l/n
-        b.band(p,q,.108,19.815,6.63,'facshade',0,.021)
-        for k in range(n):
-            x=(k+.5)*pitch
-            j=k%12
-            for row in range(2):
-                z=19.911+row*3.211
-                typ=(j+(0 if row else 5))%12
-                heights=[[0,.838,2.492,3.211],[0,1.417,3.211],[0,2.342,3.211],[0,1.798,2.472,3.211]][(typ//3+row)%4]
-                for ii,(z1,z2) in enumerate(zip(heights,heights[1:])):
-                    key=self.rng.choice(['facglass3','facglass4','facglass5','facglass6','facglass4','facglass6','facglass5','facglass7'] if typ!=2 else ['facglass2','facglass3','facglass8'])
-                    b.block(c(x,-.117),pitch-.041,.066,z+z1+.019,z2-z1-.038,key,c.t)
-                    if HI and typ in [1,8] and ii==1:
-                        d=.312 if self.rng.random()>.425 else .021
-                        hl=z+z2-.03;lo=max(hl-.815,z+z1+.011)
-                        A,B,C,D=c(x-.469*pitch,-.183,hl),c(x+.469*pitch,-.183,hl),c(x+.469*pitch,-.183-d,lo),c(x-.469*pitch,-.183-d,lo)
-                        b.face([D,C,B,A],'facglass2')
-                        for u,v in [(A,B),(B,C),(C,D),(D,A)]:b.rod(u,v,.029,'facwire',4)
     def build(self):
-        b=self.b;a=self.a
-        floor=.24
-        # Two recessed bays to the southeast, a thin upper link, four-storey north return.
-        g=a.poly((-28.68,0.),(-10.986,0.),(-10.986,10.638),(10.8,10.638),(10.8,0.),
-                 (28.628,0.),(28.628,11.36),(33.063,11.36),(33.063,65.919),(45.651,65.919),
-                 (45.651,33.472),(61.476,33.472),(61.333,83.522),(8.118,83.499),(8.118,72.864),
-                 (-12.546,72.864),(-12.546,84.812),(-22.871,84.812),(-22.871,66.942),(-28.68,66.942))
-        cut=a.r(-2.121,61.9,20.551,24.479)
-        b.solid(g-cut,.109,16.194,'facbrick','roofsand')
-        for p,q in edges(g,5.):
-            mp=lerp(p,q,.5)
-            if a.r(-2.,80.,23.619,17.732).contains(Point(mp)):continue
-            self.windows(p,q)
-        cap(b,g-cut,16.477,.323,.058,'facgray','roofsand',False)
-        parapet(b,g,16.47,.303,.206,'facbrick')
-        for p,q in edges(g,14.38):
-            rail(b,p,q,16.769,.797,'facsteel',.165)
-        self.block(-2.108,65.475,20.445,14.918,-.03,.266,'facfloor')
-        # Recessed entry, gallery on the west, ceremonial stair enclosure in bronze mesh.
-        for j in range(4):
-            z=.239+4.011*j
-            self.block(-2.179,72.869,20.586,.125,z,3.955,'libinnerglass')
-            for k in range(15):
-                self.block(-12.497+k*1.476,72.959,.081,.163,z,4.056,'facwire')
-            if j:
-                for k in range(7):
-                    self.block(-2.203,73.251,20.638,.489,z-.342+k*.157,.059,'facbronzed')
-            for f in [-16.976,-19.747]:
-                self.block(f,84.853,1.885,.167,z+.556,2.301,'facglass')
-            self.block(-2.198,73.021,20.594,.163,z+2.733,.063,'facwire')
-        self.lampdoor(Axis(a(-2.187,73.161),self.t+pi),6)
-        for j in range(2):
-            x=-5.812+j*7.263
-            self.block(x,83.311,1.036,1.053,.171,18.957,'faclimestone')
-            self.panels(a(x+.514,83.846),a(x-.514,83.846),.172,18.89,1)
-        for x in [-9.234,-2.124,5.093]:
-            self.block(x,81.062,6.416,4.301,16.359,2.682,'facwire')
-            for j in range(42):
-                self.block(x-3.177+j*.155,83.253,.073,.137,16.394,2.612,'facsteel')
-        self.block(-17.122,84.78,9.192,.189,.186,18.882,'facbronzed')
-        for j in range(78):
-            self.block(-21.63+j*.118,84.981,.063,.156,.193,18.849,'faclid')
-        for j in range(5):
-            self.block(-17.121,85.047,9.247,.126,.216+j*3.982,.108,'facsteel')
-        for j in range(5):
-            self.block(-21.601+j*2.244,85.035,.084,.142,.166,18.884,'facbronze')
-        for j in range(4):
-            y=75.114+2.377*j
-            self.block(-12.579,y,.204,2.346,4.232,.187,'facwhite')
-        # Footings behind the floating roof, narrow clerestory and illuminated entry wall.
-        self.block(2.64,48.859,54.363,47.045,16.456,2.622,'facglass2')
-        self.block(17.102,76.695,17.927,9.682,16.457,2.619,'facglass3')
-        for x in [-20.64,-7.392,5.727,18.787]:
-            for y in [27.128,55.138,75.151]:
-                if x<8.1 and y>72:continue
-                self.block(x,y,.819,.938,16.415,2.731,'facgray')
-        self.crown()
-        self.forecourt()
-        b.save()
-        if HI:self.inside()
-    def crown(self):
-        from roofs import vent
-        b=self.b;a=self.a
-        q=a.r(5.808,57.675,58.264,69.54)
-        # The longer edge is seen in Z1. Align three large lights to their traces on S1.
-        wells=[(-.912,68.659,22.195,20.026),(-1.356,41.621,11.974,18.523),(18.046,39.758,13.164,12.731)]
-        apertures=union(a.r(*p) for p in wells)
-        b.solid(q-apertures,19.037,7.872,'facshade','roofsand')
-        cap(b,q-apertures,19.889,.851,.036,'faclimestone','facgray',False)
-        cap(b,q-apertures,27.268,.742,.036,'faclimestone','roofsand',False)
-        for p,e in edges(q):
-            self.patch(p,e)
-            for z in [19.059,26.513]:
-                self.panels(p,e,z,.734,round(dist(p,e)/1.488),'facgranite',1.)
-            rail(b,p,e,27.271,.636,'facwire',.472)
-        for x,y,l,w in wells:
-            self.block(x,y,l+.05,w+.063,26.91,.193,'facglass2')
-            for j in range(round(w/1.405)+1):
-                yy=y-w*.5+j*w/round(w/1.405)
-                self.block(x,yy,l+.35,.084,27.081,.199,'facsteel')
-            for j in range(round(l/1.987)+1):
-                xx=x-l*.5+j*l/round(l/1.987)
-                self.block(xx,y,.073,w+.189,27.08,.185,'facgray')
-            for p,r in edges(a.r(x,y,l+.278,w+.28)):
-                b.band(p,r,.31,26.9,.552,'facstone')
-        self.block(16.719,77.316,8.621,10.142,27.266,3.611,'facbrick')
-        self.block(16.719,77.316,8.957,10.351,30.877,.199,'facwhite')
-        self.block(27.82,71.307,4.348,6.433,27.258,1.739,'facglass3')
-        for j in range(5):vent(b,a(-18.771,30.478+4.571*j),self.t+pi/2,27.269,3.846,2.334,1.325)
-        for j in range(5):vent(b,a(23.075,81.881+1.632*j),self.t,27.274,3.777,1.268,1.174)
-    def forecourt(self):
-        a=self.a;b=self.b
-        pad=a.poly((-32.021,83.373),(-22.88,74.498),(-22.814,71.64),(8.251,72.3),(8.251,83.475),(61.42,83.475),
-                   (61.365,94.692),(9.179,94.692),(3.821,101.493),(-24.488,101.493))
-        self.block(-12.19,64.986,.214,14.29,.254,16.017,'facwhite')
-        slot=a.poly((9.619,84.694),(61.34,84.694),(61.34,92.163),(9.619,92.163))
-        b.solid(pad-slot,.011,.116,'facgray','greywalk')
-        b.solid(a.r(63.432,58.648,4.092,50.315),.014,.114,'facgray','paving2')
-        self.block(-2.103,78.069,20.512,10.481,.126,.107,'facfloor2')
-        for j in range(33):
-            x=-15.871+j*.719
-            for q in lines(LineString([a(x,73.19),a(x,99.93)])&pad):
-                b.band(q.coords[0],q.coords[-1],.013,.127,.004,'facgray')
-        self.plate('智信馆',8.762,83.739,6.579,.549,'facletter',pi,.029,True)
-        for j,s in enumerate(['严谨求实','团结创新']):
-            self.plate(s,8.012,77.156+1.727*j,10.437-2.404*j,1.049,'facbronze',-pi/2,.061,True)
-        for j in range(3):self.block(8.021,81.036+j*.534,.059,.469,3.265,.353,'facbronze')
-        for j in range(7):self.block(3.736+j*.624,73.258,.593,.129,2.176,.574,'facyellow')
-        self.sign(-2.428,87.11,.129,5.224,1.71,'电子与信息工程学院','',pi,'facgranite','facrose',True)
-        self.posies(Axis(a(17.513,84.715),self.t+pi),5.795,.133,['facpink','facred','facgold'])
-        for x in [11.681,22.554]:self.grow(x,84.635,.126,1.658,412+int(x))
-        for j in range(4):
-            self.block(-.34,4.183+j*1.69,2.312,1.725,.028,.123,'paving')
-        self.block(0,5.188,20.313,9.79,.011,.061,'lawn')
-        b.line(a.pts((-26.,-3.339),(-1.87,-3.339),(0.,-1.723),(0.,3.716)),2.54,.056,.058,'paving')
-    def inside(self):
-        self.b=b=Body('智信馆 · 中央共享厅',self.group,{'依据':'Z3–4。门廊后方中庭的色调、体量及饰面，室内布局示意。'})
-        a=self.a
-        self.block(-2.118,61.19,20.57,23.301,.176,.064,'facfloor2')
-        for j in range(16):
-            for k in range(18):
-                self.block(-11.694+j*1.276,50.443+k*1.267,1.266,1.257,.24,.012,'facfloor' if k%5!=0 else 'facfloor2')
-        for j in range(4):
-            f=.255+4.011*j
-            for s in [-1,1]:
-                x=-2.118+10.126*s
-                self.block(x,61.204,.195,22.889,f,4.017,'facwhite')
-                for k in range(5):
-                    self.block(x-s*.165,52.131+k*4.51,.147,3.541,f+1.117,1.877,'facglass4')
-                    for h in [.496,.67,.872,.986]:
-                        self.block(x-s*.166,52.128+k*4.51,.192,3.555,f+h,.096,'facwire')
-                if j:
-                    self.block(x-s*1.364,61.203,2.738,22.88,f-.756,.746,'facwhite')
-                    self.rail(a(x-2.698*s,50.161,f),a(x-2.698*s,72.453,f),False)
-            self.block(-2.121,50.043,20.586,.664,f,4.022,'facgray' if not j else 'facglass6')
-            if j:
-                if j==1:continue
-                self.block(-2.122,51.48,20.587,3.476,f-.775,.771,'facwhite')
-                self.rail(a(-9.586,53.179,f),a(5.341,53.179,f),False)
-                for x in np.linspace(-10.552,6.491,17):self.block(x,50.448,.067,.213,f,3.456,'facsteel')
-        self.block(-2.158,51.959,14.296,2.036,.254,4.967,'facback')
-        self.block(-2.126,53.043,8.533,.144,.663,4.772,'facscreen')
-        for j in range(51):
-            theta=j*2*pi/51
-            x=-2.126+3.844*cos(theta);y=53.144
-            z=3.143+2.021*sin(theta)
-            h=self.rng.uniform(.742,.94)
-            b.rod(a(x,y,z),a(-2.126+3.844*h*cos(theta),y,3.143+2.021*h*sin(theta)),.015,'facbeam',5)
-        self.plate('电 子 与 信 息 工 程 学 院',-2.126,53.157,3.324,.458,'facled',pi)
-        self.plate('TONGJI   UNIVERSITY',-2.126,53.161,2.524,.315,'facbeam',pi)
-        self.block(-2.117,61.194,20.536,23.06,16.174,.202,'facwhite')
-        self.block(-2.153,61.371,13.953,15.86,16.114,.086,'facled')
-        for j in range(9):self.block(-8.934+j*1.682,61.371,.116,16.339,15.992,.187,'facsteel')
-        for j in range(8):self.block(-2.136,54.132+j*2.114,14.235,.123,15.995,.19,'facsteel')
-        self.lamp(-2.112,61.473,15.224,11.498,13.1,4657,(.947,.978,1.))
-        self.lamp(-2.128,57.513,7.416,11.,3.781,1473,(.939,.971,1.))
-        for x in [-8.269,4.046]:self.grow(x,54.524,.252,2.198,int(x*64))
-        for x in [-10.823,6.633]:
-            for y in [58.774,65.686,71.984]:
-                self.block(x,y,.781,.681,.242,15.987,'facwhite')
-        b.save()
+        from zhixin import build
+        build(self)
 
 def colleges(i):
     if i==266205932:return Zhixin(i,zx).build()
@@ -313,15 +132,8 @@ def colleges(i):
     if i==384612823:return Decai(i,dc).build()
 
 def school_views(cam):
-    from mathutils import Matrix
-    cal=json.loads((ROOT/'source/zhixin.json').read_text(encoding='utf8'))
-    c=cam('165 智信馆 · 对照 Z1',tuple(cal['eye']),zx(17,48,15),0,cal['lens'])
-    c.rotation_euler=Matrix(cal['rotation']).to_euler()
-    c.data.shift_y=cal['shift']
-    cam('166 智信馆 · 校训',zx(-11.531,101.573,1.741),zx(4.985,81.156,5.768),0,29.234)
-    cam('167 智信馆 · 玻璃拼格',zx(-35.111,121.857,11.891),zx(4.613,83.64,17.596),0,34.389)
-    cam('168 智信馆 · 共享厅',zx(-2.234,67.986,1.793),zx(-2.152,54.031,3.792),0,24.776)
-    cam('169 智信馆 · 东南天井',zx(84.948,-58.947,87.854),zx(13.75,46.353,6.341),0,36.11)
+    from zhixin import views
+    views(cam)
     further(cam)
 
 def tchair(b,a,z,m='facyellow',wood=False):

@@ -28,13 +28,15 @@ def palette(folder):
 def verify(folder):
     groups = {
         0: 'kwlight tjlight txlight gdlight dclight rocklight sandlight cblight orchardlight',
-        6: 'kwvelum kwatrium facled dcled aqled kstriplight pgstrip foodlit lamp nwled archlamp',
-        9: 'kwoak kwoak2 kwoak3',
+        2: 'zxg1 zxg2 zxg3 zxg4 zxg5 zxg6 zxg7 zxg8',
+        6: 'zxled zxvelum zxwhite zxsnow zxflare kwvelum kwatrium facled dcled aqled kstriplight pgstrip foodlit lamp nwled archlamp',
+        7: 'zxchrome zxbronze zxalum zxmill zxbrass zxwire',
+        9: 'zxoak zxoak2 zxoak3 zxash zxmaple zxmaple2 zxback kwoak kwoak2 kwoak3',
         21: 'kwmetal kwmetal2 kwmetal3',
         22: 'gatelight blade_light pglow wxglow',
         23: (
             'libcarpet libseat libcloth yjseat4 yjcarpet perfseat perfseat2 perfcarpet kseatgray '
-            'pgcurt nwwool nwseat pgcarpet drseat dcblue dcplush dcpiping pgfold pgfabric'
+            'pgcurt nwwool nwseat pgcarpet drseat dcblue dcplush dcpiping pgfold pgfabric zxteal zxplush zxseam'
         ),
     }
     rows = palette(folder)

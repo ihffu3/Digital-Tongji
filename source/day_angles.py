@@ -25,7 +25,7 @@ LIGHTS.update({122:(-38,False),123:(89,False),124:(69,False)})
 LIGHTS.update({125:(-67,False),126:(-18,False),127:(-63,False),128:(-92,False),129:(158,False),130:(-78,False),131:(-107,False),132:(172,False),133:(-53,False),134:(-133,False),135:(-96,False),136:(-115,False)})
 LIGHTS.update({137:(-32,False),138:(-84,False),139:(-34,False),140:(-60,False),141:(-137,False),142:(-23,False),143:(-132,False),144:(-35,False),145:(-28,False),146:(-83,False),147:(-52,False),148:(-62,False),149:(-21,False),150:(-115,False),151:(-26,False),152:(-78,False)})
 LIGHTS.update({154:(-45,False),155:(-123,False),156:(-53,False),157:(-91,False),158:(-106,False),159:(-72,False),160:(-95,False),161:(-114,False),162:(-24,False),163:(-150,False)})
-LIGHTS.update({164:(-62,False),165:(84,False),166:(-179,False),167:(148,False),168:(97,False),169:(-37,False)})
+LIGHTS.update({164:(-62,False)})
 LIGHTS.update({170:(108,False),171:(-99,False),172:(127,False),173:(-56,False),174:(152,False)})
 LIGHTS.update({175:(-34,False),176:(-43,False),177:(-61,False),178:(-89,False),179:(-112,False)})
 LIGHTS.update({449:(-33,False),450:(-46,False),451:(-36,False),452:(-32,False),453:(-28,False),
@@ -70,6 +70,10 @@ LIGHTS.update({421:(-51,False),422:(-6,False),423:(-37,False),424:(-67,False),
                429:(-42,False),430:(-42,False),431:(-42,False),432:(-87,False)})
 LIGHTS.update({433:(168,False),434:(138,False),435:(177,False),436:(84,False)})
 LIGHTS.update({437:(-122,False),438:(-105,False),439:(-109,False),440:(-143,False),441:(-127,False),442:(-135,False),443:(-138,False),444:(-92,False),445:(-113,False),446:(-154,False),447:(-137,True),448:(-102,False)})
+LIGHTS.update({165:(96,False),166:(168,False),167:(158,False),168:(152,False),169:(-37,False),
+               463:(139,False),464:(176,False),465:(150,False),466:(151,False),467:(108,False),
+               468:(114,False),469:(129,False),470:(149,False),471:(137,False),472:(114,False),
+               473:(114,False),474:(114,False),475:(114,False),476:(114,False),477:(67,False),478:(168,True)})
 def daylight_height(view):
     if int(view) in (122,418):return 69.44
     if int(view) in (50,51,53,54,55,414):return 56.339

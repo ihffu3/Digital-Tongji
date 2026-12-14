@@ -40,7 +40,7 @@ maps={
     **{m:('concrete_panels',8.755,.225,.012) for m in ('mdstone','mdwhite','zzwhite','zzwall','yijiafin','yijwall')},
     **{m:('leafy_grass',2.26,.61,.053) for m in ('mdgrass','mdgrass2','mdgrass3','mossroof')},
     **{m:('granite_wall',5.13,.452,.008) for m in ('faclimestone','facgranite','facstone','facwhstone','facstone2')},
-    **{m:('red_brick_03',1.178,.423,.009) for m in ('facbrick','facterrashade','facpost','facwheat')},
+    **{m:('red_brick_03',1.178,.423,.009) for m in ('facbrick','facterrashade','facpost','facwheat','zxbrick','zxbrick2','zxbrick3')},
     **{m:('concrete_panels',6.524,.274,.011) for m in ('wxconcrete','wxcast','wxwhite','facgray','facbox','facgray2','facwhite')},
     **{m:('granite_tile_02',2.847,.331,.006) for m in ('facfloor','facfloor2','wxgallery','wxfloor')},
     'tjcampusgranite':('rock_face',1.133,.347,.017),
@@ -53,7 +53,8 @@ maps={
     **{m:('red_brick_03',1.25,.582,.013) for m in ('pgface','pgpiers','pgside','pgbond','pgcap','pgsoffit')},
     **{m:('concrete_panels',5.256,.294,.009) for m in ('pgblock','pgdeck','pgpath','pggate','pgmarble','pgstair')},
     'pgpav':('concrete_pavers_02',2.137,.587,.009),
-    **{m:('granite_wall',2.386,.098,.003) for m in ('kwivory','kwrock','kwcap','kwlight')},
+    **{m:('granite_wall',2.386,.098,.003) for m in ('kwivory','kwrock','kwcap','kwlight','zxwall')},
+    'zxstone':('granite_wall',1.739,.238,.003),'zxedge':('granite_wall',.959,.593,.008),
     **{m:('granite_tile_02',2.397,.09,.002) for m in ('kwash','kwslate','kwoff','kwtile','kwtile2','kwtile3')},
     **{m:('granite_tile_02',2.951,.436,.008) for m in ('foodgrain','foodslate','pgcarpet','cafetile','pgfloorgray')},
     **{m:('clean_asphalt',.713,.335,.006) for m in ('rtrack','rtrack2','darktrack','deepcourt','redsport','sportfloor','jumpbar','sandy')},
@@ -436,7 +437,7 @@ def detailing(key,m):
         bs.inputs['Roughness'].default_value=.215
         bs.inputs['Coat Weight'].default_value=.426
         bs.inputs['Coat Roughness'].default_value=.159
-    if key in ('dcplush','dcblue'):
+    if key in ('dcplush','dcblue','zxteal','zxplush'):
         bs.inputs['Sheen Weight'].default_value=.237
         bs.inputs['Roughness'].default_value=.693
         geo=node(nd,'NewGeometry',-984,-174)
@@ -640,9 +641,9 @@ def detailing(key,m):
     if key in ('drstrip','drlit','drlamp'):
         bs.inputs['Emission Color'].default_value=linear(PALETTE[key])
         bs.inputs['Emission Strength'].default_value={'drlit':3.8,'drstrip':4.8,'drlamp':2.133}[key]
-    if key.startswith(('drplank','drgrain','drbeech','drash','drslat','drtan','kwoak','kwbirch','kwwicker','kwteak','kwcoffee3','kwcoffee2','kwbrown','kwbench','kwcedar','kwwalnut','kwsoffit')):
+    if key.startswith(('zxoak','zxash','zxmaple','zxback','drplank','drgrain','drbeech','drash','drslat','drtan','kwoak','kwbirch','kwwicker','kwteak','kwcoffee3','kwcoffee2','kwbrown','kwbench','kwcedar','kwwalnut','kwsoffit')):
         tc=node(nd,'TexCoord',-1452,0)
-        ns=vmath(nd,'MULTIPLY',-1232,0,(1.73,29.,1.94) if key.startswith(('drplank','kwoak','kwcedar','kwbench','kwwalnut','kwsoffit')) else (34.,26.,3.6))
+        ns=vmath(nd,'MULTIPLY',-1232,0,(1.73,29.,1.94) if key.startswith(('zxash','zxmaple','drplank','kwoak','kwcedar','kwbench','kwwalnut','kwsoffit')) else (34.,26.,3.6))
         link(tc.outputs['Object'],ns.inputs[0])
         noise=node(nd,'TexNoise',-1012,0)
         noise.inputs['Scale'].default_value=1.9;noise.inputs['Detail'].default_value=4.71
@@ -666,6 +667,16 @@ def detailing(key,m):
     if key in ('pgstrip','foodlit','caflit','cafecream'):
         bs.inputs['Emission Color'].default_value=linear('fff8eb' if key in ('pgstrip','foodlit') else 'ffcf9c')
         bs.inputs['Emission Strength'].default_value=3.934 if key=='caflit' else 5.18 if key!='cafecream' else .45
+    if key in ('zxvelum','zxled','zxsnow','zxwhite','zxnavy','zxblue','zxindigo','zxflare','zxcyan','zxsky','zxaqua'):
+        bs.inputs['Emission Color'].default_value=m.diffuse_color
+        bs.inputs['Emission Strength'].default_value={'zxvelum':.552,'zxled':8.14,'zxsnow':1.63,'zxwhite':1.183}.get(key,.942)
+    if key.startswith('zxg') and key[3:].isdigit():
+        bs.inputs['Metallic'].default_value=.35
+        bs.inputs['Roughness'].default_value=.182
+        bs.inputs['Coat Weight'].default_value=.486
+    if key in ('zxchrome','zxmesh','zxbrass','zxbronze','zxalum','zxwire','zxmill'):
+        bs.inputs['Metallic'].default_value=.697
+        bs.inputs['Roughness'].default_value=.314
     if key in ('kwvelum','kwatrium','kwLED'):
         bs.inputs['Emission Color'].default_value=linear(PALETTE[key])
         bs.inputs['Emission Strength'].default_value={'kwvelum':.971,'kwatrium':1.658,'kwLED':.192}[key]

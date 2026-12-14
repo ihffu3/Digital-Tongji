@@ -226,11 +226,45 @@ def island_tree(b,rng,high):
         PALETTE['crown_island'+str(i)]=v
     b.m=[m.replace('crown_camphor','crown_island') for m in b.m]
 
+def pollard(b,rng,high):
+    """Z1: recently pollarded plane trees, several swollen knuckles per scaffold."""
+    m='paleebark'
+    N=12 if high else 6
+    def stem(points,*r):
+        pipe(b,points,r,m,N,True)
+    a=(.035,-.008,2.36)
+    stem([(0,0,-.106),(-.01,.018,.155),(-.053,.02,1.43),a],.262,.183,.152,.176)
+    for i in range(5):
+        theta=(i+.138)*2*pi/5
+        elbow=vec(a,theta,.467,rng.uniform(.358,.717))
+        wrist=vec(elbow,theta+rng.uniform(-.531,.504),rng.uniform(.309,.72),.614)
+        tip=vec(wrist,theta+.19,rng.uniform(.016,.211),rng.uniform(.34,.76))
+        stem([a,elbow,wrist,tip],.119,.087,.079,.067)
+        for j in range(3):
+            az=theta+(j-1)*1.199+rng.uniform(-.38,.21)
+            start=wrist if not j else tip
+            mid=vec(start,az,rng.uniform(.152,.526),rng.uniform(.194,.641))
+            end=vec(mid,az-.255,rng.uniform(.03,.181),rng.uniform(.116,.309))
+            stem([start,mid,end],.053,.036,.051)
+            if high:
+                oval(b,end,(.078,.081,.095),[m],7,5,az,.13,rng)
+                for s in range(3):
+                    phi=az+s*2.094
+                    p=vec(end,phi,.073,.12)
+                    q=vec(p,phi,.118,rng.uniform(.117,.449))
+                    pipe(b,[end,p,q],[.031,.019,.009],m,5)
+                    if (s+j)%2==0:
+                        pipe(b,[p,vec(q,phi-1.118,.234,-.087)],[.016,.006],m,5)
+    for j in range(7 if high else 0):
+        theta=j*2*pi/7
+        stem([vec(a,theta,.102,-1.91),vec((0,0,.032),theta,.19),vec((0,0,-.033),theta,.472)],.074,.116,.051)
+
 def prototype(k,var=0,high=True):
     label,n,m=TYPES[k]
     b=Body(label+str(var+1)+(' · 枝叶' if high else ' · 简模'),ASSET)
     rng=random.Random(1801+373*list(TYPES).index(k)+var)
     if k=='dawn' and var==2:avenue_conifer(b,rng,high)
+    elif k=='plane' and var==3:pollard(b,rng,high)
     elif k=='camphor' and var==3:island_tree(b,rng,high)
     elif k=='dawn':redwood(b,rng,k,var,high)
     else:broad(b,rng,k,var,high)
@@ -242,6 +276,7 @@ def forest():
     from relief import grade
     import sakura
     from plan import STAR,circle,PG,kw
+    from planted import zx
     records=json.loads((ROOT/'source/trees.json').read_text(encoding='utf8'))
     placements=collections.defaultdict(list)
     rng=random.Random(13289)
@@ -291,6 +326,20 @@ def forest():
             width*=spread
             w*=spread*h/height
             h=height
+        # Z1: pollarded kerb trees. S1: the opposite strip breaks at the
+        # parking exit. The plants visible in the older Z2 banner are lower.
+        if layer=='行道树' and -218<x<-45 and 302<y<470:
+            u=(x-zx.c[0])*zx.u+(y-zx.c[1])*zx.v
+            v=(y-zx.c[1])*zx.u-(x-zx.c[0])*zx.v
+            if 113<v<125 and -34<u<-11:continue
+            if (98<v<107 and 25<u<91) or (68<u<84 and 42<v<98):
+                k,var='plane',3
+                h=5.77+.47*sin(.79*u-.43*v)
+                # Prototype height is ten model metres.
+                w=1.831;width=.182*h
+            elif 98<v<119 and -34<u<-7:
+                scale=(4.446+.35*cos(u))/h
+                h*=scale;width*=scale*.698;w*=.698
         if sakura.in_strip(x,y):continue
         placements[k,var].append(((x,y,z),t,(h*.1*w,width,h*.1)))
     for x,y,z,t,w,h in [(55.36,15.21,.026,.318,.237,.447),(82.13,5.08,.031,.513,.591,.654),
