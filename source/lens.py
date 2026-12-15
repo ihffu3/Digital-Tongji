@@ -253,6 +253,20 @@ def setlook(sc,vid,light=None,city=None,haze=None):
         sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1.196
         sun=bpy.data.objects['午后阳光']
         sun.data.energy=3.196;sun.data.angle=.071
+    if 517<=view<=522 and not late:
+        # Open up the shaded walks without overexposing the white portals.
+        sc.view_settings.exposure={517:.39,518:.41,519:.51,520:.756,521:.879,522:.756}[view]
+        sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1.252 if view>=520 else .952
+        sun=bpy.data.objects['午后阳光']
+        sun.data.energy=3.254 if view>=520 else 3.989
+        sun.data.angle=.044
+    if 523<=view<=536 and not late:
+        sc.view_settings.look='AgX - Medium High Contrast'
+        sc.view_settings.exposure={523:.51,524:.568,525:.828,526:-.109,527:-.124,528:.29}.get(view,.10)
+        sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1.166
+        sun=bpy.data.objects['午后阳光']
+        sun.data.energy=3.396
+        sun.data.angle=.069
     if city==None:city=view not in (1,2,13,79,80,83)
     col=next((col for col in bpy.data.collections if col.name.startswith('14  ')),None)
     if col:col.hide_render=not city
@@ -279,6 +293,9 @@ def setlook(sc,vid,light=None,city=None,haze=None):
     else:sc.use_nodes=False
     if view in NIGHTS:mood(sc,view)
 def aspect(v):
+    if int(v)==523:return 681/1024
+    if 524<=int(v)<=536:return .625
+    if 517<=int(v)<=522:return .75 if int(v) in (518,519,520) else 2/3
     if 501<=int(v)<=516:return {501:433/650,502:.75,510:.75,511:.75,513:.75,509:.596}.get(int(v),2/3)
     if int(v) in (185,188,189,334,335) or 479<=int(v)<=500:
         return {480:268/800,481:556/1267,489:.71,495:.75,498:.556,499:.75,500:.75}.get(int(v),2/3)

@@ -158,7 +158,7 @@ window.JIADING_space=api=>{
       501:'按竣工照片取景',502:'按参观照片取景',510:'实训大厅推绘',514:'课程场景示意',515:'设备位置示意',
       185:'旧字牌',479:'2021 年照片',480:'2017 年照片',482:'2023 年车展示意',499:'2026 年 5 月',500:'旧字牌同位推绘',
       323:'2025 花园',324:'2025 花园',390:'2026 年 5 月',391:'2026 年 5 月',392:'2026 年 5 月',393:'2026 年 5 月',394:'2026 年 5 月',395:'2026 年 5 月'};
-    const detail=v?(pad(v.id)+'  ·  '+(historic[current]||(insideSet.has(current)?'室内示意':'三维视角'))):p.reg?`${H(p.group)}${p.floor?'　'+p.floor+' 层':''}`:`校园景观`;
+    const detail=v?(pad(v.id)+'  ·  '+(v.note||historic[current]||(insideSet.has(current)?'室内示意':'三维视角'))):p.reg?`${H(p.group)}${p.floor?'　'+p.floor+' 层':''}`:`校园景观`;
     const cover=view?`<button class="sp-pic" data-sp-photo="${view}" aria-label="查看${H(V[view].title)}的渲染图"><img src="${preview(view)}" alt="">${ic('expand')}</button>`:'';
     const inventory=p?.views.length||0;
     const more=`<button data-cmd="angles">${inventory>1?'更多视角':'周边视角'} ${ic('right')}</button>`;
@@ -562,7 +562,7 @@ window.JIADING_space=api=>{
       sync();refine.connect();
     }catch(e){
       console.warn('三维沙盘',e);
-      missing(/webgl/i.test(e.message)?'浏览器暂时无法使用图形加速。请用地图和图集查看校园。':'无法载入三维数据。请保留完整的导览资源文件夹，并使用新版浏览器。');
+      missing(/webgl/i.test(e.message)?'浏览器暂时无法使用图形加速。请用地图和图集查看校园。':(window.CAMPUS?.files?'三维数据未能载入。请用新版浏览器重新打开这个文件。':'无法载入三维数据。请保留完整的导览资源文件夹，并使用新版浏览器。'));
     }
   }
   return {

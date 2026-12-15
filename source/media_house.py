@@ -166,7 +166,12 @@ def shellwx():
         boxw(b,-43.538,y,.692,.766,below,.178,'wxbase')
     glazed(b,a(-40.718,-25.123),a(-40.718,18.97),below,-.376,1.381,False,True)
     b.solid(outside-(hole|east),-.416,.611,'wxconcrete','wxgrey')
-    b.solid(outside-hole-a.r(-32.25,-8.847,14.862,19.71),4.739,.88,'wxconcrete','wxdeck')
+    top = outside - hole - a.r(-32.25,-8.847,14.862,19.71)
+    if HI:
+        from xmedia import auditorium_opening
+        void = auditorium_opening()
+        top = top - void
+    b.solid(top,4.739,.88,'wxconcrete','wxdeck')
     for p,q in edges(outside):
         b.band(p,q,.213,5.619,.118,'wxwhite',.048,-.089)
         rail(b,lerp(p,q,.022),lerp(p,q,.978),deck+.078,.761,'wxmetal',.189)
@@ -176,6 +181,8 @@ def shellwx():
             b.band(p,r,.22,deck,.237,'wxconcrete')
     # Keep the first inner bay open to each entrance and set the exhibits several metres back.
     middle=a.r(.09,.12,79.421,55.)-foyer-east-hole.buffer(2.542,join_style=2)
+    if HI:
+        middle = middle - void
     b.solid(middle,.204,4.512,'wxglass','wxshade')
     # Western edge looks into the sunken garden. The southern bridge meets the red lobby.
     glazed(b,a(-44.076,21.113),a(-44.076,11.917),grade,4.785,1.446)
@@ -377,6 +384,9 @@ def cameras(camera):
     camera('163 惟新馆 · 下沉庭园',a(-63.903,12.838,2.121),a(-47.251,-11.315,1.432),0,29.497)
     from nursery import views
     views(camera)
+    if HI:
+        from xmedia import auditorium_views
+        auditorium_views(camera)
 def weixin():
     earth()
     shellwx()
@@ -384,6 +394,8 @@ def weixin():
         p=Public()
         p.lobby()
         exhibit_wx(p)
+        from xmedia import build_auditorium
+        build_auditorium(GR)
     watergarden()
 
 

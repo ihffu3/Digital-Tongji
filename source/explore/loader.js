@@ -7,7 +7,9 @@ export function script(name){
     const tag=document.createElement('script');
     tag.onload=()=>{tag.remove();resolve()};
     tag.onerror=()=>{tag.remove();reject(new Error('无法读取 '+name))};
-    tag.src=modelDir+name+'.js';document.head.append(tag);
+    const files=globalThis.CAMPUS?.files;
+    tag.src=files?files['model/'+name+'.js']:modelDir+name+'.js';
+    document.head.append(tag);
   });
 }
 // Older engines lack Uint8Array.fromBase64. Avoid building a temporary
@@ -71,11 +73,40 @@ function decoder(binary){
       surf[i]=(surf[i]&0xffffff)|(seed[j]<<24);
     }
   }
+  // The packet decoder already runs in a worker when supported. Accumulate
+  // area-weighted vertex normals there, before transferring this same buffer
+  // to the scene. Use the same winding and Float32 rounding as the renderer.
+  function addCurves(r,list){
+    const crystal=r.k==='25'&&r.l==='inside'&&r.col.some(c=>(c>>>24)===17);
+    if(!(crystal||r.l==='people'||r.micro||r.k==='birds'&&r.l==='fine'||r.k==='peak'&&r.a?.includes('孔洞')))return;
+    const p=r.pos,t=r.idx,n=r.curveNormal=new Float32Array(p.length);
+    for(let j=0;j<t.length;j+=3){
+      const a=t[j]*3,b=t[j+1]*3,c=t[j+2]*3;
+      const x=p[c]-p[b],y=p[c+1]-p[b+1],z=p[c+2]-p[b+2];
+      const u=p[a]-p[b],v=p[a+1]-p[b+1],w=p[a+2]-p[b+2];
+      const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;
+      n[a]+=nx;n[a+1]+=ny;n[a+2]+=nz;
+      n[b]+=nx;n[b+1]+=ny;n[b+2]+=nz;
+      n[c]+=nx;n[c+1]+=ny;n[c+2]+=nz;
+    }
+    for(let i=0;i<n.length;i+=3){
+      // Flat exhibition panels share a mesh with the curved NaCl model.
+      if(crystal&&(r.col[i/3]>>>24)!==17){n[i]=n[i+1]=n[i+2]=0;continue}
+      const x=n[i],y=n[i+1],z=n[i+2];
+      const s=1/(Math.sqrt(x*x+y*y+z*z)||1);
+      n[i]=x*s;n[i+1]=y*s;n[i+2]=z*s;
+    }
+    list.push(n.buffer);
+  }
+
   let rgb,extra;
   async function decode(id,packed,colors){
     const bytes=binary(packed);
     const unzip=new DecompressionStream('gzip');
-    const buf=await new Response(new Blob([bytes]).stream().pipeThrough(unzip)).arrayBuffer();
+    // Pass the bytes directly to the stream. Large standalone galleries
+    // can fill Chrome's blob storage before the first model packet arrives.
+    const stream=new Response(bytes).body.pipeThrough(unzip);
+    const buf=await new Response(stream).arrayBuffer();
     const d=new DataView(buf),src=new Uint8Array(buf);
     const size=d.getUint32(0,true);
     const meta=JSON.parse(new TextDecoder().decode(src.subarray(4,size+4)));
@@ -109,15 +140,21 @@ function decoder(binary){
         const p=r.pos=new Float32Array(n*3);
         for(let j=0;j<3;++j)unpack(p,3,j,n,(r.micro||r.relief)?xyzInv/64:xyzInv);
         let windows=false;
+        // Optional support mask for a mesh that mixes stairs and furniture.
+        // Vertices are already split by material in the packed geometry.
+        const treads=r.treads?(r.support=new Uint8Array(n)):null;
+        if(treads)list.push(treads.buffer);
         const c=r.col=new Uint32Array(n),s=r.surf=new Uint32Array(n);
         for(let j=0;j<n;++j){
           const mat=d.getUint16(pos,true);pos+=2;
           c[j]=rgb[mat];s[j]=extra[mat];
+          if(treads)treads[j]=+r.treads.includes(mat);
           if((c[j]>>>24)===2)windows=true;
         }
         const idx=r.idx=n<65535?new Uint16Array(r.t*3):new Uint32Array(r.t*3);
         unpack(idx,1,0,r.t*3,1);
         if(windows&&!r.proto)windowLights(r);
+        addCurves(r,list);
         list.push(p.buffer,c.buffer,s.buffer,idx.buffer);
       }
     }

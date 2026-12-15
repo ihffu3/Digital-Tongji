@@ -28,7 +28,9 @@ def main():
         sys.path.insert(0,str(ROOT/'source'))
         from atlas import manifest
         staged=TEST/(name+'_catalogue.js')
-        manifest(staged)
+        # Test against the staged assets even in a fresh build which has no release yet.
+        folder=TEST/(name+'_model')
+        manifest(staged,viewer_files=[folder/'core.js',folder/'manifest.js',pkg,HERE/'space.css'])
         doc=doc.replace('导览资源/campus.js','../work/'+staged.name)
     if rel:
         save(OUT/'guide.js',g)

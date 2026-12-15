@@ -73,30 +73,8 @@ def boulder(b,a,w,d,h,z,m='rockskin',n=32,profile=None,seed=0,rough=.11):
 def jiayuan():
     b=Body('嘉园广场 · 曲水与三重门',STREET)
     c=(-91.13,-147.57);a=Axis(c,radians(-34))
-    b.plane(pond,-.176,'pool')
-    b.solid(pond.buffer(.15)-pond,-.24,.337,'plinth','stone')
-    b.cyl(c,5.6,-.41,.32,'pool',64)
-    b.solid(ring(c,2.97,.29),-.098,.039,'moonstone')
-    b.solid(ring(c,6.04,.31)-strip((-95,-151),(-99,-155),1.44),-.36,.643,'wall','silver')
-    for j in range(3):
-        x,y=0,1.31*(j-1)
-        w=10.6-.53*j;h=5.26-.27*j
-        for s in (-1,1):
-            b.block(a(x+s*w*.5,y),.465,.51,-.38,h+.69,'chalk',a.t)
-            b.block(a(x+s*w*.5,y),.724,.72,.112,.254,'stone',a.t)
-        b.block(a(x,y),w+.471,.51,h-.118,.441,'chalk',a.t)
-        b.block(a(x,y),w-.473,.35,h-.185,.068,'zinc',a.t)
-    for j in range(29):
-        t=a.t+j*pi/28
-        p=shift(c,5.82,t)
-        b.block(p,.92,.523,.238,.164,'stone',t)
-    for s in (-1,1):
-        b.block(a(6.46*s,-1.62),1.38,3.32,.032,.82,'concrete',a.t)
-        b.block(a(6.46*s,-1.62),1.4,3.37,.852,.15,'limestone',a.t)
-    r0=(-113.65,-181.76)
-    b.solid((ring(r0,6.13,.24)-pond.buffer(.61)),.008,.19,'stone','limestone')
-    for sign in (-1,1):
-        b.plane((circ((r0[0]+3.34*sign,r0[1]),2.42)-pond).intersection(circ(r0,5.84)),.041,'lawn')
+    from promenade import promenade
+    promenade(b,a)
     hedge(arc(c,8.09,a.t+.056,a.t+pi-.075),1.94,1.04,'holly',.027)
     hedge([(-154.,-203.),(-151,-202),(-144,-204),(-136,-210)],1.79,.936,'box',.036)
     hedge([(-133.9,-211.2),(-124,-217),(-116,-221),(-101,-224)],1.85,1.06,'box',.044)

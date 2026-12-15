@@ -22,22 +22,9 @@ function geometry(r){
   g.setAttribute('dye',new T.BufferAttribute(new Uint8Array(r.col.buffer),4));
   g.setAttribute('recipe',new T.BufferAttribute(new Uint8Array(r.surf.buffer),4));
   g.setIndex(new T.BufferAttribute(r.idx,1));
-  // Only curves, never coplanar walls. Packed material boundaries are
-  // separate indices, so the plumage never softens the beak or the eyes.
-  const crystal=r.k==='25'&&r.l==='inside'&&r.col.some(t=>(t>>>24)===17);
-  if(crystal||r.l==='people'||r.micro||r.k==='birds'&&r.l==='fine'||r.k==='peak'&&r.a?.includes('孔洞')){
-    g.computeVertexNormals();
-    if(crystal){
-      // The NaCl teaching model shares a packet with flat exhibition panels.
-      const normal=g.getAttribute('normal');
-      for(let i=0;i<normal.count;i++)if((r.col[i]>>>24)!==17)normal.setXYZ(i,0,0,0);
-    }
-    // This shader handles flat and smooth surfaces together. Three keys its
-    // built-in normal attribute separately, which otherwise forces a new
-    // program and a GPU sync the first time a nearby person enters the view.
-    g.setAttribute('curveNormal',g.getAttribute('normal'));
-    g.deleteAttribute('normal');
-  }
+  // A distinct attribute for curved meshes avoids compiling another program
+  // as the first person or teaching model enters view.
+  if(r.curveNormal)g.setAttribute('curveNormal',new T.BufferAttribute(r.curveNormal,3));
   g.boundingBox=box(r);g.boundingSphere=g.boundingBox.getBoundingSphere(new T.Sphere());
   return g;
 }
@@ -118,6 +105,22 @@ class Batch{
               tier=1;
               if(near&&d2<=mid*mid)tier=2;
               if(high&&(l==='trees'?this.fullTrees[i]:d2<=full*full))tier=3;
+              // Only cull after ranking. An off-screen tree must not change
+              // the quality budget for trees visible through the windows.
+              if(tier===3&&l==='trees'){
+                const sphere=this.slots[2].geometry.boundingSphere;
+                const a=attr[j+4],b=attr[j+5],h=attr[j+6];
+                // Bound any horizontal rotation. Leave a guard band for
+                // quantized vertices and the sub-pixel still sampling.
+                const u=sphere.center;
+                center.set(x,y,z+u.z*h);
+                stage.dot.radius=sphere.radius*Math.max(Math.abs(a),Math.abs(b),Math.abs(h))+
+                  Math.abs(u.x*a)+Math.abs(u.y*b)+.85;
+                if(!frustum.intersectsSphere(stage.dot)){
+                  stage.skippedTrees+=this.slots[2].geometry.index.count/3;
+                  tier=0;
+                }
+              }
               // Never cast a solid disc across a nearby object in place of
               // the individual leaves of a tree standing above the camera.
               if(stage.nearShadow&&l==='trees'&&tier===1&&d2<210&&stage.nearShadow<2)tier=0;
@@ -174,7 +177,7 @@ export class District{
     this.prefabs=new Map();this.batches=[];this.fit=[];
     this.loaded=new Set();this.failures=new Set();
     this.queue=[];this.running=false;
-    this.dot=new T.Sphere();
+    this.dot=new T.Sphere();this.padded=new T.Box3();
     this.frustum=new T.Frustum();this.combine=new T.Matrix4();
     this.cells=Object.entries(manager.manifest).filter(([k])=>k.startsWith('q'));
   }
@@ -324,7 +327,7 @@ export class District{
       b.fullTrees[i]=1;remaining-=tri;
     }
   }
-  refresh(camera,eye,mode,quality,shadow=false,nearShadow=0){
+  refresh(camera,eye,mode,quality,shadow=false,nearShadow=0,clip=null){
     this.nearShadow=nearShadow;
     this.eye=eye;this.mode=mode;this.shadow=shadow;this.quality=quality;
     this.frustum.setFromProjectionMatrix(this.combine.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -338,7 +341,7 @@ export class District{
     if(quality>.57&&mode.trees&&(!shadow||nearShadow)&&!only)this.rankTrees(eye,quality);
     this.grassLimit=quality>.9?38:12;
     this.peopleLimit=quality>.9?39:13;
-    this.seen=0;
+    this.seen=this.skippedTrees=0;
     for(const o of this.meshes){
       const r=o.userData;
       const l=r.l,same=!!r.k&&r.k===focus,city=l==='city';
@@ -348,6 +351,15 @@ export class District{
       }
       o.visible=false;
       if(r.b[2]>mode.cut||!fr.intersectsObject(o))continue;
+      // A long, narrow road's bounding sphere can cover most of the
+      // viewport. Only tighten single-sample views and depth passes.
+      if(!r.move&&(fast||shadow||clip)&&!fr.intersectsBox(this.padded.copy(o.geometry.boundingBox).expandByScalar(.012)))continue;
+      // A planar reflection cannot use geometry wholly behind its own
+      // plane. Test the corner furthest towards the retained half-space.
+      if(clip&&!r.move){
+        const b=r.b;
+        if(clip.x*b[clip.x<0?0:3]+clip.y*b[clip.y<0?1:4]+clip.z*b[clip.z<0?2:5]+clip.w<-.012)continue;
+      }
       if(l==='demo'&&!mode.train)continue;
       if(r.foliage&&!mode.trees)continue;
       if(r.era&&(r.era>0?r.era!==mode.era:-r.era===mode.era))continue;

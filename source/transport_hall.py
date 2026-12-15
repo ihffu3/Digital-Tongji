@@ -1,4 +1,4 @@
-"""West entrance and northern hall of Tongda, keyed to T4–T7 and S1/S11."""
+"""West entrance and northern hall of Tongda, keyed to T4–T10 and S1/S11."""
 from facade import *
 from roofs import vent,rooftop_grid
 from planted import td
@@ -93,25 +93,43 @@ def canopy(hall,b,detail):
     for x in (end+.136,slot-.135):
         block(detail,v,x,-.044,.051,.077,.142,crest-.261,'tdwood')
 
+def front_bays(base,top):
+    """Existing T5 glazing levels extended onto the adjacent visible walls.
+
+    T6 shows five horizontal divisions on the north red-brick wing. T10
+    shows four pale spandrels under the projecting glazed gallery. These
+    are facade cues, not surveyed floor slabs. The main roof stays fixed.
+    """
+    levels=[base]
+    for j in range(5):
+        z=d['rail']+j*d['pitch']
+        if base<z<top:
+            levels.append(z)
+    levels.append(top)
+    return [(z,upper-z) for z,upper in zip(levels,levels[1:])]
+
+
 def panelwall(b,detail,x0,x1,y,count,tall=False):
     # Offset metal panels, pale spandrels and a few awning lights.
     m=(x1-x0)/count
     z0=1.202 if tall else .273
-    pitch=(H-z0)/4.
+    bays=front_bays(z0,H)
     block(b,v,(x0+x1)*.5,y+.245,x1-x0,.284,z0,H-z0,'tdshadow')
     block(b,v,(x0+x1)*.5,y+.021,x1-x0,.164,.032,z0-.032,'tdmarble')
     for j in range(count):
         x=x0+(j+.45)*m
-        for i in range(4):
-            z=z0+pitch*i
+        for i,(z,pitch) in enumerate(bays):
+            # The raised stone plinth is already present on the right.
+            sill=.134 if tall and not i else .862
             block(b,v,x,y+.086,.837,.116,z,pitch,'tddark')
-            block(b,v,x,y+.018,.859,.083,z,.862,'tdsill')
-            block(detail,v,x,y-.013,.697,.054,z+.941,pitch-1.087,'tdpane' if (j+i)%3 else 'tdsky')
-            for k in [.828,pitch-1.01]:
+            block(b,v,x,y+.018,.859,.083,z,sill,'tdsill')
+            block(detail,v,x,y-.013,.697,.054,z+sill+.079,pitch-sill-.225,'tdpane' if (j+i)%3 else 'tdsky')
+            for k in [sill-.034,pitch-1.01]:
                 block(detail,v,x,y-.043,.841,.07,z+k,.048,'tdmullion')
-            if (i*3+j)%5 in (1,4):
+            if (i*3+j)%5 in (1,4) and pitch-sill>2.:
+                low=max(sill+.095,pitch-2.531)
                 pts=[v(x+off,y+delta,z+h)for off,delta,h in [
-                    (-.337,-.413,pitch-2.531),(.337,-.413,pitch-2.531),(.337,-.092,pitch-1.027),(-.337,-.092,pitch-1.027)]]
+                    (-.337,-.413,low),(.337,-.413,low),(.337,-.092,pitch-1.027),(-.337,-.092,pitch-1.027)]]
                 detail.face(pts,'facglass2')
                 for r in range(4):detail.rod(pts[r-1],pts[r],.026,'tdmullion')
             lo=x0 if j==0 else x-(m-.431)
@@ -130,7 +148,7 @@ def glasswall(hall,b,detail):
     panelwall(b,detail,right,end-.23,0.,5,True)
     block(b,v,(end-.23+end)/2,.12,.26,.693,.151,crest-.169,'tdmarble')
     block(b,v,4.678,depth+.387,1.748,1.018,.198,H,'tdmarble')
-    hall.redwall(v(g1,depth+.012),v(g1,.896),4,top=H)
+    hall.redwall(v(g1,depth+.012),v(g1,.896),top=H,observed=True)
     block(b,v,x0,depth+.448,w,.421,rail,H-rail+.567,'tdwell')
     for i in range(10):
         x=g0+(i+.5)*w/10.
@@ -206,12 +224,12 @@ def entry_space(hall,b,detail):
 
 def entry(hall):
     b=hall.b
-    detail=Body('通达馆 · 转角横廊与开窗',hall.group,{'对照':'T5–7。按 2026 年照片布置文字，两侧灯光与内廊示意。'})
+    detail=Body('通达馆 · 转角横廊与开窗',hall.group,{'对照':'T5–10。主楼地上六层，门廊下五排窗，标高按门厅分格推绘。灯光与内廊为示意。'})
     canopy(hall,b,detail)
     glasswall(hall,b,detail)
     entry_space(hall,b,detail)
     block(b,td,-23.412,-3.171,9.492,2.194,.167,H,'tdmarble')
-    hall.redwall(td(-18.646,-2.151),td(-28.234,-2.048),4,top=H)
+    hall.redwall(td(-18.646,-2.151),td(-28.234,-2.048),top=H,observed=True)
     for p,q in [((-65,13),(-40.778,-.4)),((-35.489,-1.),(-5.541,3.229))]:
         b.band(td(*p),td(*q),5.163,.028,.103,'paving')
     b.solid(td.poly((-63.577,-33.098),(-65.835,-23.412),(-58.027,4.311),(-35.672,6.351),(-22.229,1.777),(-22.183,-2.772),(-43.053,-2.144)),.008,.083,'apron')

@@ -272,6 +272,10 @@ def cameras(sc):
         decai_views(camera)
         from transport_hall import transport_views
         transport_views(camera)
+        from promenade import views as promenade_views
+        promenade_views(camera)
+        from youyuan_lobby import views as lobby_views
+        lobby_views(camera)
     sc.camera=main
     return main
 def setup_view(sc,cam):

@@ -1,11 +1,11 @@
 const normal=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s·，。\-号栋楼馆]/g,'').replace(/圖/g,'图');
 const pad=n=>String(n).padStart(3,'0');
-export const preview=n=>'导览资源/thumb/'+pad(n)+'.jpg';
+export const preview=n=>globalThis.CAMPUS?.files?.['thumb/'+pad(n)+'.jpg']||'导览资源/thumb/'+pad(n)+'.jpg';
 export function viewsDialog(panel,D,H,ic,onView,onPlace){
   const P=D.places,V=D.views;
   const inside=new Set(D.routes.find(c=>c.id==='inside').views);
   const blue=new Set(D.routes.find(c=>c.id==='blue').views);
-  const recommendations=[26,144,414,415,413,202,401,410,408,383,387,389,391,390,17,22,72,380,381,368,367,80,237,350,351,360,364,375,376,355,224,282,153,53,201,278,317,347,30,334,243];
+  const recommendations=[26,523,144,519,414,529,520,517,433,527,415,413,202,401,410,408,383,387,389,391,390,17,22,72,380,381,368,367,80,237,350,351,360,364,375,376,355,224,282,153,53,201,278,317,347,30,334,243];
   const picks=[...new Set([...recommendations,...D.routes[0].views])].filter(n=>V[n]);
   const routes=['inside','people','water','study','life','arts','play','blue','air','entrance','institutes'].map(k=>D.routes.find(r=>r.id===k)).filter(Boolean);
   const frames=Object.values(V);
@@ -37,9 +37,9 @@ export function viewsDialog(panel,D,H,ic,onView,onPlace){
     const cut=list.slice(next,next+24);
     const html=cut.map(n=>{
       const v=V[n];
-      const label=n===38?'修缮前':n===100?'临时展陈':blue.has(n)?'暮色':inside.has(n)?'室内':v.sun?.[1]?'斜阳':v.ortho?'鸟瞰':'';
+      const label=n>=529&&n<=536?'筹建方案':n===38?'修缮前':n===100?'临时展陈':blue.has(n)?'暮色':inside.has(n)?'室内':v.sun?.[1]?'斜阳':v.ortho?'鸟瞰':'';
       return `<button type="button" class="sp-thumb" data-view="${n}"${n===current?' aria-current="true"':''}>
-       <span class="sp-frame"><img src="${preview(n)}" alt="" decoding="async" loading="lazy"><span class="sp-vnum">${pad(n)}</span>${label?'<!----><span class="sp-vtype">'+label+'</span>':''}</span>
+       <span class="sp-frame"><img src="${preview(n)}" alt="" decoding="async" loading="lazy"><span class="sp-vnum">${pad(n)}</span>${label?'<span class="sp-vtype">'+label+'</span>':''}</span>
        <span class="sp-vtitle">${H(v.title)}</span>
       </button>`;
     }).join('');

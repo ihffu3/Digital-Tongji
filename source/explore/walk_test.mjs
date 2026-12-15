@@ -2,7 +2,7 @@
 // scene packets. Optional --long repeats a long walk under --expose-gc.
 // No draw calls, production tests, or model files are modified.
 import assert from 'node:assert/strict';
-import {createWalker} from './ground.js';
+import {createWalker,landingRadius} from './ground.js';
 import {readFile} from "node:fs/promises";
 
 const root=new URL('../../',import.meta.url);
@@ -29,7 +29,7 @@ async function loadPackets(which=packets) {
  return db;
 }
 function options(view,settings={}){
- return {inside:indoor.has(view.id),key:view.site,height:1.64,radius:4,era:[185,479,480,500].includes(view.id)?185:[323,324].includes(view.id)?323:[38,100].includes(view.id)?view.id:0,...settings};
+ return {inside:indoor.has(view.id),key:view.site,height:1.64,radius:landingRadius(indoor.has(view.id)),era:[185,479,480,500].includes(view.id)?185:[323,324].includes(view.id)?323:[38,100].includes(view.id)?view.id:0,...settings};
 }
 function v3(a){return {x:a[0],y:a[1],z:a[2]}}
 const xyz=(o,d=3)=>o?[o.x,o.y,o.z].map(v=>Math.round(v*10**d)/10**d):'-';
@@ -52,7 +52,7 @@ for(const id of indoor){
  const p=foot(id);
  assert.ok(p,'No nearby landing for indoor view '+id);
  const eye=v3(scene.views[id].eye);
- assert.ok(dist(eye,p)<=4.001&&p.z<=eye.z,'Unsafe landing for '+id);
+ assert.ok(dist(eye,p)<=(id===209?5.001:4.001)&&p.z<=eye.z,'Unsafe landing for '+id);
  const m=options(scene.views[id]);
  const movement=[[.5,0],[-.5,0],[0,.5],[0,-.5]].map(d=>dist(p,walker.move(p,...d,m)));
  assert.ok(Math.max(...movement)>.12,'No exit near '+id);
@@ -87,7 +87,8 @@ const doors=[
  ['24',[-135.256,462.832,.810],[-138.556,462.798,.810]],
  ['23',[-145.076,332.326,.267],[-142.372,330.435,.266]],
  ['26',[-276.791,485.868,.587],[-279.616,487.573,.595]],
- ['27',[-343.210,388.883,.267],[-346.022,390.609,.273]]
+ ['27',[-343.210,388.883,.267],[-346.022,390.609,.273]],
+ ['55',[396.9944,144.6644,.1799],[399.7639,142.8701,.1799]]
 ];
 for(const [key,ext,int] of doors){
  for(const inside of [false,true]){
@@ -165,6 +166,26 @@ function path(label,points,level,settings={},report=true){
    up+'/'+down+' steps','CPU ms mean/p95/p99/max',[(mtime/cost.length).toFixed(3),q(.95),q(.99),q(1)].join('/'));
  }
  return {p,length,min,max,up,down};
+}
+// The theatre has stairs on both sides of the seating. The return flights
+// lead to the booth, 4 m above the rehearsal floor, with no teleports.
+const theatre=(u,v)=>[-378.06304-.007102*u-.999975*v,82.19812+.999975*u-.007102*v];
+approx(foot(209).z,5.061,.015,'Basketball seats on the 12th row, not the court below');
+approx(foot(320).z,3.727,.015,'Youyuan gallery above the front desk');
+const bank=foot(531);
+approx(bank.z,1.718,.012,'Stair instead of a chair or the floor below');
+assert.ok(dist(bank,v3(theatre(21.154,6.441)))<.08,'Landing in the side aisle');
+for(const sign of [-1,1]){
+ const first=theatre(15.3,6.92*sign),landing=theatre(22.84,6.92*sign),booth=theatre(22.84,1.44*sign);
+ const route=path('Theatre '+sign,[first,landing,booth,landing,first],.198,{inside:true,key:'21'});
+ approx(route.max,4.211,.012,'Theatre booth');
+ assert.equal(route.up,22);
+ assert.equal(route.down,22);
+}
+for(const [id,z] of [[517,.149],[519,.062],[521,.113],[523,.092],[526,.18],[527,3.727],[529,.198],[534,4.211]]){
+ const f=foot(id,{radius:0});
+ assert.ok(f,'No landing at '+id);
+ approx(f.z,z,.012,'New landing '+id);
 }
 const gate=[[-160.754,-241.308],[-155.49,-232.172],[-154.416,-226.216],[-150.152,-221.968],[-144.672,-220.097],[-134.722,-211.818],[-134.956,-210.625],[-119.135,-189.058],[-113.946,-191.859],[-107.119,-186.099],[-101.232,-176.804],[-98.989,-166.289],[-93.637,-160.239],[-90.676,-156.204],[-85.433,-154.885]];
 const butterfly=[[-279.25,33.41],[-266.947,24.02095],[-254.64,14.63]];

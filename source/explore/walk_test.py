@@ -64,11 +64,11 @@ def desktop(p):
     stationary('return to exact orbit',before,done(p))
     p.keyboard.press('r')
     ids=p.locator('[data-start]').evaluate_all('es=>es.map(x=>Number(x.dataset.start))')
-    check('distinct stops',len(ids)>=46 and len(set(ids))==len(ids))
+    check('distinct stops',len(ids)>=52 and {517,519,521,527,529,905}.issubset(ids) and len(set(ids))==len(ids))
     p.locator('[data-section-id="1"]').click()
     check('filter entrances',p.locator('[data-start]:visible').count()==20)
     p.locator('[data-section-id="2"]').click()
-    check('filter stairs',p.locator('[data-start]:visible').count()==4)
+    check('filter stairs',p.locator('[data-start]:visible').count()==5)
     p.keyboard.press('Escape')
     check('dialog restores focus',p.evaluate("document.activeElement.id")== 'spScene')
     for id in ids:

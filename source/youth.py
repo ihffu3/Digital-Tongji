@@ -69,23 +69,40 @@ def sofa(b,u,x,y,z,n=2,angle1=0):
         piece(b,r,v,.279,.696,.174,z+.301,.598,'yucscarlet')
         if HI:
             oval(b,r(v,.233,z+.642),(.41,.108,.271),'yucbrick',9,6,r.t)
-def floor_centre(b,u,t,y0,y1,w):
+def floor_centre(b,u,t,y0,y1,w,is_a):
     # Paving grid continuing into the white painted porch.
     p=lambda x,y,d,a,z,h,c:piece(b,u,x,y,d,a,z,h,c)
-    p(0,(y1+y0)/2,w+.13,y1-y0,-.021,.192,'yucgrey')
+    start=y0
+    if is_a:
+        # Keep the old pitch and every interior course. Only clip the
+        # exterior parts at the front reveal for the 7–8 entrance.
+        from youyuan_yard import REVEAL
+        start=REVEAL
+    p(0,(y1+start)/2,w+.13,y1-start,-.021,.192,'yucgrey')
     n=round(w/.846);nj=round((y1-y0)/.841)
     for i in range(n):
         for j in range(nj):
             x=w*((i+.5)/n-.5);y=y0+(y1-y0)*(j+.5)/nj
-            p(x,y,w/n-.007,(y1-y0)/nj-.007,.163,.017,'yucash' if (i-1)%3==0 and j%4==0 else 'yucwhite')
+            depth=(y1-y0)/nj-.007
+            if is_a and y-depth/2<start:
+                top=y+depth/2
+                if top<=start+.0005:
+                    continue
+                depth=top-start
+                y=(top+start)/2
+            p(x,y,w/n-.007,depth,.163,.017,'yucash' if (i-1)%3==0 and j%4==0 else 'yucwhite')
     holes=union(u.r(s*(w*.25+1.626),8.624,(w*.5-3.486),5.718) for s in (-1,1))
     holes=holes|u.r(0,-t,w+2.,3.331)
     b.solid(u.r(0,0,w,t*2)-holes,3.482,.201,'yucwarm')
     b.solid(u.r(0,0,w-.116,t*2-.191)-holes,3.683,.044,'yucgrain')
-    p(0,0.,w+.412,t*2+.375,7.299,.242,'yuccoal')
-    p(0,-t+.631,w,2.374,7.245,.077,'yucwarm')
-    p(0,0.,w+.417,t*2+.38,7.541,.272,'yucwall')
-    p(0,0.,w-.367,t*2-.469,7.817,.055,'yucdeck')
+    if is_a:
+        from youyuan_lobby import roof
+        roof(b,u,t,w)
+    else:
+        p(0,0.,w+.412,t*2+.375,7.299,.242,'yuccoal')
+        p(0,-t+.631,w,2.374,7.245,.077,'yucwarm')
+        p(0,0.,w+.417,t*2+.38,7.541,.272,'yucwall')
+        p(0,0.,w-.367,t*2-.469,7.817,.055,'yucdeck')
     for y in [y0+3.781,y0+8.43,y0+13.311,y1-4]:
         p(0,y,w,.173,3.226,.274,'yucwarm')
         for x in [-3.24,0,3.24]:
@@ -337,8 +354,11 @@ def service(i):
         walkway(b,u(-l*.5-.413,0),u(l*.5+.413,0),d,3.873)
     elif i in (A,B):
         a=YU_AX[i];t=l*.5
-        floor_centre(b,a,t,-t,t,d)
-        front(b,a,t,d,i==A)
+        floor_centre(b,a,t,-t,t,d,i==A)
+        if i==A:
+            from youyuan_lobby import facade78
+            facade78(b,a,t,d,GROUP)
+        else:front(b,a,t,d,False)
         reception(b,a,t,d,i==A)
         if i==A:
             creative(b,a);bench(b,a)
@@ -358,7 +378,7 @@ def service(i):
 def views(cam):
     a=YU_AX[A];v=YU_AX[B]
     cam('317 友园 · 青年社区中心',a(-.23,-21.373,1.548),a(.063,-10.414,3.791),0,21.725)
-    cam('318 友园 · 黄色立柱',a(.169,-6.646,1.635),a(.136,3.423,1.638),0,18.862)
+    cam('318 友园 · 黄色立柱',a(.169,-4.772,1.635),a(.136,3.423,1.638),0,18.862)
     cam('319 友园 · 手作台',a(.399,.686,1.642),a(5.118,.675,1.583),0,25.917)
     cam('320 友园 · 窗边阶梯座',a(5.13,-9.077,5.426),a(-1.281,-2.564,4.514),0,17.299)
     cam('321 友园 · 公共研讨区',a(-4.657,2.619,5.468),a(.602,-4.128,4.897),0,18.127)

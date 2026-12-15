@@ -2,7 +2,7 @@
 from terrain import *
 import weather
 palette("""
-gateplaza=a69887 gateband=847c73 gatelight=b0aaaa
+gateplaza=a69887 gateband=8c8a84 gatelight=b5b1ad
 blackstone=373539 bluestone=514e4c steelbar=b3b9b3 grail=979b9d brickgrey=675e56
 ochrestone=b89464 darkseam=694529
 blade_cut=93a637 blade_star=5a832d blade_light=b0b745 blade_deep=3c6325
@@ -220,25 +220,8 @@ def university_bridge():
             for j in range(40):b.block(a(u,-42.9+j*.581),.12,.13,.4,.73,'cement',t)
     floorplan=(circ(entrance,26.27,96)|a.r(0,-22.5,44.6,45))&site
     floorplan=(floorplan&dry)|(a.r(0,-31.5,44.6,26.61))
-    b.plane(floorplan,.141,'gateplaza')
-    b.plane(circ(entrance,12.37,96),.143,'gateband')
-    b.plane(ring(entrance,12.47,.23,96),.144,'bluestone')
-    b.plane(ring(entrance,8.09,.14,96),.144,'bluestone')
-    b.plane(ring(entrance,6.5,.11,96),.144,'bluestone')
-    for i in range(48):
-        u=t+i*pi/24
-        b.band(shift(entrance,6.13,u),shift(entrance,12.37,u),.024,.144,.002,'polished')
-    for s in (-1,1):
-        for j in range(3):
-            off=s*(13.4+4.1*j)
-            b.plane((a.r(off,-20,.376,90)&floorplan),.144,'gatelight')
-        for k in (-4.15,4.15):
-            b.block(a(s*5.7+k,-31.45),.22,26.5,.145,.004,'chalk',t)
-    for j in range(13):
-        y=-43+j*4.14
-        b.plane((a.r(0,y,50,.325)&floorplan)-circ(entrance,12.47),.145,'gatelight')
-    for j in [-3,-2,-1,0,1,2,3]:
-        b.plane((a.r(j*4.15,-14.01,.273,76.)&floorplan)-circ(entrance,12.48),.1451,'gatelight')
+    from promenade import entry_paving
+    entry_paving(b,a,floorplan)
     f=a(0,-52.8)
     b.plane(circ(f,18.53),.13,'paving2')
     b.plane(circ(f,15.9),.132,'paving')

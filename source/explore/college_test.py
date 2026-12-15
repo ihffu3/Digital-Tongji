@@ -51,6 +51,8 @@ def preset(p,touch):
     info=E("""()=>['25','22','58'].map(k=>CAMPUS.places[k])""")
     check(label+'view counts',len(info[0]['views'])==17 and len(info[1]['views'])==9)
     check(label+'site names','南侧连接体' in info[2]['name'] and '14 米' in info[1]['remark'])
+    check(label+'main block and annex',info[1]['floor']==6 and info[1]['height']==22
+          and 'D6' in info[1]['sources'] and '位置待核' in info[1]['remark'])
     check(label+'height from public data',abs(info[0]['xy'][2]-23.65)<.001)
     p.close()
 

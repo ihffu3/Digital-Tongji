@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {District} from './lod.js';
+import {landingRadius} from './ground.js';
 import {walkerCamera,eyeHeight} from './walker_camera.js';
 import {roomOrbit} from './interior.js';
 import {bakeCanopies} from './canopy.js';
@@ -311,7 +312,7 @@ export function makeStage(canvas,manager,core,events){
     lamps.scale.value=dispH*1.2;
     const aa=!busy&&!soft&&!low?Math.min(renderer.capabilities.maxSamples,4):0;
     const samples=busy||db.running||low||soft||coarse&&!hq?1:hq?(coarse?5:9):5;
-    const stats=pp.apply(scene,cam,dispW,dispH,aa,samples,cursor.d<148||mode.inside||eye.z<41);
+    const stats=pp.apply(scene,cam,dispW,dispH,aa,samples,cursor.d<148||mode.inside||eye.z<41,db.skippedTrees);
     events.display(cursor,cam,mode,W,H,{...stats,id:stateID,busy,soft,light,detail:db.loaded.size,eye});
     if(!busy&&!db.running){
       const keep=still;still=[];
@@ -629,7 +630,7 @@ export function makeStage(canvas,manager,core,events){
     const valid=()=>run&&id===stateID&&alive();
     const {eye,az,tilt,inside,key}=spec;
     const pose=await trail.land(eye,{...spec.options,inside:inside||spec.raised||spec.surface&&eye.z>eyeHeight+2.65,key,isolate:false,cut:165,
-      train:false,era:spec.era||0,radius:spec.radius??4},valid);
+      train:false,era:spec.era||0,radius:spec.radius??landingRadius(inside)},valid);
     if(!valid())return 'cancel';
     if(!pose||spec.surface&&Math.abs(pose.z-eye.z)>.58)return 'blocked';
     const destination={...lensHome,d:6,az,tilt,fov:spec.fov||65,ortho:false};

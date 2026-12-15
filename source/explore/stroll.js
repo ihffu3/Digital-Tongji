@@ -11,7 +11,7 @@ const entrances=[
   [499,'宁远馆',[-276.791,485.868,.587],[-279.616,487.573,.595],[-.8561,.5168]],
   [502,'致臻楼',[-343.210,388.883,.267],[-346.022,390.609,.273],[-.8523,.5230]],
   [330,'菜鸟驿站',[491.6836,311.159,0.1399],[491.9763,307.872,0.1599],[0.088683,-0.99606]],
-  [317,'友园青年中心',[395.1548,145.2593,0.1799],[397.9243,143.465,0.1799],[0.83925,-0.543746]],
+  [317,'友园青年中心',[396.9944,144.6644,0.1799],[399.7639,142.8701,0.1799],[0.83925,-0.543746]],
   [322,'友园9–10号楼',[426.7289,223.2807,0.1799],[429.9659,222.639,0.1799],[0.980913,-0.194448]],
   [344,'西北风味餐厅',[275.4837,312.2963,0.301],[275.1292,315.5772,0.564],[-0.10742,0.994214]],
   [261,'夏菽苑北门',[660.6792,-153.806,0.082],[658.8568,-156.5572,0.196],[-0.552228,-0.833693]],
@@ -27,23 +27,28 @@ const entrances=[
 ];
 
 const sections=[
-  ['校园漫步',[[17,'南门校名石'],[20,'嘉园广场'],[29,'林间砖廊'],[26,'蝴蝶桥'],
+  ['校园漫步',[[517,'大学桥步行口'],[17,'南门校名石'],[20,'嘉园广场'],[519,'水中三重门'],[29,'林间砖廊'],[521,'中央大道树荫'],[26,'蝴蝶桥'],
     [22,'栋梁路'],[27,'蟠龙广场'],[414,'仰望星空'],[412,'通达花园'],[235,'艺嘉东廊'],[394,'同耕小园']]],
   ['楼宇入口',entrances.map(([id,name])=>[id,name])],
-  ['走楼梯',[[901,'嘉图折返楼梯'],[902,'复楼螺旋楼梯'],[903,'德才馆直梯'],[904,'体育中心外阶']]],
+  ['走楼梯',[[901,'嘉图折返楼梯'],[902,'复楼螺旋楼梯'],[903,'德才馆直梯'],[904,'体育中心外阶'],[905,'实验剧场侧梯']]],
   ['室内推绘',[[138,'嘉图共享大厅'],[144,'高层阅览区'],[202,'泳馆标准池'],[347,'西北风味餐厅'],
     [426,'德才馆门厅'],[451,'开物馆中庭'],[466,'智信馆门厅'],[482,'宁远馆车展'],
-    [493,'窗前的钢琴'],[506,'致臻楼门厅'],[510,'实训大厅'],[515,'激光切割机房']]]
+    [493,'窗前的钢琴'],[527,'友园阶梯座'],[529,'X 媒体实验室 · 方案'],[506,'致臻楼门厅'],[510,'实训大厅'],[515,'激光切割机房']]]
 ];
-// The four starts below are new walkable landings. They are independent
+// The following starts are new walkable landings. They are independent
 // of the still catalogue, including the stairs seen from other elevations.
 const stairs=new Map([
   [901,['0',[-176.9639,232.1004,1.095],[-.827081,.562083],true,'沿楼梯直行，到平台后向右折返。']],
   [902,['13',[141.252844,116.180800,.1831],[-.813980,.580893],true,'向前约四米，沿内圈持续向左转。']],
   [903,['25',[-238.626,344.136,.217],[-.879748,.47544],true,'沿直梯向前走，25 级后到达上层平台。']],
-  [904,['34',[178.478,552.078,.138],[-.213,.977],false,'沿彩绘台阶直行，到上层平台后向左转。']]
+  [904,['34',[178.478,552.078,.138],[-.213,.977],false,'沿彩绘台阶直行，到上层平台后向左转。']],
+  [905,['21',[-385.09152,97.44859,.198],[-.007102,.999975],true,'直上 10 级，到平台中央右转，再上 12 级到控制室。']]
 ]);
 const featured=new Map(sections.flatMap(([,stops])=>stops));
+function walkPreview(id){
+  const key='walk/'+String(id).padStart(3,'0')+'.jpg';
+  return globalThis.CAMPUS?.files?.[key]||'导览资源/'+key;
+}
 const v3=([x,y,z])=>({x,y,z});
 const level=t=>Math.max(-.46,Math.min(.45,t));
 
@@ -65,7 +70,7 @@ export function stroll({panel,V,P,insideSet,H,ic,engine,active,snapshot,prepare,
   function choose(){
     if(!stops.children.length){
       stops.innerHTML=sections.map(([group,views],i)=>`<section data-section="${i}"><h3>${group}</h3><div class="sp-start-grid">${views.map(([id,name])=>
-        `<button type="button" data-start="${id}"><img src="导览资源/walk/${String(id).padStart(3,'0')}.jpg" alt="" loading="lazy" decoding="async"><span>${H(name)}</span></button>`).join('')}</div></section>`).join('');
+        `<button type="button" data-start="${id}"><img src="${walkPreview(id)}" alt="" loading="lazy" decoding="async"><span>${H(name)}</span></button>`).join('')}</div></section>`).join('');
     }
     for(const item of stops.querySelectorAll('[data-start]')){
       if(+item.dataset.start===anchor&&engine().mode.grounded)item.setAttribute('aria-current','location');
@@ -104,7 +109,7 @@ export function stroll({panel,V,P,insideSet,H,ic,engine,active,snapshot,prepare,
     const {eye,mode,cursor,chosen,current}=s;
     const interior=mode.inside;
     if(interior||(!cursor.ortho&&eye[2]>-3.7&&(eye[2]<7||mode.walk&&eye[2]<116))){
-      return {id:current,eye:v3(eye),key:mode.key,az:cursor.az,tilt:level(cursor.tilt),inside:interior,era:mode.era,radius:eye[2]<7?4:10};
+      return {id:current,eye:v3(eye),key:mode.key,az:cursor.az,tilt:level(cursor.tilt),inside:interior,era:mode.era,radius:eye[2]<7?undefined:10};
     }
     if(!chosen||chosen==='overview')return preset(17);
     const pick=entrances.find(([id])=>V[id].site===chosen)?.[0]||

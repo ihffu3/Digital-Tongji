@@ -168,23 +168,29 @@ def lounge(b,c,z,wood=False):
     b.cyl(c(-.637,.162),.042,z+.784,.183,'facair',12)
     b.cyl(c(-.637,.162),.043,z+.967,.049,'facwire',12)
 class Tongda(School):
-    def redwall(self,p,q,n=5,z0=.334,top=21.58):
+    def redwall(self,p,q,n=5,z0=.334,top=21.58,*,observed=False):
         l=dist(p,q);k=max(1,round(l/3.796));pitch=l/k
         b=self.b;a=Axis(p,angle(p,q));H=(top-z0)/n
-        for j in range(n):
-            z=z0+H*j
+        if observed:
+            from transport_hall import front_bays
+            bays=front_bays(z0,top)
+        else:
+            bays=[(z0+H*j,H) for j in range(n)]
+        for j,(z,H) in enumerate(bays):
+            # Leave a clear arris under the granite spandrel on partial bays.
+            scale=(H-.614)/(1.108+2.514) if observed else 1.
             b.band(p,q,.381,z,H-.073,'oldbrick',-.16,.021)
             b.band(p,q,.473,z+H-.547,.581,'facgranite',.028,.236)
             for i in range(k):
                 x=(i+.5)*pitch
                 b.block(a(x-pitch*.5,-.218),.457,.524,z,H,'facgranite',a.t)
-                b.block(a(x,-.204),pitch*.719,.114,z+1.108,2.514,'facshade',a.t)
-                b.block(a(x,-.27),pitch*.672,.078,z+1.17,2.364,['facglass4','facglass','facglass5','facglass2'][(i*37+j*3)%4],a.t)
-                b.block(a(x,-.345),.074,.101,z+1.19,2.372,'facwire',a.t)
+                b.block(a(x,-.204),pitch*.719,.114,z+1.108*scale,2.514*scale,'facshade',a.t)
+                b.block(a(x,-.27),pitch*.672,.078,z+1.17*scale,2.364*scale,['facglass4','facglass','facglass5','facglass2'][(i*37+j*3)%4],a.t)
+                b.block(a(x,-.345),.074,.101,z+1.19*scale,2.372*scale,'facwire',a.t)
                 if HI:
-                    for dz in [1.131,2.908]:b.block(a(x,-.354),pitch*.693,.096,z+dz,.063,'facwire',a.t)
-                    if (2*j+i*13)%7==4:b.block(a(x+pitch*.196,-.39),.663,.119,z+1.129,1.732,'facglass8',a.t)
-        b.block(a(l-.082,-.217),.467,.492,z0,H*n,'facgranite',a.t)
+                    for dz in [1.131,2.908]:b.block(a(x,-.354),pitch*.693,.096,z+dz*scale,.063,'facwire',a.t)
+                    if (2*j+i*13)%7==4:b.block(a(x+pitch*.196,-.39),.663,.119,z+1.129*scale,1.732*scale,'facglass8',a.t)
+        b.block(a(l-.082,-.217),.467,.492,z0,top-z0,'facgranite',a.t)
     def tall(self,p,q,levels=4,m='facpost',h=17.416):
         a=Axis(p,angle(p,q));b=self.b;l=dist(p,q);n=max(1,round(l/1.795))
         b.band(p,q,.17,.281,h,m,.0,.061)
@@ -207,7 +213,7 @@ class Tongda(School):
         b=self.b;a=self.a
         from transport_hall import northern_hall
         northern_hall(self)
-        # The 5-storey teaching wing, its open central triangle and the setback at the entrance.
+        # T8 and T9 document six levels. Only the visible frontage is re-divided.
         f=a.poly((-40.279,-1.694),(38.764,-3.296),(-2.039,-68.621),(-12.934,-61.877),(15.944,-15.151),
                  (-17.612,-15.477),(-26.348,-29.954),(-19.555,-34.133),(-30.476,-51.655),(-60.031,-33.134))
         from transport_hall import hollows
@@ -220,8 +226,9 @@ class Tongda(School):
         parapet(b,f,21.953,.376,.192,'facgranite')
         rooftop_grid(b,f,21.971,self.t,4.754)
         for u,v in [((37.863,-4.812),(-2.039,-68.621)),((15.944,-15.151),(-17.612,-15.477)),((-19.211,-17.844),(-25.867,-29.404)),
-                    ((-12.931,-61.881),(15.944,-15.151)),((-18.642,-2.161),(38.699,-3.284)),((-26.37,-29.94),(-19.555,-34.133))]:
+                    ((-12.931,-61.881),(15.944,-15.151)),((-26.37,-29.94),(-19.555,-34.133))]:
             self.redwall(a(*v),a(*u))
+        self.redwall(a(38.699,-3.284),a(-18.642,-2.161),observed=True)
         for x,y in [(5.438,-8.856),(20.339,-8.746),(-30.112,-29.788)]:
             vent(b,a(x,y),self.t,21.979,5.632,2.033,1.66)
         self.block(-15.995,-8.323,4.867,7.887,21.956,1.749,'facstone2')
@@ -317,7 +324,7 @@ def further(cam):
     cam('171 通达馆 · 交通学院',td(-22.264,-81.616,1.424),td(-6.351,-60.395,3.902),0,22.876)
     cam('172 通达馆 · 开放自习区',td(-14.472,-3.872,5.916),td(-14.348,-10.329,5.995),0,25.121)
     cam('173 通达馆 · 三角庭院',td(74.371,-91.741,79.717),td(-5.788,-.846,8.021),0,35.37)
-    cam('174 通达馆 · 五层连廊',td(-51.937,10.952,1.756),td(-34.44,-8.224,9.137),0,18.261)
+    cam('174 通达馆 · 高架横廊',td(-51.937,10.952,1.756),td(-34.44,-8.224,9.137),0,18.261)
     from kaiwu_east import views as kaiwu_views
     kaiwu_views(cam)
     cam('180 德才馆 · 材料学院',dc(-39.715,-31.627,11.874),dc(-9.534,-3.637,10.236),0,28.379)

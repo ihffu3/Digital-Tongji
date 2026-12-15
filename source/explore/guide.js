@@ -36,16 +36,19 @@ const P=D.places,V=D.views,sites=Object.values(P),buildings=sites.filter(v=>v.re
 const album=[{id:'all',name:'全部',views:numbers},...D.routes];
 const pad=n=>String(n).padStart(3,'0');
 const clock=t=>[Math.floor(t/60),Math.floor(t%60)].map(k=>String(k).padStart(2,'0')).join(':');
-const photoURL=(i,big=false)=>V[i].preview||`${big&&V[i].hi?'精选':'图集'}/${pad(i)}.jpg`;
+const photoURL=(i,big=false)=>D.files?
+  D.files[(i<=2||big&&!D.compact?'gallery/':'thumb/')+pad(i)+'.jpg']:
+  V[i].preview||`${big&&V[i].hi?'精选':'图集'}/${pad(i)}.jpg`;
 const short=p=>p.name.split(' · ')[0];
-const noteId=n=>n===501?'按竣工照片取景':n===502?'按参观合照取景':
+const noteId=n=>V[n]?.note||(n===501?'按竣工照片取景':n===502?'按参观合照取景':
   n>=510&&n<=513?'按两组参观照片推绘':n===514||n===515?'课程与设备位置示意':
   n===499?'2026 年 5 月院门':n===500?'同位旧字牌推绘':[185,479,480].includes(n)?'较早的 AUTO 草坪字牌':
   n===482||n===188||n===189||n===334||n===335||(n>=488&&n<=491)?'按 2023 年车展推绘':
   n>=492&&n<=496?'按历年展示厅照片推绘':
-  n===323||n===324?'2025 年花园示意':n>=390&&n<=395?'2026 年 5 月种植活动推绘':n===387||n===389?'同一低枝的微距推绘':n===386||n===388?'按 2023 年花季推绘':n===27||n===383||n===384?'轮廓据照片，孔道推绘':n>=380&&n<=382?'水鸟情景推绘':n===376||n===377?'餐厅布局推绘':n===375||n===378?'招牌简化':n>=360&&n<=362?'按 2021 年照片推绘':n>=363&&n<=365?'按 2022 年照片推绘':n===366?'走廊位置推绘':n===38?'秋谷苑修缮前':n>=336&&n<=341?'秋谷苑修缮后':n>=344&&n<=347?'餐厅位置推测':n===100?'2021 年临时花坛布置':n>=223&&n<=225?'2020 年样车场景':n>=249&&n<=252?'样板间示意':n===201||n===205||n===207?'开顶展示':'';
+  n===323||n===324?'2025 年花园示意':n>=390&&n<=395?'2026 年 5 月种植活动推绘':n===387||n===389?'同一低枝的微距推绘':n===386||n===388?'按 2023 年花季推绘':n===27||n===383||n===384?'轮廓据照片，孔道推绘':n>=380&&n<=382?'水鸟情景推绘':n===376||n===377?'餐厅布局推绘':n===375||n===378?'招牌简化':n>=360&&n<=362?'按 2021 年照片推绘':n>=363&&n<=365?'按 2022 年照片推绘':n===366?'走廊位置推绘':n===38?'秋谷苑修缮前':n>=336&&n<=341?'秋谷苑修缮后':n>=344&&n<=347?'餐厅位置推测':n===100?'2021 年临时花坛布置':n>=223&&n<=225?'2020 年样车场景':n>=249&&n<=252?'样板间示意':n===201||n===205||n===207?'开顶展示':'');
 function img(i,urgent=false,informative=false){
-  return `<img src="${photoURL(i)}" loading="${urgent?'eager':'lazy'}" decoding="async" alt="${informative?H(V[i].title)+'，三维重建':''}" draggable="false">`;
+  const src=!urgent&&D.thumbs&&!D.files?'导览资源/thumb/'+pad(i)+'.jpg':photoURL(i);
+  return `<img src="${src}" loading="${urgent?'eager':'lazy'}" decoding="async" alt="${informative?H(V[i].title)+'，三维重建':''}" draggable="false">`;
 }
 const clean=s=>String(s??'').toLowerCase().normalize('NFKC').replace(/[\s·•()（）_/，。—–-]/gu,'');
 const plText=p=>clean([p.name,p.alias,p.group,p.reg,p.sources].join(' '));
@@ -338,7 +341,7 @@ function showImage(n){
   const v=V[n];if(!v)return;
   state.camera=n;viewer.i=viewer.ids.indexOf(n);
   viewer.z=1;viewer.x=viewer.y=0;
-  const title=V[n].preview?'机位预览':noteId(n);
+  const title=V[n].preview&&!D.files?'机位预览':noteId(n);
   $('#photoId').textContent=`Nº ${pad(n)}`;
   $('#photoTitle').textContent=v.title+(title?' · '+title:'');
   $('#dims').textContent='';
@@ -346,7 +349,7 @@ function showImage(n){
   const src=photoURL(n,true);
   const token=++viewer.token;
   frame.alt=`${v.title}，三维复原，第 ${pad(n)} 号机位`;
-  frame.onload=()=>{if(viewer.token===token)$('#dims').textContent=`${frame.naturalWidth} × ${frame.naturalHeight} px`};
+  frame.onload=()=>{if(viewer.token===token)$('#dims').textContent=`${frame.naturalWidth} × ${frame.naturalHeight} px${D.compact&&n>2?' · 预览图':''}`};
   frame.onerror=()=>{if(v.hi&&frame.getAttribute('src')!==photoURL(n)){frame.src=photoURL(n);$('#original').href=photoURL(n)}else $('#dims').textContent='此画面暂不可用'};
   frame.src=src;$('#original').href=src;
   all('.turn').forEach(b=>b.hidden=viewer.ids.length<=1);
@@ -393,10 +396,10 @@ let srcSet=Object.keys(D.sources);
 function mountReferences(p){
   const locations=`<h3>如何读这座校园</h3><p>全校外部模型由公开数据和照片重建。地图上的轮廓由建筑基底、主体高度和 Blender 相机投影生成。轮廓适合找楼，边缘不会逐一贴合挑檐、斜屋顶与连廊。</p>
   <h3>时间与精度</h3><p>总图结合校方地图、OpenStreetMap 和 Esri 卫星资料。参考卫星样点的拍摄日期为 2025 年 5 月 2 日，部分楼栋采用后续建成资料。卫星元数据中的 0.34 米是源影像分辨率，不能代表定位精度。建筑高度按公开资料、照片或层数分别取值。</p>
-  <p>室内选取有公开依据的代表性空间。未见图纸的分隔、植被、人物和灯光含推演。第 038 号机位保留秋谷苑修缮前外观，336 至 341 号展示改造后的建筑。西北风味餐厅的具体位置与进深按照片推测。第 100 号机位展示 2021 年临时布置，第 223 至 225 号展示 2020 年磁浮样车。该模型适合观察校园形态，不可用作施工或导航依据。</p>
-  <h3>文件与操作</h3><p>双击项目根目录的“打开嘉定校区.cmd”，在 Blender 三维视图的“嘉定”侧栏按编号选镜。在三维沙盘中打开“选择视角”，可以从 001 至 ${pad(views.length)} 号机位自由观察。<a href="楼宇索引.csv" download>下载楼宇索引</a>。</p>
-  <p>沙盘支持拖动旋转、右键平移、滚轮缩放、双击拉近和按 Home 键复位。需要突出近景时，按 B 再点选主体。再按 B 恢复清晰。按 F 切换自由视角，用 W、A、S、D 移动，Q、E 降低或抬高视点。双击项目根目录的“打开三维校园.cmd”可用本机 Blender 计算当前视角的精细光影。图集均为三维重建效果图。</p><p>地图上可拖动、用滚轮缩放，或聚焦总图后用方向键移动、加减键缩放、Home 复位。按 / 搜索。大图可点击放大，左右键切换，Esc 退出。所有渲染画面都来自三维模型。</p>
-  <h3>资料署名</h3><p>地图与部分几何数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，遵循 ODbL 1.0。另参考同济大学、Esri / Vantor、Overture Maps、East Asian Buildings 及建筑摄影与研究资料。部分材质与环境光来自 Poly Haven。点击下列资料可联网查看原始页面。</p>`;
+  <p>室内选取有公开依据的代表性空间。未见图纸的分隔、植被、人物和灯光含推演。第 038 号机位保留秋谷苑修缮前外观，336 至 341 号展示改造后的建筑。西北风味餐厅的具体位置与进深按照片推测。惟新馆 529 至 536 号展示 X 媒体实验室的筹建方案，室内朝向和在楼中的位置未核实。第 100 号机位展示 2021 年临时布置，第 223 至 225 号展示 2020 年磁浮样车。该模型适合观察校园形态，不可用作施工或导航依据。</p>
+  <h3>文件与操作</h3><p>${D.files?'这份单文件沙盘可离线使用。'+(D.compact?'图集为预览尺寸，总图和三维模型保留原精度。':'图集内嵌原图。'):'双击项目根目录的“打开嘉定校区.cmd”，在 Blender 三维视图的“嘉定”侧栏按编号选镜。'}在三维沙盘中打开“选择视角”，可以从 001 至 ${pad(views.length)} 号机位自由观察。<a href="${D.files?.index||'楼宇索引.csv'}" download="楼宇索引.csv">下载楼宇索引</a>。</p>
+  <p>沙盘支持拖动旋转、右键平移、滚轮缩放、双击拉近和按 Home 键复位。需要突出近景时，按 B 再点选主体。再按 B 恢复清晰。按 F 切换自由视角，用 W、A、S、D 移动，Q、E 降低或抬高视点。${D.files?'在单文件版中按 G 步行或返回，按 R 选择起点。任意角度的 Blender 渲染需使用完整项目。':'双击项目根目录的“打开三维校园.cmd”可用本机 Blender 计算当前视角的精细光影。'}图集均为三维重建效果图。</p><p>地图上可拖动、用滚轮缩放，或聚焦总图后用方向键移动、加减键缩放、Home 复位。按 / 搜索。大图可点击放大，左右键切换，Esc 退出。所有渲染画面都来自三维模型。</p>
+  <h3>资料署名</h3><p>地图与部分几何数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>，遵循 ODbL 1.0。另参考同济大学、Esri / Vantor、Overture Maps、East Asian Buildings 及建筑摄影与研究资料。部分材质与环境光来自 Poly Haven。点击下列资料可联网查看原始页面。</p>${D.files?'<p><a href="'+D.files.credits+'" download="数字同济-资料与许可.txt">导出数据与软件署名</a> · <a href="https://github.com/ihffu3/Digital-Tongji" target="_blank" rel="noopener">获取项目和数据</a></p>':''}`;
   $('#approach').innerHTML=p?`<h3>${H(p.name)}</h3><p>${H(p.remark||p.note)}</p><button class="inline-act" data-act="about">查看所有建模资料 ${ic('right')}</button>`:locations;
   srcSet=p?p.refs:Object.keys(D.sources);
   srcInput.value='';renderRefs();
@@ -427,7 +430,8 @@ async function modulePage(name,key){
   if(!extra.has(name)){
     const job=new Promise((resolve,reject)=>{
       const s=document.createElement('script');
-      s.src=`导览资源/${name}.js`;
+      if(D.files)s.src=D.files[name+'.js'];
+      else s.src=`导览资源/${name}.js`;
       s.onerror=()=>reject(Error('本地组件不可用'));
       s.onload=()=>resolve(window['JIADING_'+name](plugin));
       document.head.append(s);

@@ -80,6 +80,10 @@ LIGHTS.update({185:(-41,False),186:(-143,False),187:(-84,False),188:(-96,False),
                488:(-78,False),489:(-96,False),490:(-96,False),491:(-96,False),492:(-47,False),493:(-42,False),
                494:(-42,False),495:(-42,False),496:(-46,False),497:(-77,False),498:(-32,True),499:(-37,False),500:(-37,False)})
 LIGHTS.update({501:(-172,False),502:(-84,False),503:(-103,False),504:(134,False),505:(-77,False),506:(-72,False),507:(-72,False),508:(-49,False),509:(96,False),510:(159,False),511:(159,False),512:(149,False),513:(153,False),514:(131,False),515:(163,False),516:(-109,True)})
+LIGHTS.update({517:(-119,False),518:(-86,False),519:(-58,False),520:(-82,False),521:(-111,False),522:(-95,False),
+               523:(137,False),524:(161,False),525:(146,False),526:(178,False),527:(153,False),528:(123,False)})
+LIGHTS.update({n:(-112,False) for n in range(529,537)})
+
 def daylight_height(view):
     if int(view) in (122,418):return 69.44
     if int(view) in (50,51,53,54,55,414):return 56.339

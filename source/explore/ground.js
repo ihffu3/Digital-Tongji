@@ -3,7 +3,7 @@
 // camera so interpolation cannot accumulate error on slopes and staircases.
 const STEP=.27, DROP=.34, R=.204, TOE=.132, CELL=.43, JOINT=.038;
 const PAD=TOE+JOINT, SEARCH=.91;
-const WATER=1, FLOOR=2, LAND=4, SHELL=8, BRIDGE=16, ROOM=32;
+const WATER=1, FLOOR=2, LAND=4, SHELL=8, BRIDGE=16, ROOM=32, OBSTACLE=64;
 // Material indices are packed into the upper byte by observe_export.py.
 const nonSolid=new Set([11,14,15,16]);
 const props=new Set(['street','cars','bikes','trees','hedges','reading','books','seats','furniture']);
@@ -36,7 +36,7 @@ function neighbourhood(data){
     rows[i+9]=minX;rows[i+10]=minY;rows[i+11]=minZ;
     rows[i+12]=maxX;rows[i+13]=maxY;rows[i+14]=maxZ;
     const u=bx-ax,v=by-ay,s=cx-ax,w=cy-ay,det=u*w-v*s;
-    if(det>1e-8&&type!==WATER){
+    if(det>1e-8&&!(type&(WATER|OBSTACLE))){
       const a=(bz-az)*w-(cz-az)*v,b=u*(cz-az)-s*(bz-az);
       if(a*a+b*b<=.48*det*det)type|=FLOOR;
     }
@@ -68,7 +68,9 @@ function neighbourhood(data){
       if(maxZ<lo||minZ>hi)continue;
       const material=r.col?.[t[j]]>>>24;
       if(nonSolid.has(material))continue;
-      add(ax,ay,az,bx,by,bz,cx,cy,cz,minX,minY,minZ,maxX,maxY,maxZ,material===1||material===13?WATER:kind);
+      const type=material===1||material===13?WATER:
+        r.obstacle||r.support?.[t[j]]===0?OBSTACLE:kind;
+      add(ax,ay,az,bx,by,bz,cx,cy,cz,minX,minY,minZ,maxX,maxY,maxZ,type);
     }
   }
   function instances(batch){
@@ -255,6 +257,8 @@ function floorSampler(patch){
 }
 
 
+// A camera centred over a seating bank can be 4–5 m from the side aisle.
+export const landingRadius=inside=>inside?5:4;
 export function createWalker(data){
   const patch=neighbourhood(data),floor=floorSampler(patch),hit=contact(patch);
   function supported(x,y,z){
@@ -276,7 +280,7 @@ export function createWalker(data){
   }
   function locate(eye,options={}){
     if(!eye||![eye.x,eye.y,eye.z].every(Number.isFinite))return null;
-    const {height=1.64,inside=false,radius=4}=options;
+    const {height=1.64,inside=false,radius=landingRadius(inside)}=options;
     if(!Number.isFinite(height)||height<=0)return null;
     const target=eye.z-height;
     const low=inside?target-5.2:-4.3;
@@ -284,7 +288,12 @@ export function createWalker(data){
     const prepare=(x,y,r)=>patch.prepare(x,y,r+SEARCH,low-.51,high+height+.115,options);
     const check=(x,y)=>{
       const z=floor(x,y,low,high,!inside);
-      if(z===-Infinity||hit(x,y,z+STEP+.002,z+height+.115)||!supported(x,y,z)||!landing(x,y,z))return null;
+      if(z===-Infinity)return null;
+      // An upper tread can sit above the search band, leaving the original
+      // slab below a solid bank of seats. Preserve a clear column to the
+      // indoor eye as well as clearance for a person at the new position.
+      const head=z+height+.115;
+      if(hit(x,y,z+STEP+.002,inside?Math.max(head,eye.z):head)||!supported(x,y,z)||!landing(x,y,z))return null;
       return {x,y,z};
     };
     prepare(eye.x,eye.y,0);

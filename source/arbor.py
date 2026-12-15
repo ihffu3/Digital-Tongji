@@ -48,7 +48,7 @@ def leaf(b,p,t,sz,w,rise,slope,m):
     tip=(x+sz*c,y+sz*s,h)
     mid=(u,o,k+w*.17)
     b.batch((p,d,mid,a,tip),[(0,1,4,2),(0,2,4,3)],m)
-def trunk(b,rng,kind,h,base,quality):
+def trunk(b,rng,kind,h,base,quality,collar=False):
     az=rng.random()*2*pi
     lean=rng.uniform(.125,.85)
     pts=[];r=[]
@@ -57,8 +57,15 @@ def trunk(b,rng,kind,h,base,quality):
         t=az+sin(u*6.1)*.77
         pts.append((cos(t)*u*lean+.065*sin(u*12),sin(t)*u*lean+.13*sin(u*13),h*u))
         r.append(rr)
-    m=TYPES[kind][2];pipe(b,pts,r,m,13 if quality else 6)
-    if quality:
+    m=TYPES[kind][2]
+    if collar:
+        from understorey import ribbed_stem
+        # Consume the same seven root lengths before starting the crown.
+        lengths = [rng.uniform(.38,.82) for j in range(7)] if quality else [.60]*7
+        ribbed_stem(b,pts,r,az,lengths,quality)
+    else:
+        pipe(b,pts,r,m,13 if quality else 6)
+    if quality and not collar:
         for j in range(7):
             t=az+pi*j*2/7
             f=rng.uniform(.38,.82)
@@ -184,7 +191,7 @@ def avenue_conifer(b,rng,high):
     cs=['crown_pineway'+str(i) for i in range(5)]
     for name,value in zip(cs,('173c30','214a31','375d36','4b773d','739544')):
         PALETTE[name]=value
-    axis=trunk(b,rng,'dawn',9.71,.172,high)
+    axis=trunk(b,rng,'dawn',9.71,.172,high,collar=True)
     count=64 if high else 24
     for j in range(count):
         u=(j+.41)/count
@@ -277,6 +284,8 @@ def forest():
     import sakura
     from plan import STAR,circle,PG,kw
     from planted import zx,ny,zz
+    from understorey import edge_pose, verge_details
+    edge = []
     records=json.loads((ROOT/'source/trees.json').read_text(encoding='utf8'))
     placements=collections.defaultdict(list)
     rng=random.Random(13289)
@@ -374,7 +383,13 @@ def forest():
                 scale=5.36/h
                 h*=scale;width*=scale*.648;w*=.648
         if sakura.in_strip(x,y):continue
-        placements[k,var].append(((x,y,z),t,(h*.1*w,width,h*.1)))
+        pose=((x,y,z),t,(h*.1*w,width,h*.1))
+        if k=='willow':
+            fitted=edge_pose(pose)
+            if fitted:
+                pose=fitted
+                edge.append(pose)
+        placements[k,var].append(pose)
     for x,y,z,t,w,h in [(55.36,15.21,.026,.318,.237,.447),(82.13,5.08,.031,.513,.591,.654),
                         (88.236,11.41,.127,1.176,.418,.559),(95.06,24.3,.032,.838,.53,.642),
                         (99.948,30.124,.037,-.31,.472,.537),(78.51,40.83,.039,.382,.442,.585)]:
@@ -403,6 +418,9 @@ def forest():
     from nursery import new_trees
     for j,spot in [*yard_trees(),*new_trees()]:
         placements['camphor',j if HI and '--draft' not in sys.argv else 0].append(spot)
+    from youyuan_yard import tree_poses
+    for k,variant,spot in tree_poses():
+        placements[k,variant if HI and '--draft' not in sys.argv else 0].append(spot)
     for (k,v),pts in sorted(placements.items()):
         proxy=prototype(k,v,False)
         high=prototype(k,v,True) if HI and '--draft' not in sys.argv else None
@@ -410,4 +428,6 @@ def forest():
         cloud(name,GREEN+'/树木点位',pts,proxy,high)
         print('[Tree]',name,stats['faces'],flush=True)
     sakura.row()
+    if HI and '--draft' not in sys.argv:
+        verge_details(edge)
 if __name__=='__main__':forest();print(stats)

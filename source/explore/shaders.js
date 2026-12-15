@@ -816,7 +816,7 @@ export function postPass(renderer,shared){
     if(timer){clearTimeout(timer);timer=0}
     if(pending){cancelAnimationFrame(pending);pending=0}
   }
-  function apply(source,camera,w,h,samples,count=1,nearFocus=true){
+  function apply(source,camera,w,h,samples,count=1,nearFocus=true,skippedTrees=0){
     stop();
     const id=rev;
     if(rtt.samples!==samples){rtt.dispose();rtt.samples=samples}
@@ -852,7 +852,8 @@ export function postPass(renderer,shared){
         renderer.render(source,camera);
         if(!i){
           stats.tris=renderer.info.render.triangles;stats.calls=renderer.info.render.calls;
-          if(stats.tris>4300000&&max<=5)max=Math.min(max,3);
+          // Preserve the same still sampling schedule after culling full trees.
+          if(stats.tris+skippedTrees>4300000&&max<=5)max=Math.min(max,3);
           if(max>1)history.setSize(renderer.domElement.width,renderer.domElement.height);
         }
         if(contact){

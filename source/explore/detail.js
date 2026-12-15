@@ -50,7 +50,9 @@ export function detailViewer(panel,api){
     bar.hidden=false;
   }
   function unavailable(){
-    if(!host){
+    if(!host&&globalThis.CAMPUS?.files){
+      info('单文件沙盘','<p>你可以自由缩放、步行和查看内嵌图集。若要从当前角度重新渲染光影，请在配有 Blender 的完整项目中运行 <strong>打开三维校园.cmd</strong>。</p>');
+    }else if(!host){
       info('在任意角度精细查看',`<p>请在项目文件夹中双击 <strong>打开三维校园.cmd</strong>。用它打开的沙盘可调用同目录的 Blender，按你选择的角度重新计算光照、反射和细小构件。</p><p>直接打开 HTML 也能自由缩放、进入室内和剖切。图集里可查看预先算好的光影。</p><a href="#gallery" class="action">查看图集 ${ic('right')}</a>`);
     }else info('本机渲染暂不可用','<p>没有连上这个项目的本机渲染进程。请从项目目录双击 <strong>打开三维校园.cmd</strong> 重新打开。当前页面仍可进行实时观察。</p>');
   }

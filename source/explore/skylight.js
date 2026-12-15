@@ -28,7 +28,7 @@ export async function loadProbe(limit){
   for(let i=0;i<2;i++){
     const bytes=from64(streams[i]);
     streams[i]='';
-    const src=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const src=new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'));
     const data=new Uint8Array(await new Response(src).arrayBuffer());
     if(data.length!==area*3)throw Error('天光贴图数据不完整');
     for(let y=0;y<h;y+=step){

@@ -55,7 +55,7 @@ export function reflectionPass(renderer,scene,ui,panels,lamps){
       lamps.lights.visible=true;
     }
     try{
-      db.refresh(mirror,eye,mode,detail);
+      db.refresh(mirror,eye,mode,detail,false,0,clip);
       renderer.setClearColor(0,0);
       renderer.setRenderTarget(target);renderer.clear();
       renderer.render(scene,mirror);

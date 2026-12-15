@@ -78,7 +78,9 @@ def records():
         for i in p['views']+p['near']:assert i in CAM
         spots[str(k)]=p
     return spots
-def manifest(result=None):
+def manifest(result=None,*,viewer_files=None):
+    if viewer_files is None:
+        viewer_files=[ASSETS/n for n in ('model/core.js','model/manifest.js','space.js','space.css')]
     P=records()
     views={}
     for i,v in CAM.items():
@@ -90,6 +92,12 @@ def manifest(result=None):
                            target=[round(x,5)for x in v['target']],up=[round(x,6)for x in v['up']],
                            sun=viewer_light(i),focal=v['lens'] if v['ortho']==0 else 0,shift=v['shift'],near=v['near'],
                            ortho=qnum(v['ortho']),hi=hi.is_file()and hi.stat().st_size>20000)
+        # Surface the same provenance in the 3D card and the photo viewer.
+        if 529<=i<=536:views[str(i)]['note']='X 媒体实验室筹建方案推绘'
+        elif i==523:views[str(i)]['note']='按友园启动仪式照片取景'
+        elif i==528:views[str(i)]['note']='屋面退距推测'
+        elif i in (518,519):views[str(i)]['note']='岸线与水位推绘'
+        elif i==433:views[str(i)]['note']='按迎新照片取景'
     layers={}
     for cam in (1,2):
         c=CAM[cam]
@@ -101,8 +109,9 @@ def manifest(result=None):
     clips=[dict(view=q.view,label=q.label,start=(q.first-1)/FPS,end=q.last/FPS)for q in SHOTS]
     film='嘉定校区漫游.mp4'
     panos=read(ASSETS/'panoramas.json')if (ASSETS/'panoramas.json').exists()else[]
-    d=dict(places=P,views=views,layers=layers,routes=tags,sources=SOURCES,clips=clips,duration=TOTAL/FPS,
-        film=film if (OUT/film).is_file() else '',panos=panos,web3d=all((ASSETS/n).is_file()for n in ('model/core.js','model/manifest.js','space.js','space.css')))
+    thumbs=all((ASSETS/'thumb'/f'{i:03d}.jpg').is_file() for i in CAM)
+    d=dict(places=P,views=views,thumbs=thumbs,layers=layers,routes=tags,sources=SOURCES,clips=clips,duration=TOTAL/FPS,
+        film=film if (OUT/film).is_file() else '',panos=panos,web3d=all(p.is_file() for p in viewer_files))
     result=result or ASSETS/'campus.js'
     tmp=result.with_suffix('.js.next')
     tmp.write_text('window.CAMPUS='+json.dumps(d,separators=(',',':'),ensure_ascii=False)+';\n',encoding='utf8')

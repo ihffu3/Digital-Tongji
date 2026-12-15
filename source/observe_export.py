@@ -255,6 +255,14 @@ def near_camera(o,g,ev):
     p,t,mid=raw(d.data,world)
     if len(t)==0:return
     base={'l':layer,'k':site,'a':n}
+    # In the theatre the seat banks include their own centre steps. Keep
+    # every face for collision, but only let a tread support a walker.
+    if n.startswith('惟新馆 · 新媒体实验剧场 · '):
+        if n.endswith(('阶梯看台与座椅','两侧楼梯与平台')):
+            base['treads']=[getmat(m) for m in d.data.materials if m and m.name.split('.')[0]=='xmtread']
+            assert base['treads'],n
+        elif n.endswith(('立式钢琴与琴凳','调音台与工作席','活动长凳与过道')):
+            base['obstacle']=1
     if n.startswith('低枝春樱'):base.update(micro=1,foliage=1)
     if n.startswith(('中央大道 · 仰望星空铸饰','星空方位 ·','星空 · 1907')):
         base.update(relief=1,k='7')
