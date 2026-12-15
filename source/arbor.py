@@ -276,7 +276,7 @@ def forest():
     from relief import grade
     import sakura
     from plan import STAR,circle,PG,kw
-    from planted import zx
+    from planted import zx,ny
     records=json.loads((ROOT/'source/trees.json').read_text(encoding='utf8'))
     placements=collections.defaultdict(list)
     rng=random.Random(13289)
@@ -340,12 +340,40 @@ def forest():
             elif 98<v<119 and -34<u<-7:
                 scale=(4.446+.35*cos(u))/h
                 h*=scale;width*=scale*.698;w*=.698
+        # Leave the break opposite the drive in C10. There are still
+        # trees on both flanks of the crossing, as indicated in S1.
+        if -302<x<-222 and 416<y<516:
+            u=(x-ny.c[0])*ny.u+(y-ny.c[1])*ny.v
+            v=(y-ny.c[1])*ny.u-(x-ny.c[0])*ny.v
+            if 74.0<u<78.8 and 25.0<v<32.4:continue
+            if 74<u<78.8 and 34<v<40:
+                width*=.645
+                w*=.645
+            # S1 places the tree belt behind the edge of the road. Keep
+            # the openings between the individual crowns visible in C6.
+            if 62<u<65 and -2<v<17:
+                if v<0:u,v,h,width=63.96,-2.891,5.513,.303
+                elif v<10:u,v,h,width=63.487,4.051,6.545,.304
+                else:u,v,h,width=59.779,13.93,5.164,.281
+                x,y=ny(u,v)
+                w=width*10/h
+            if 54<u<59 and 15<v<19:
+                h=6.097;width=.336;w=.59
         if sakura.in_strip(x,y):continue
         placements[k,var].append(((x,y,z),t,(h*.1*w,width,h*.1)))
     for x,y,z,t,w,h in [(55.36,15.21,.026,.318,.237,.447),(82.13,5.08,.031,.513,.591,.654),
                         (88.236,11.41,.127,1.176,.418,.559),(95.06,24.3,.032,.838,.53,.642),
                         (99.948,30.124,.037,-.31,.472,.537),(78.51,40.83,.039,.382,.442,.585)]:
         placements['camphor',2 if HI and '--draft' not in sys.argv else 0].append((kw(x,y,z),t,(w,w*.963,h)))
+    # The east verge opens onto the forecourt shown in C1 and C10.
+    # The three smaller crowns flank the sign without crossing the kerb.
+    for i,(u,v,h,w) in enumerate([(61.57,29.458,5.824,.291),(61.62,32.987,3.971,.346),
+                (54.625,36.943,3.904,.263),(54.593,32.443,4.681,.377),(46.942,30.41,6.831,.451),
+                (49.436,66.112,5.03,.432),(54.416,67.957,6.164,.422),(58.672,64.267,5.752,.468),
+                (61.768,68.345,7.098,.531),(51.635,72.271,5.211,.417),(53.635,78.73,7.112,.743),
+                (61.929,28.184,6.523,.386),(60.878,26.934,5.821,.42)]):
+        kind='maple' if i in (0,2,5) else 'camphor'
+        placements[kind, i%2 if HI and '--draft' not in sys.argv else 0].append((ny(u,v,.087),i*1.658,(w,.966*w,h/10)))
     placements['camphor',3].append(((*circle,.892),.69,(1.698,1.61,1.208)))
     from cultivation import yard_trees
     from nursery import new_trees

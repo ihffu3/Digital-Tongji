@@ -375,7 +375,7 @@ export function makeStage(canvas,manager,core,events){
     const optics={roll,sx:2*ratio*dx,sy:2*ratio*dy,clip:v.near||0};
     const num=+v.id;
     style({hover:'',key:v.site,inside,sunAz:v.sun?.[0]??-103,sunEl:v.sun?.[2]??37.79,lowEl:v.sun?.[3]??12.3,gold:!!v.sun?.[1],recital:num>=291&&num<=293,walk:!v.ortho&&dist>1.51&&(inside||eye.z<5.7),isolate:false,cut:165,
-      era:[323,324].includes(num)?323:[38,100].includes(num)?num:0,train:[223,224,225].includes(num),roof:[201,205,207].includes(num)?1:0,tint:false,focal:false});
+      era:[185,479,480,500].includes(num)?185:[323,324].includes(num)?323:[38,100].includes(num)?num:0,train:[223,224,225].includes(num),roof:[201,205,207].includes(num)?1:0,tint:false,focal:false});
     fly({...target,...optics,d:dist,az,tilt,fov,ortho:v.ortho>0},instant,617);
   }
 

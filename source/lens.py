@@ -72,6 +72,9 @@ def setlook(sc,vid,light=None,city=None,haze=None):
     if bpy.data.collections.get('友园 9–10 · 2025 花园'):
         from cultivation import change
         change(view)
+    if bpy.data.collections.get('宁远馆 · AUTO 旧牌'):
+        from ningyuan import change as signs
+        signs(view)
     from day_angles import lighting,daylight_height
     # Shots 097 and 017 are adjacent. Keep the same flower bed through the edit.
     filming=sc.camera and sc.camera.name.startswith('00 ')
@@ -236,6 +239,14 @@ def setlook(sc,vid,light=None,city=None,haze=None):
         sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1.241
         sun=bpy.data.objects['午后阳光']
         sun.data.energy=3.173;sun.data.angle=.054
+    if (185<=view<=190 or 479<=view<=500 or view in (334,335)) and not late:
+        sc.view_settings.look='AgX - Medium High Contrast'
+        sc.view_settings.exposure=.548
+        if view in (188,189,334,335,482,488,489,490,491):sc.view_settings.exposure=.071
+        if 492<=view<=496:sc.view_settings.exposure=.334
+        sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1.234
+        sun=bpy.data.objects['午后阳光']
+        sun.data.energy=3.069;sun.data.angle=.067
     if city==None:city=view not in (1,2,13,79,80,83)
     col=next((col for col in bpy.data.collections if col.name.startswith('14  ')),None)
     if col:col.hide_render=not city
@@ -262,6 +273,8 @@ def setlook(sc,vid,light=None,city=None,haze=None):
     else:sc.use_nodes=False
     if view in NIGHTS:mood(sc,view)
 def aspect(v):
+    if int(v) in (185,188,189,334,335) or 479<=int(v)<=500:
+        return {480:268/800,481:556/1267,489:.71,495:.75,498:.556,499:.75,500:.75}.get(int(v),2/3)
     if 463<=int(v)<=478 or int(v)==165:
         return {165:608/1080,463:540/905,464:810/1080,465:1080/1719,466:505/674,473:459/622}.get(int(v),2/3)
     if 449<=int(v)<=462:

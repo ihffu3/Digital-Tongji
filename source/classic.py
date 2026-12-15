@@ -166,6 +166,7 @@ def bumpers(b):
     for s in [-1.,1.]:
         x=s*(2.31 if s>0 else 2.272)
         b.block((x,.0),.023,.491,.194,.156,'xcplate')
-        for j in [-1,0,1]:
-            b.block((x+s*.012,.127*j),.008,.057,.247,.027,'xcletters')
+        if s<0:
+            for j in [-1,0,1]:
+                b.block((x+s*.012,.127*j),.008,.057,.247,.027,'xcletters')
         for j in [-1,1]:b.rod((x+.012*j,.223*j,.325),(x+.017*j,.223*j,.325),.01,'xcchrome',9)

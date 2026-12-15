@@ -54,6 +54,8 @@ maps={
     **{m:('concrete_panels',5.256,.294,.009) for m in ('pgblock','pgdeck','pgpath','pggate','pgmarble','pgstair')},
     'pgpav':('concrete_pavers_02',2.137,.587,.009),
     **{m:('granite_wall',2.386,.098,.003) for m in ('kwivory','kwrock','kwcap','kwlight','zxwall')},
+    **{m:('granite_wall',2.213,.215,.002) for m in ('nyceram','nyceram2','nysand','nytile','nycream')},
+    **{m:('granite_tile_02',3.879,.243,.0018) for m in ('nyrock','nyrock2','nyrock3','nyfloor','nystone','nygray','nywall')},
     'zxstone':('granite_wall',1.739,.238,.003),'zxedge':('granite_wall',.959,.593,.008),
     **{m:('granite_tile_02',2.397,.09,.002) for m in ('kwash','kwslate','kwoff','kwtile','kwtile2','kwtile3')},
     **{m:('granite_tile_02',2.951,.436,.008) for m in ('foodgrain','foodslate','pgcarpet','cafetile','pgfloorgray')},
@@ -641,7 +643,7 @@ def detailing(key,m):
     if key in ('drstrip','drlit','drlamp'):
         bs.inputs['Emission Color'].default_value=linear(PALETTE[key])
         bs.inputs['Emission Strength'].default_value={'drlit':3.8,'drstrip':4.8,'drlamp':2.133}[key]
-    if key.startswith(('zxoak','zxash','zxmaple','zxback','drplank','drgrain','drbeech','drash','drslat','drtan','kwoak','kwbirch','kwwicker','kwteak','kwcoffee3','kwcoffee2','kwbrown','kwbench','kwcedar','kwwalnut','kwsoffit')):
+    if key.startswith(('nylid','nybeech','nyhoney','zxoak','zxash','zxmaple','zxback','drplank','drgrain','drbeech','drash','drslat','drtan','kwoak','kwbirch','kwwicker','kwteak','kwcoffee3','kwcoffee2','kwbrown','kwbench','kwcedar','kwwalnut','kwsoffit')):
         tc=node(nd,'TexCoord',-1452,0)
         ns=vmath(nd,'MULTIPLY',-1232,0,(1.73,29.,1.94) if key.startswith(('zxash','zxmaple','drplank','kwoak','kwcedar','kwbench','kwwalnut','kwsoffit')) else (34.,26.,3.6))
         link(tc.outputs['Object'],ns.inputs[0])
@@ -667,6 +669,24 @@ def detailing(key,m):
     if key in ('pgstrip','foodlit','caflit','cafecream'):
         bs.inputs['Emission Color'].default_value=linear('fff8eb' if key in ('pgstrip','foodlit') else 'ffcf9c')
         bs.inputs['Emission Strength'].default_value=3.934 if key=='caflit' else 5.18 if key!='cafecream' else .45
+    if key in ('nyglow','nystrip','nywarm','nyscreen','nyorange','nyember'):
+        bs.inputs['Emission Color'].default_value=linear(PALETTE[key])
+        bs.inputs['Emission Strength'].default_value={'nyglow':8.431,'nystrip':4.71,'nywarm':1.56}.get(key,.871)
+    if key in ('nynickel','nygrid','nybrass','nybronze','nyrivet','nytool','nyface','nycorner'):
+        bs.inputs['Metallic'].default_value=.681
+        bs.inputs['Roughness'].default_value=.293
+    if key.startswith(('nyglass','nyjade')) or key in ('nytear','nyred','nyacrylic','nybody','nystripes','nycar','nycanopy'):
+        bs.inputs['Metallic'].default_value=.386 if key.startswith('nyglass') else .169
+        bs.inputs['Roughness'].default_value=.159 if key.startswith('nyglass') else .235
+        bs.inputs['Coat Weight'].default_value=.533
+    if key in ('nypiano','nylacquer','nysharp','nykey','nyink','nytyre','nyleather'):
+        bs.inputs['Roughness'].default_value={'nylacquer':.071,'nypiano':.132,'nykey':.214,'nysharp':.156}.get(key,.452)
+        if key in ('nylacquer','nypiano','nysharp'):
+            bs.inputs['Coat Weight'].default_value=.941
+            bs.inputs['Coat Roughness'].default_value=.086
+    if key in ('nyrock','nyrock2','nyrock3'):
+        bs.inputs['Roughness'].default_value=.228
+        bs.inputs['Coat Weight'].default_value=.296
     if key in ('zxvelum','zxled','zxsnow','zxwhite','zxnavy','zxblue','zxindigo','zxflare','zxcyan','zxsky','zxaqua'):
         bs.inputs['Emission Color'].default_value=m.diffuse_color
         bs.inputs['Emission Strength'].default_value={'zxvelum':.552,'zxled':8.14,'zxsnow':1.63,'zxwhite':1.183}.get(key,.942)

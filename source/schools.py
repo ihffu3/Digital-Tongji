@@ -1,5 +1,5 @@
 """School quadrangles in the north: independent massing and photo-based frontages.
-Z1-Z10, T4-T5, K1-K6, D3-D4, C1-C3 and G1. Dimensions without architectural
+Z1-Z10, T4-T5, K1-K6, D3-D4, C1-C3, C5-C11 and G1. Dimensions without architectural
 drawings are estimated. The partial atriums are illustrative and not floor plans.
 """
 from facade import *
@@ -325,14 +325,8 @@ def further(cam):
     cam('182 德才馆 · 天井采光廊',dc(9.217,20.235,5.624),dc(-10.68,33.274,4.893),0,20.316)
     cam('183 德才馆 · 研讨室',dc(-29.655,24.978,6.628),dc(-26.121,33.461,6.504),0,21.126)
     cam('184 德才馆 · 椭圆庭园',dc(51.353,-51.252,97.366),dc(-6.159,24.245,7.735),0,30.412)
-    cam('185 宁远馆 · 汽车与能源学院',ny(68.984,25.128,1.69),ny(51.,44.156,6.316),0,22.168)
-    cam('186 宁远馆 · 三组实验教学单元',ny(-.714,-16.81,12.437),ny(-.714,6.41,9.328),92.82)
-    cam('187 宁远馆 · 挑檐',ny(49.898,-18.771,1.91),ny(30,9,9.636),0,26.187)
-    cam('188 宁远馆 · 汽车展厅',ny(22.013,43.123,2.093),ny(12.484,44.589,4.024),0,18.735)
-    cam('189 宁远馆 · 展车',ny(17.757,39.248,1.578),ny(14.691,42.856,.864),0,28.601)
-    cam('334 宁远馆 · 车展采光顶',ny(21.84,42.49,2.289),ny(13.817,44.335,3.11),0,22.112)
-    cam('335 宁远馆 · 车展前排',ny(19.48,45.923,1.557),ny(14.575,44.105,1.19),0,32.588)
-    cam('190 宁远馆 · 连廊与庭院',ny(104.37,-62.243,111.871),ny(.3,38.23,8.372),0,38.61)
+    from ningyuan import views as vehicle_views
+    vehicle_views(cam)
 
 class Kaiwu(School):
     def build(self):
@@ -407,55 +401,10 @@ class Ningyuan(School):
         for j in range(n+1):
             b.cyl(lerp(p,q,j/n),.026,z,h,'facsteel',6)
         for j in range(5):b.band(p,q,.031,z+.131+(h-.145)*j/4,.029 if j<4 else .052,'facsteel')
-    def unit(self,x):
-        b=self.b;a=self.a
-        front=.455;back=18.093
-        wall=a.r(x,9.274,20.552,17.638)
-        b.solid(wall-a.r(x,front,3.111,5.601),-.21,.583,'facstone2','facgranite')
-        for j in [-1,1]:
-            left=x-10.276 if j<0 else x+1.606
-            self.slits(a(left,front),a(left+8.67,front),.373,13.913,3,[(.948+1.405*k+(.733 if k>=3 else .0),.555) for k in range(5)])
-            self.block(x+j*1.562,front+1.222,.171,2.388,.365,9.024,'facwheat')
-        self.slits(a(x-1.606,front),a(x+1.606,front),9.4,13.913,1,[(.42+1.187*j,.579) for j in range(3)])
-        for d in (0,1):
-            z=.345+d*4.53
-            self.block(x,front+2.34,3.227,.174,z,4.533,'faclid')
-            self.stripe(a(x-1.316,front+2.239),a(x+1.316,front+2.239),z+.108,3.841 if d==0 else 3.371,3,'facglass2','facwire')
-            self.block(x,front+.549,3.191,3.726,z+4.199,.322,'facstone2')
-            if not d:self.rails(a(x-1.57,front-.776),a(x+1.57,front-.776),z+4.52)
-        for k in range(3):
-            self.block(x,front+1.351-k*.318,3.123,2.183+k*.64,.022+k*.112,.114,'facgranite')
-        self.block(x,-4.88,2.934,9.794,.036,.051,'facfloor')
-        self.slits(a(x+10.276,front),a(x+10.276,back),.373,13.913,3,[(1.076,.641),(3.789,.6),(5.156,.6),(6.523,.6),(9.41,.627),(10.777,.627),(13.66,.608),(15.021,.608),(16.382,.608)])
-        self.slits(a(x-10.276,back),a(x-10.276,front),.373,13.913,3,[(1.926,.626),(3.346,.626),(6.233,.638),(7.633,.638),(10.401,.6),(11.8,.6),(13.2,.6),(16.442,.651)])
-        self.slits(a(x+10.276,back),a(x-10.276,back),.373,13.913,3)
-        for s in [-1.,1.]:
-            self.block(x+s*10.392,front+2.019,.122,1.042,.374,13.505,'facglass2')
-            for j in range(13):self.block(x+s*10.444,front+2.019,.102,1.072,.383+j*1.023,.063,'facwire')
-        b.solid(wall.buffer(.227,join_style=2),13.909,.235,'facwhstone','facstone2')
-        g=a.r(x,9.338,16.533,14.024)
-        for p,q in edges(g):
-            t0=Axis(p,angle(p,q));l=dist(p,q)
-            n=round(l/1.04)
-            self.stripe(p,q,14.144,4.036,n,'facglass2','facwire')
-            b.band(p,q,.122,16.332,.075,'facwire',.052,.054)
-            for j in [0,1,4,n-4,n-2,n-1]:
-                b.block(t0(l*(j+.5)/n,-.134),l/n-.028,.101,14.144,4.016,'facwood',t0.t)
-        for p,q in edges(wall): self.rails(p,q,14.146,.733)
-        roof=a.r(x,9.338,24.355,19.863)
-        b.solid(roof,18.134,.471,'facgray','tar')
-        b.solid(roof.buffer(-.12,join_style=2),18.053,.096,'facwood')
-        parapet(b,roof,18.606,.194,.165,'facsteel')
-        if HI:
-            for k in range(47):self.block(x,9.338-9.599+.418*k,24.047,.014,18.042,.018,'faclid')
-            for p,q in edges(roof):
-                for k in range(round(dist(p,q)/1.333)):
-                    c=lerp(p,q,k/round(dist(p,q)/1.333))
-                    b.block(c,.025,.043,18.115,.611,'facwire',angle(p,q))
     def link(self):
         a=self.a;b=self.b
         # Two elevated transverse links, punctuated alternating bays at the courts.
-        for i,(x,xx) in enumerate([(-20.39,-10.79),(9.77,19.585)]):
+        for i,(x,xx) in enumerate([(-21.21,-10.54),(9.53,20.23)]):
             l=xx-x
             for z,y,f in [(.131,13.553,0),(9.392,15.733,1)]:
                 self.block((x+xx)/2,y+2.897,l+.076,5.794,z,.332,'facgranite')
@@ -481,9 +430,18 @@ class Ningyuan(School):
                 self.block((x+xx)/2,21.51,xx-x,4.391,z,.223,'facstone2')
             self.rails(a(x,23.568),a(xx,23.568),9.33)
             self.rails(a(x,19.465),a(xx,19.465),9.33)
-        for x,y,l,w in [(-36.88,36.981,11.742,31.778),(-3.334,41.633,10.338,41.611),(27.727,29.285,9.357,20.214)]:
+        for x,y,l,w in [(-36.88,36.981,11.742,31.778),(-3.334,41.633,10.338,41.611),(27.727,28.587,9.357,18.813)]:
             g=a.r(x,y,l,w)
-            for p,q in edges(g):self.slits(p,q,.255,13.927,3)
+            for p,q in edges(g):
+                cx,cy=lerp(p,q,.5)
+                u=(cx-a.c[0])*a.u+(cy-a.c[1])*a.v
+                if abs(u-1.835)<.015:
+                    # Omit the old courtyard glazing inside the exhibition hall.
+                    self.slits(a(u,20.828),a(u,34.264),.255,13.927,3)
+                    self.slits(a(u,54.139),a(u,62.439),.255,13.927,3)
+                elif x>26. and (cy-a.c[1])*a.u-(cx-a.c[0])*a.v>37.891:
+                    self.slits(p,q,4.78,13.927,2)
+                else:self.slits(p,q,.255,13.927,3)
             b.solid(g,-.084,.344,'facstone')
             cap(b,g,14.164,.285,.176,'facwhstone','tar',False)
             rooftop(b,g,14.175,124)
@@ -506,167 +464,6 @@ class Ningyuan(School):
                 hedge([a(x-8.14+5.43*j,27.757),a(x-4.41+5.43*j,27.757)],1.369,.718,'purple',.071)
             for dx in [-1,1]:self.block(x+dx*8.97,35.438,1.42,23.411,.043,.059,'facfloor2')
 
-    def office(self):
-        a=self.a;b=self.b
-        footprint=a.poly((-8.504,64.01),(-8.504,57.945),(1.79,57.945),(23.114,69.007),(23.114,38.274),(45.782,38.274),(45.782,92.646))
-        b.solid(footprint-a.r(33.767,46.475,27.189,16.432),-.109,.401,'facgranite')
-        self.slits(a(45.782,59.769),a(45.782,92.646),.294,18.246,4,[(1.5+i*1.317+(i//4)*1.826,.636) for i in range(16)])
-        self.slits(a(45.782,92.646),a(-8.504,64.01),.294,18.246,4)
-        self.slits(a(-8.504,64.01),a(-8.504,57.945),.294,18.246,4)
-        self.slits(a(1.79,57.945),a(23.114,69.007),.294,18.246,4)
-        self.slits(a(23.114,69.007),a(23.114,53.042),.294,18.246,4)
-        self.slits(a(23.114,53.042),a(23.114,38.274),9.697,18.246,2)
-        self.slits(a(23.114,38.274),a(34.652,38.274),.294,18.246,4)
-        self.stripe(a(34.652,38.274),a(44.724,38.274),.294,17.83,8,'facglass2','facwire')
-        for z in [4.756,9.697,13.765]:
-            self.block(39.782,38.27,10.129,.255,z,.155,'facwire')
-        cap(b,footprint,18.466,.364,.056,'facwhstone','tar',False)
-        parapet(b,footprint,18.466,.325,.226,'facwhstone')
-        rooftop(b,footprint-a.r(33.237,49.022,27.33,22.142),18.466,618)
-        # Dark glass and bronze eaves near the main street.
-        self.block(36.43,49.012,24.293,21.513,17.85,.692,'facwood')
-        self.block(36.43,49.012,24.398,21.662,18.542,.179,'facsteel')
-        if HI:
-            for j in range(46):self.block(46.488,38.373+.471*j,4.047,.012,17.831,.029,'faclid')
-        self.block(33.945,54.329,20.612,.386,.274,9.476,'facwheat')
-        self.block(33.76,46.173,21.211,15.921,9.251,.464,'facwhite')
-        self.block(35.273,53.701,18.736,.331,9.6,8.573,'facpanel')
-        self.block(43.394,49.053,.31,21.689,9.625,8.534,'facpanel')
-        self.stripe(a(44.779,38.238),a(44.779,59.79),4.768,13.064,16,'facglass2','facwire',.084,.192)
-        for z in [6.258,8.044,9.754,11.197,13.221,15.4,16.989]:
-            b.band(a(44.853,38.269),a(44.853,59.751),.133,z,.075,'facwire')
-        for j in range(16):
-            if j%5 in (1,3):
-                self.block(44.886,38.912+j*1.347,.118,1.341,13.728,.096,'facshade')
-        for j in range(4):
-            self.block(50.914-j*.465,48.689,14.614,20.833,.047+j*.113,.116,'facgranite')
-        self.block(55.457,48.742,17.935,22.312,.024,.083,'facfloor2')
-        for j in range(10):self.block(57.72,39.868+1.967*j,13.048,.273,.109,.018,'facgray')
-        for j in range(3):self.block(59.443+1.94*j,48.698,.242,20.947,.11,.021,'facgray')
-        for j in range(2):
-            self.block(55.742+j*4.366,60.914,3.553,1.656,.081,.426,'facgranite')
-            hedge([a(54.418+j*4.366,60.914),a(57.104+j*4.366,60.914)],1.348,.774,'purple',.493)
-        z=.497
-        self.block(33.988,46.92,22.225,17.832,.205,z-.205,'facfloor2')
-        self.block(45.782,57.963,.316,3.585,.189,4.925,'facwheat')
-        self.block(46.871,47.095,6.047,18.106,4.576,.209,'facshade')
-        self.block(46.871,47.095,6.174,18.272,4.778,.081,'facsteel')
-        for y in [38.17,56.046]:
-            b.cyl(a(47.574,y),.287,z,4.105,'facgray',20)
-            b.cyl(a(47.574,y),.309,z,.456,'facstone2',20)
-        for j in range(24):
-            self.block(46.76,38.614+.742*j,5.748,.102,4.412,.184,'facwire')
-        self.plate('宁 远 馆',49.92,47.057,4.894,.613,'facwhite',pi*.5,.063)
-        for y,yy in [(38.297,43.637),(50.275,56.318)]:glazed(b,a(44.284,y),a(44.284,yy),z,4.654,1.164)
-        glazed(b,a(44.284,43.637),a(44.284,50.275),2.735,4.654,1.105)
-        self.lampdoor(Axis(a(44.284,46.956),self.t+pi*.5),6)
-        self.plate('汽 车 与 能 源 学 院',44.707,46.993,3.481,.586,'facsign',pi*.5,.038)
-        for j in range(3):
-            self.block(36.922,39.666+j*6.36,11.739,.124,9.117,.063,'facled')
-        self.block(35.501,53.867,15.151,.187,.492,8.832,'facstone')
-        for j in range(7):
-            self.block(29.201+j*1.976,53.577,1.888,.106,1.353,2.29,'facglass8' if j%2 else 'facglass6')
-        self.signart()
-    def signart(self):
-        a=self.a;b=self.b
-        # C1 ground lettering. Rounded cast heart in its own plane.
-        self.block(62.112,34.616,3.042,12.766,.032,.038,'grass')
-        for y in [30.838,32.448,34.991,36.916,38.464]:
-            for dy in [-.103,.103]:b.cyl(a(62.774,y+dy),.034,.066,.24,'facwire',8)
-        self.block(62.782,30.838,.173,.296,.204,1.684,'facwhite')
-        y=30.838+1.706
-        yz=[]
-        for i in range(64):
-            t=2.*pi*i/64
-            yz.append((y+.055*16*sin(t)**3,1.243+.054*(13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t))))
-        front=[a(62.879,v,z) for v,z in yz]
-        back=[a(62.675,v,z) for v,z in yz]
-        b.face(front[::-1],'facredcoat');b.face(back,'facredcoat')
-        for k in range(64):b.face([front[k],front[k-1],back[k-1],back[k]],'facred',True)
-        self.plate('AUTO',62.775,36.447,1.077,2.272,'facsign',pi/2,.114)
-        self.block(53.191,26.847,9.815,10.467,.029,.066,'facfloor')
-        for dy in (0.,2.8,5.6):
-            self.block(53.122,24.046+dy,6.01,.102,.095,.028,'facsign')
-        for v in (31.83,38.723):
-            hedge([a(60.021,v),a(56.337,v)],.826,.637,'purple',.059)
-
-    def gallery(self):
-        a=self.a;b=self.b
-        z=.497
-        from classic import classic
-        self.block(12.853,44.179,22.634,17.764,.142,.355,'xcstone')
-        for y in [37.88,39.916,48.376,50.412]:
-            self.block(12.617,y,22.021,.136,z,.005,'facstone2')
-        for x in (4.77,9.926,17.137,21.97):
-            self.block(x,44.177,.145,17.56,z,.006,'facstone2')
-        # Back-lit rock and translucent green central panels.
-        self.block(1.658,44.177,.441,17.857,z,13.464,'facgranite')
-        for j in range(11):
-            for k in range(4):
-                self.block(1.926,40.795+2.258*k,.104,2.237,z+1.248*j,1.226,'xcglasswall' if j%4 else 'xcjade')
-        for v in (40.182,42.009,43.836,45.662,47.489):
-            for i in range(8):self.block(1.989,v+i*.105,.061,.014,z,13.272,'facglass3')
-        self.block(2.244,44.177,.281,11.956,z,4.211,'xcpurple')
-        self.plate('同 济 大 学',2.417,44.179,3.206,.596,'facsign',pi/2,.023)
-        self.plate('汽 车 与 能 源 学 院',2.417,44.179,2.152,.321,'facsign',pi/2,.014)
-        for s in (-1.,1.):
-            y=44.177+s*8.707
-            self.block(12.617,y,21.97,.318,z,13.047,'facwhstone')
-            for x in [3.963,10.294,16.625,22.956]:
-                b.cyl(a(x,y-s*2.257),.318,z,12.974,'facwhite',20)
-                b.cyl(a(x,y-s*2.257),.361,z,.407,'facgray',16)
-            for j in range(3):
-                f=z+4.295*j
-                for k in range(4):
-                    x=5.834+k*4.747
-                    self.block(x,y-s*.207,1.604,.115,f,2.576,'faclid')
-                    self.block(x,y-s*.262,1.434,.051,f+.035,2.409,'facwood')
-                    self.block(x,y-s*.309,.069,.073,f+.029,2.464,'faclid')
-                    self.block(x,y-s*.313,1.046,.098,f+1.296,.711,'facglass6')
-                    self.block(x+.989,y-s*.198,.299,.102,f+1.973,.223,'facred')
-                self.block(12.617,y-s*1.208,22.147,2.834,f+3.759,.544,'facwhite')
-                self.block(12.617,y-s*2.654,22.154,.119,f+3.533,.768,'facwhite')
-                for k in range(8):
-                    self.block(4.112+k*2.523,y-s*1.707,1.367,.129,f+3.669,.096,'facled')
-                if j!=2:
-                    self.block(12.617,y-s*2.654,22.16,.118,f+4.175,.479,'facwhite')
-                    self.block(12.617,y-s*2.654,22.221,.026,f+4.602,.748,'libfacadeglass')
-                    for h in [4.649,5.355]:self.block(12.617,y-s*2.654,22.248,.073,f+h,.051,'facwire')
-                    for k in range(17):
-                        self.block(1.598+1.382*k,y-s*2.654,.046,.079,f+4.536,.866,'facwire')
-                if j==0:
-                    for k in range(5):
-                        x=5.043+k*1.799
-                        self.block(x,y-s*2.749,1.794,.218,z,.171,'facglass8')
-                        self.block(x,y-s*2.749,1.745,.077,z+.166,2.424,'facwhite')
-                        self.block(x,y-s*2.801,1.742,.044,z+2.119,.41,'facglass8')
-                        for u in range(3):
-
-                            self.block(x,y-s*2.797,1.439,.062,z+.357+.558*u,.301,['facglass6','facglass8','facglass3'][(u+k)%3])
-                            for r in range(2):
-                                self.block(x,y-s*2.794,1.405-.287*r,.045,z+.741+.058*r+.558*u,.018,'facgray')
-        self.block(23.32,44.174,.357,17.769,9.171,4.489,'facwhite')
-        self.stripe(a(23.558,35.288),a(23.558,53.056),9.628,3.467,13,'facglass2','facwire')
-        self.block(22.909,44.179,1.082,12.591,12.755,1.218,'facwhite')
-        self.block(2.176,44.179,1.231,12.591,12.755,1.218,'facwhite')
-        for s in [-1.,1.]:
-            self.block(12.617,44.177+6.829*s,21.624,3.875,13.047,.877,'facwhite')
-        self.block(12.547,44.177,19.646,9.864,13.834,.061,'libinnerglass')
-        for i in range(15):
-            x=2.815+1.392*i
-            self.block(x,44.177,.072,10.79,13.478,.528 if i%3==0 else .447,'facwhite')
-            if not i%3:self.block(x,44.177,.214,10.79,13.284,.199,'facwhite')
-        for j in range(9):self.block(12.617,39.312+1.216*j,19.991,.072,13.681,.274,'facsteel')
-        if HI:
-            from exhibit_cars import install
-            install(a,self.group,z+.009)
-            lum=self.lamp(11.712,44.177,13.232,14.171,9.092,3518,(.835,.938,1.))
-            if lum:lum.visible_glossy=False
-            for y in [37.275,51.079]:self.lamp(11.683,y,3.947,16.331,1.87,534)
-            for y in [38.666,49.688]:self.lamp(2.711,y,12.572,1.31,2.955,255,(1.,.813,.573))
     def build(self):
-        for x in [-30.667,-.512,29.864]:self.unit(x)
-        self.link()
-        self.office()
-        self.gallery()
-        self.b.save()
+        from ningyuan import build
+        build(self)

@@ -154,7 +154,7 @@ def bicycle(m,high):
             b.block((.685,0),.031,.256,.786,.102,m)
     return b.save((0,0,0),True)
 def parking_bays(posts):
-    from planted import kw,zx
+    from planted import kw,zx,ny
     rng=posts.rng
     b=Body('地面停车位 · 划线与挡轮器',MOB)
     models=[('carwhite',False),('cargrey',True),('carblack',False),('carwhite',True),('carred',False),('carblue',False)]
@@ -207,6 +207,15 @@ def parking_bays(posts):
         p=zx(x+.073*cos(7*j),88.063+.054*sin(2.31*j),.154)
         theta=zx.t+(-pi/2 if j in (0,2,9,12) else pi/2)+.019*sin(j*4.56)
         posts.group['汽车'+str(model)].append((p,theta,(.967+.028*cos(1.78*j),)*3))
+    # C1/C10: cars and low wheel stops on the south side of the portico.
+    for j,model in enumerate([1,None,3]):
+        y=25.445+2.80*j
+        for side in [-1,1]:
+            q=ny(51.412,y+side*.728)
+            b.block(q,.146,.559,.106,.113,'rubber',ny.t)
+            b.block(q,.141,.289,.22,.008,'gold',ny.t)
+        if model is None:continue
+        posts.group['汽车'+str(model)].append((ny(53.453,y,.106),ny.t+pi*(j==0)-.006*j,(.991,)*3))
     # Kaiwu. Leave the area by the nameplate open, as in K1.
     for x,y,n,sign in [(62.736,27.692,8,1),(69.179,17.026,3,-1)]:
         for j in range(n+1):

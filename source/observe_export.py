@@ -70,6 +70,7 @@ EMITTERS=frozenset("""
 lamp nightlight archlamp boatlamp postlamp redlamp brakelamp fleetled perflamp
 aclit acrearlight aqled klight kslide kscreenlit kstriplight yijlight caflit foodlit
 nwlit nwled nwmenu drlit drstrip drlamp drled studiolight liblit libled litpanel litline
+nyglow nystrip nywarm nyorange nyscreen nyember
 zxvelum zxled zxsnow zxwhite zxflare kwvelum kwatrium aqlight pgstrip litname litletters mdlight cliniclight facled dcled ledstrip
 """.split())
 NIGHT_ACCENTS={'gatelight':.128,'blade_light':.901,'tilelight':.334,'pglow':1.,'wxglow':1.}
@@ -81,6 +82,11 @@ def getmat(m):
     r,g,b,t=old.material(m)
     # 8 clear glass, 9 timber, 10 metallic mirror, 11 soft leaf, 12 paper.
     if k in ('pgchrome','pgfin','pgalloy','pgbrushed','pgsteel','pgglyph','pgrailcap'):t=7
+    if k.startswith('nyglass') or k in ('nyjade','nyjade1','nyjade2','nyjade3','nytear','nycanopy'):t=2
+    if k in ('nynickel','nygrid','nybrass','nybronze','nyrivet','nytool','nyface','nycorner'):t=7
+    if k in ('nylid','nybeech','nyhoney'):t=9
+    if k in ('nypiano','nylacquer','nysharp','nykey','nybody','nycar','nyred','nyacrylic','nystripes'):t=17
+    if k=='nymusic':t=12
     if k.startswith('zxg') and k[3:].isdigit():t=2
     if k in ('zxchrome','zxmesh','zxbrass','zxbronze','zxalum','zxwire','zxmill'):t=7
     if k in ('zxash','zxback','zxmaple','zxmaple2'):t=9
@@ -250,6 +256,8 @@ def near_camera(o,g,ev):
     if '秋谷苑 · 2025 旧貌'in g:base['era']=38
     if '秋谷苑 · 2026 建成外立面'in g:base['era']=-38
     if '2021 图像对照'in g:base['era']=100
+    if '宁远馆 · AUTO 旧牌'in g:base['era']=185
+    if '宁远馆 · CAEE 新牌'in g:base['era']=-185
     if '友园 9–10 · 2025 花园'in g:base['era']=323
     if '友园 9–10 · 2026 同耕小园'in g:base['era']=-323
     a=old.area2(p,t)
@@ -390,6 +398,8 @@ def template(key,mesh,load,cat,tier=0,simple=False,model=None):
 def points(key,g,tag,name,items,objects,site=''):
     if not len(items):return
     row=dict(points=len(items),l=tag,k=site,a=name,b=bbox(items[:,:3]),assets=objects)
+    if '宁远馆 · AUTO 旧牌'in g:row['era']=185
+    if '宁远馆 · CAEE 新牌'in g:row['era']=-185
     if '友园 9–10 · 2025 花园'in g:row['era']=323
     if '友园 9–10 · 2026 同耕小园'in g:row['era']=-323
     stage[key].append((row,items.astype('<f4').tobytes()))
@@ -469,7 +479,7 @@ def main():
     # Matrix evaluation is skipped for a hidden collection. Request an on-screen
     # dependency graph for the off-site neighbourhood and the maglev demonstrator.
     for col in bpy.data.collections:
-        if col.name.startswith('14  ')or col.name in ('秋谷苑 · 2025 旧貌','2021 图像对照 · 临时布置','友园 9–10 · 2025 花园','友园 9–10 · 2026 同耕小园'):col.hide_viewport=False
+        if col.name.startswith('14  ')or col.name in ('秋谷苑 · 2025 旧貌','2021 图像对照 · 临时布置','友园 9–10 · 2025 花园','友园 9–10 · 2026 同耕小园','宁远馆 · AUTO 旧牌','宁远馆 · CAEE 新牌'):col.hide_viewport=False
     for ob in sc.objects:
         if ob.name.startswith('试验线 · 2020'):ob.hide_viewport=False
     sc.frame_set(1);bpy.context.view_layer.update()

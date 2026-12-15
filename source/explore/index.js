@@ -107,16 +107,18 @@ window.JIADING_space=api=>{
   }
   // These pairs share exactly the same two cameras. Change the planting
   // in place, even if the viewer has dragged away from the initial angle.
-  const courtyard={323:394,394:323,324:391,391:324};
-  function compareCourtyard(){
-    const next=courtyard[current];
+  const pairedView={323:394,394:323,324:391,391:324,499:500,500:499};
+  function compareViews(){
+    const next=pairedView[current];
     if(!next)return;
-    const old=next===323||next===324;
+    const signs=next===499||next===500;
+    const old=next===323||next===324||next===500;
     refine.discard();endTool();current=next;
-    engine.style({era:old?323:0,hover:''});
+    engine.style({era:old?(signs?185:323):0,hover:''});
     setHash();cardForSite();sync();
     const button=cmd('year');
     if(button)button.focus({preventScroll:true});
+    if(signs)return notify(old?'已切换到 I ♥ AUTO 旧字牌':'已切换到 2026 年 5 月的 I ♥ CAEE 字牌');
     notify(old?'已切换到 2025 年报道中的花园':'已切换到 2026 年 5 月的种植活动');
   }
   function cardForSite(){
@@ -129,13 +131,17 @@ window.JIADING_space=api=>{
     const photos=p?.views?.length?p.views:p?.near||[];
     const first=photos.find(n=>insideSet.has(n)),view=v?.id||photos[0];
     const historic={38:'秋谷苑修缮前',100:'2021 年临时布置',223:'试验线历史示意',224:'试验线历史示意',225:'试验线历史示意',
+      185:'旧字牌',479:'2021 年照片',480:'2017 年照片',482:'2023 年车展示意',499:'2026 年 5 月',500:'旧字牌同位推绘',
       323:'2025 花园',324:'2025 花园',390:'2026 年 5 月',391:'2026 年 5 月',392:'2026 年 5 月',393:'2026 年 5 月',394:'2026 年 5 月',395:'2026 年 5 月'};
     const detail=v?(pad(v.id)+'  ·  '+(historic[current]||(insideSet.has(current)?'室内示意':'三维视角'))):p.reg?`${H(p.group)}${p.floor?'　'+p.floor+' 层':''}`:`校园景观`;
     const cover=view?`<button class="sp-pic" data-sp-photo="${view}" aria-label="查看${H(V[view].title)}的渲染图"><img src="${preview(view)}" alt="">${ic('expand')}</button>`:'';
     const inventory=p?.views.length||0;
     const more=`<button data-cmd="angles">${inventory>1?'更多视角':'周边视角'} ${ic('right')}</button>`;
     const outside=v?`<button data-cmd="outside">${chosen==='overview'?'全校鸟瞰':'地点全貌'}</button>`:first?`<button data-go-view="${first}">进入室内</button>`:'';
-    const main=courtyard[current]?`<button data-cmd="year" title="保留当前角度，切换种植场景">切换至 ${current<390?'2026':'2025'}</button>`:
+    const signs=current===499||current===500;
+    const main=signs?`<button data-cmd="year" title="保留当前角度，切换院名与草坪字牌">切换至 ${current===499?'AUTO':'CAEE'}</button>`:
+      pairedView[current]?`<button data-cmd="year" title="保留当前角度，切换种植场景">切换至 ${current<390?'2026':'2025'}</button>`:
+      chosen==='26'&&[185,479,480,484].includes(current)?`<button data-go-view="499">字牌对照</button>`:
       chosen==='farm'?`<button data-go-view="394">种植对照</button>`:outside;
     const mapBtn=`<button data-cmd="map">地图资料</button>`;
     card.innerHTML=`${cover}<div class="sp-info-body"><span>${detail}</span><h2>${H(v?.title||p.name)}</h2><div class="sp-jumps">${main}${view?more:''}${!v||!main?mapBtn:''}</div></div>${btn('deselect','x','收起地点信息')}`;
@@ -436,7 +442,7 @@ window.JIADING_space=api=>{
       case 'names':engine.style({names:!engine.mode.names});sync();break;
       case 'angles':showViews('site');break;
       case 'outside':goPlace(chosen);break;
-      case 'year':compareCourtyard();break;
+      case 'year':compareViews();break;
       case 'walk':changeWalk(true);break;
       case 'orbit':if(engine.mode.walk)changeWalk(false);else focusCanvas();break;
       case 'settings':drawer(settings.hidden);break;
