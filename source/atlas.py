@@ -93,7 +93,13 @@ def manifest(result=None,*,viewer_files=None):
                            sun=viewer_light(i),focal=v['lens'] if v['ortho']==0 else 0,shift=v['shift'],near=v['near'],
                            ortho=qnum(v['ortho']),hi=hi.is_file()and hi.stat().st_size>20000)
         # Surface the same provenance in the 3D card and the photo viewer.
-        if 529<=i<=536:views[str(i)]['note']='X 媒体实验室筹建方案推绘'
+        if i in (40,107,544):views[str(i)]['note']='启后门门洞据三组照片推绘'
+        elif i in (46,545,546,547):views[str(i)]['note']='《山影》据两张实景与卫星图推绘'
+        elif i==548:views[str(i)]['note']='大道侧望，转到 46 号看正面'
+        elif i==537:views[str(i)]['note']='按学院横幅构图，院名石保留照片中的题字'
+        elif i==538:views[str(i)]['note']='按印象同济照片取景，院名为拍摄时状态'
+        elif 539<=i<=543:views[str(i)]['note']='济事楼西立面据公开照片推绘'
+        elif 529<=i<=536:views[str(i)]['note']='X 媒体实验室筹建方案推绘'
         elif i==523:views[str(i)]['note']='按友园启动仪式照片取景'
         elif i==528:views[str(i)]['note']='屋面退距推测'
         elif i in (518,519):views[str(i)]['note']='岸线与水位推绘'

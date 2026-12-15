@@ -526,3 +526,115 @@ body.canvas-only #mast{visibility:hidden}
 @media(forced-colors:active){
  #spTrailTabs button[aria-pressed=true]{color:HighlightText;background:Highlight}
 }
+
+/* The route uses the destination picker. Keep the next stop visible while
+   leaving room for the first-person view, entrance action and touch pad. */
+#spTrails [hidden],#spTrail [hidden]{display:none!important}
+.sp-leg-content{display:grid;grid-template-columns:minmax(0,41%) minmax(0,1fr);gap:20px;align-items:start}
+.sp-course-figure{position:sticky;top:0;margin:3px 0 0;padding:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sp-course-figure figcaption{padding:8px 12px;color:#153e4b;font-size:.9rem;font-weight:650}
+.sp-course-plot{display:block;width:100%;aspect-ratio:360/234;overflow:hidden}
+#spRoutes .sp-route-photo{display:flex;width:100%;padding:10px;gap:12px;justify-content:flex-start;border-radius:0;text-align:left}
+#spRoutes .sp-route-photo img{width:82px;height:55px;min-height:0;object-fit:cover;border-radius:6px}
+#spRoutes .sp-route-photo span{padding:0}
+#spRoutes .sp-route-photo strong{font-size:.91rem}
+#spRoutes .sp-route-photo small{font-size:.8rem}
+#spRoutes .sp-route-photo:focus-visible{outline-offset:-3px}
+@media(max-width:47rem){
+  .sp-leg-content{grid-template-columns:1fr;gap:10px}
+  .sp-course-figure{position:static;width:100%;max-width:392px;justify-self:center;margin:0}
+}
+@media(max-height:35rem) and (min-width:47rem){
+  .sp-course-figure{position:static}
+}
+.sp-routes-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:4px 0}
+#spRoutes .sp-routes-list button{
+  display:grid;grid-template-columns:98px minmax(0,1fr) 22px;gap:12px;
+  padding:0 8px 0 0;text-align:left;border:1px solid var(--line);
+  background:#fff;overflow:hidden;color:var(--ink)
+}
+#spRoutes img{width:100%;height:100%;min-height:89px;object-fit:cover;aspect-ratio:1.12}
+#spRoutes span{padding:9px 0;line-height:1.45}
+#spRoutes small{display:block;font:500 .83rem/1.5 var(--numbers);color:#47616c;font-variant-numeric:tabular-nums}
+.sp-routes-list small{margin-top:6px}
+#spRoutes strong{font-size:.94rem;font-weight:650}
+.sp-leg-head,.sp-leg-title{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+#spRoutes .sp-leg-head button{padding:0 12px;background:#e3f0ed;color:#065b50;font-size:.9rem}
+.sp-leg-title{margin:16px 0 10px;padding:0 8px}
+.sp-legs{margin:0;padding:0;list-style:none}
+.sp-legs li{position:relative}
+.sp-legs li:not(:last-child)::before{content:"";position:absolute;left:25px;top:50%;height:100%;width:2px;background:#86bbb0;pointer-events:none}
+#spRoutes .sp-legs button{
+  display:grid;width:100%;grid-template-columns:32px 1fr auto 24px;gap:14px;
+  min-height:57px;padding:4px 10px;text-align:left;font-size:.915rem
+}
+.sp-legs b{position:relative;display:grid;place-items:center;width:32px;height:32px;
+  font:650 .8rem/1 var(--numbers);border-radius:50%;color:#084f45;background:#e2f0eb;border:1px solid #accfc5}
+.sp-legs button[aria-current]{background:#e9f4f0}
+.sp-legs button[aria-current] b{color:#fff;background:#006555}
+#spTrail:has(#spRoute:not([hidden])){width:min(322px,calc(100% - 85px))}
+#spTrail:has(#spRoute:not([hidden]))>div{display:none}
+#spRoute{
+  position:relative;width:100%;overflow:hidden;order:-1;border-radius:12px;
+  box-shadow:var(--flyout);background:var(--paper);color:var(--ink);padding:3px 5px 7px
+}
+.sp-leg-distance,.sp-leg-actions{display:flex;align-items:center;gap:2px}
+#spRoute button{min-width:42px;padding:0 9px;font-weight:600}
+#spRoute button:focus-visible{outline-offset:-3px}
+#spTrail #spRoute button>.ic:first-child{display:inline-grid}
+#spRoute [data-travel=face] .ic{width:24px;height:24px;color:#006456}
+#spRoute button[data-travel=photo]{display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-content:start;gap:0;min-width:0;flex:1;text-align:left;padding:4px 2px}
+#spRoute [data-travel=photo]>span{display:flex;align-items:center;gap:6px}
+#spRoute [data-travel=photo] .ic{flex:none;color:#09665f;width:16px;height:16px}
+#spRoute [data-travel=photo] small{font-weight:500}
+#spRoute .sp-where,#spRoute .sp-distance{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-where,.sp-distance{display:block;line-height:1.45}
+.sp-where{color:#10394a;font-size:.973rem}
+.sp-distance{font-size:.82rem;color:#47616c;font-variant-numeric:tabular-nums}
+#spRoute [data-travel=follow]{background:#075a51;color:#fff;flex:1}
+#spRoute.sp-walking [data-travel=follow]{background:#0e3a50}
+#spRoute [data-travel=list]{color:#0b534d;font:600 .85rem/1 var(--numbers);font-variant-numeric:tabular-nums;text-decoration:underline;text-underline-offset:3px}
+#spRoute button:disabled{opacity:.38;cursor:default}
+.sp-fraction{position:absolute;left:0;bottom:0;height:3px;width:100%;transform-origin:left;background:#047968;pointer-events:none}
+@media(hover:hover){
+  #spRoutes .sp-routes-list button:hover,#spRoutes .sp-leg-head button:hover{color:#064a40;border-color:#7eb9ad;background:#e4f2ee}
+  #spRoute [data-travel=follow]:hover{background:#043d38}
+}
+@media(max-width:47rem){
+  .sp-routes-list{grid-template-columns:1fr}
+  #spRoutes .sp-routes-list button{grid-template-columns:82px minmax(0,1fr) 18px;gap:9px}
+  #spRoutes img{min-height:76px}
+  #spRoutes .sp-legs button{gap:8px;grid-template-columns:32px 1fr auto 16px;padding-inline:10px 3px}
+  #spRoute button{padding-inline:6px}
+  #spTrail:has(#spRoute:not([hidden])){width:min(300px,calc(100% - 76px))}
+  #spTrail:has(#spRoute:not([hidden])) #spDoor{max-width:100%}
+}
+@media(max-width:23rem){
+  #spRoute button{min-width:36px;padding-inline:3px}
+  .sp-where{font-size:.85rem}
+  .sp-distance{font-size:.76rem}
+}
+@media(max-height:34rem){
+  #spRoute{padding:0 4px 5px}
+  #spRoute button{min-height:36px}
+  #spRoute button[data-travel=photo]{padding:0}
+  .sp-where{font-size:.88rem}
+}
+@media(forced-colors:active){
+  #spRoute{border:1px solid ButtonText}
+  .sp-fraction{background:Highlight}
+}
+@media(max-height:34rem) and (min-width:28rem) and (any-pointer:coarse){
+  #spacePage.sp-onfoot:not(.sp-picking,.sp-detail,.sp-rendering) #spTrail:has(#spRoute:not([hidden])){
+    left:clamp(116px,calc(29dvh + 28px),154px);width:min(302px,calc(100% - 216px));max-width:none
+  }
+}
+@media(max-height:26rem) and (min-width:38rem){
+  #spTrail:has(#spRoute:not([hidden])) #spDoor{position:absolute;left:calc(100% + 7px);top:0;white-space:nowrap}
+}
+@media(max-width:27.99rem) and (max-height:42rem){
+  #spacePage.sp-onfoot:has(#spRoute:not([hidden])) #spPad{width:98px}
+  #spRoute{padding:1px 4px 5px}
+  #spRoute button{min-height:38px}
+  #spTrail:has(#spRoute:not([hidden])) #spDoor{margin-left:auto}
+}

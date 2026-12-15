@@ -3,7 +3,7 @@
 import {createWalker} from './ground.js';
 
 export const eyeHeight=1.64;
-const pace=1.67;
+export const pace=1.67;
 const level=(p)=>({x:p.x,y:p.y,z:p.z+eyeHeight});
 
 export function walkerCamera(db,mode) {

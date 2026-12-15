@@ -227,6 +227,8 @@ def parking_bays(posts):
                 b.block(q,.578,.139,.135,.097,'rubber',kw.t)
                 b.block(q,.268,.141,.228,.009,'gold',kw.t)
     posts.group['汽车0'].append((kw(76.948,27.66,.138),kw.t-pi/2+.014,(.986,)*3))
+    from jishi_front import parked_cars
+    for j,spot in parked_cars():posts.group['汽车'+str(j)].append(spot)
     b.save()
     for j,(m,suv) in enumerate(models):
         cloud(('SUV' if suv else '轿车')+' · '+m,MOB+'/停车区',posts.group['汽车'+str(j)],car(m,False,suv),car(m,True,suv) if HI else None,SD)
@@ -319,6 +321,8 @@ def bike_parking(posts):
         b.block(entry(x,y),.81,1.8,.037,.096,'paving2',entry.t+turn)
         posts.group[paint].append((entry(x,y,.135),entry.t+turn+pi/2,(.966,.966,.966)))
     b.save()
+    from jishi_front import parked_bikes
+    for paint,spot in parked_bikes():posts.group[paint].append(spot)
     for j,m in enumerate(options):
         cloud('单车 · '+m,MOB+'/非机动车',posts.group[m],bicycle(m,False),bicycle(m,True) if HI else None,SD)
     print('[Streets]',len(lines_used),'bicycle racks')

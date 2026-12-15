@@ -18,6 +18,9 @@ def rail(b,p,q,h,top=1.105,rd='steel',n=6):
         for j in range(n):b.rod(a(0,0,h+(j+.74)*top/(n+.47)),a(d,0,h+(j+.74)*top/(n+.47)),.0115,rd,5)
     b.rod(a(0,0,h+top),a(d,0,h+top),.039,rd,8)
 def portal(i,c,t,L,w):
+    if i==263926504:
+        from qihou_profile import qihou
+        return qihou(i,c,t,L,w)
     # The diagonally jointed stones visually merge the two towers into the lintel.
     b=body(i);a=Axis(c,t)
     z=REG[i]['h'];W=L*.5;D=w*.5
@@ -206,11 +209,14 @@ def baywall(b,p,q,h,n,seed=1,mode='admin',z=.137,margin=.68):
             for i in range(0,count,4):
                 b.block(a(margin+i*step,-.188),.344,.431,zz,floor,'tjwall',t)
     b.block(a(d*.5,-.12),d-.084,.273,z,.28,'tjbase',t)
-def house(b,p,h,n,mode,seed,exits=()):
-    b.solid(p,.089,h-.156,'tjwall','tjroof')
-    cap(b,p,h,.203,.136,'tjgrey','tjroof',False)
-    parapet(b,p,h,.276,.225,'tjlight2')
-    rooftop_grid(b,p,h)
+def house(b,p,h,n,mode,seed,exits=(),*,envelope=None):
+    if envelope is None:
+        b.solid(p,.089,h-.156,'tjwall','tjroof')
+        cap(b,p,h,.203,.136,'tjgrey','tjroof',False)
+        parapet(b,p,h,.276,.225,'tjlight2')
+        rooftop_grid(b,p,h)
+    else:
+        envelope(b,p,h)
     for j,(s,d) in enumerate(edges(p,3.05)):
         v=dist(s,d)
         style='slender' if v<10.5 else mode
@@ -438,14 +444,17 @@ def jishi():
     cut=ax.r(4.956,0,24.,36.)
     south=Polygon(outer+inner)-cut
     innerg=Polygon(north)
-    house(b,south,21.,5,'training',5)
+    from jishi_front import envelope, forecourt
+    # Both front returns are cut into the shell, without the generic baywall.
+    omit=[(lerp(outer[0],p,.5),'skip') for p in (outer[1],inner[-1])]
+    house(b,south,21.,5,'training',5,omit,envelope=envelope)
     house(b,innerg,16.921,4,'teaching',40,[((68.228,-313.),'stair')])
-    overframe(b,outer,21.,5.713,4.15,2.72)
+    overframe(b,outer[1:],21.,5.713,4.15,2.72)
     overframe(b,inner[:4],21.,5.164,3.643,1.826)
     overframe(b,north[7:11],16.921,4.326,5.553,.761)
     overframe(b,north[6:9],16.921,4.326,5.553,.761)
     overframe(b,north[4:6],16.921,4.015,3.891,.87)
-    roofwalk(b,None,(-1.977,-266.586),(-1.887,-253.643),21.,26.771)
+    forecourt()
     roofwalk(b,None,ax(-16.51,0),ax(2.,0),21.,26.7)
     linked(b,(2.797,-255.675),(2.969,-242.873),4.11,3,6.896)
     linked(b,(39.959,-334.175),(61.681,-307.71),4.221,3,7.89)

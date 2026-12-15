@@ -102,7 +102,8 @@ def cameras(sc):
     camera('43 桃李路 · 划龙舟',(254.,-222.67,1.548),(255.5,-232.48,1.792),0,46)
     camera('44 济海 · 屏岛',(228.7,-381.5,2.381),(245.62,-360.71,2.676),0,46)
     camera('45 会心不远亭',(132.,-369.3,1.6),(124.5,-358.,2.017),0,45)
-    camera('46 山影 · 中央大道',(-67.8,-107.2,1.775),(-58.,-96.,1.755),0,47)
+    from shanying import view46
+    view46(camera)
     camera('47 济海岸 · 双瓶',(176.,-109.6,1.77),(182.4,-101.5,2.52),0,37)
     camera('48 济忆广场',(169.,279.1,1.694),(146.,274.,1.754),0,31)
     camera('49 安楼 · 观景平台',(-39.,197.,1.783),(-46.1,183.,3.11),0,27)
@@ -276,6 +277,10 @@ def cameras(sc):
         promenade_views(camera)
         from youyuan_lobby import views as lobby_views
         lobby_views(camera)
+        from jishi_front import views as jishi_views
+        jishi_views(camera)
+        from shanying import views as ridge_views
+        ridge_views(camera)
     sc.camera=main
     return main
 def setup_view(sc,cam):

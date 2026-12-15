@@ -25,8 +25,8 @@ add(263913988,'同心楼',CENT,21,5,'F1 • first01–02',FL,desc='南翼5层、
 add(263925946,'同德楼',CENT,18.8,4,'F1 • first04',EX)
 add(263926505,'承前门',CENT,28.5,0,'F1、G1/73、Y2/11 与 G4/02','双视角估计',desc='由 Y2 立柱高差和 G4 轮廓综合估高。')
 add(135405204,'济人楼',CENT,20.5,4,'F1 • first04',EX)
-add(263926504,'启后门',CENT,28.5,0,'F1、G1/20、G1/24 与 Y2/11','估算',desc='参考 Y2 画面，暂取与承前门同高。')
-add(135405205,'济事楼',CENT,21,5,'F1 F4–F9 • real24',FL,desc='按 F1 和软件学院入口照片 F6–F9，西南外翼五层、东北内翼四层。采购资料 F4、F5 的南北叫法与 F1 相反。高度按层数估计。')
+add(263926504,'启后门',CENT,28.5,0,'F1 F7 G1/20 G1/24 Y2/11','估算',desc='外高参照 Y2 和承前门。F1、F7 和 G1/20 联合估计门柱宽约 4.49 米，门洞边缘内收约 1.98 米。门柱内部未实测。')
+add(135405205,'济事楼',CENT,21,5,'F1 F4 F5 F6 F7 F8 F9 S1 • real24',FL,desc='按 F1 和软件学院入口照片 F6–F9，西南外翼五层、东北内翼四层。采购资料 F4、F5 的南北叫法与 F1 相反。高度按层数估计。')
 # Orthorectified roof spans: see check_star.py. Adjust the connectors to the road-centred ring.
 STAR=Axis((117.15,167.99),radians(-33.6))
 RING_DATA=json.loads((ROOT/'source/ring_pose.json').read_text(encoding='utf8'))

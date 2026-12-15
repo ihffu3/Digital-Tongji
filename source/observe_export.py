@@ -125,15 +125,23 @@ def getmat(m):
     if k in ('rxsilver','rxskin','rxrail','rxfin','rxwhite','rxframe','rxflute','rxbronze','rxpost','rxcrown','rxband','rxmesh'):t=7
     if k in ('insecteye','dcpearl','dcgem'):t=17
     if k in ('aqwater','poolwater','water','lake','pool','riverwater','canalwater'):t=1
+    # Small highlights distinguish the steel canopy, keys and pedal from
+    # the soft seats and the continuous, matte practice floor.
+    if k in ('jssteel','jsbronze','jsletter','jsmullion','xmbrass','xmsteel','xmhandle','xmduct'):t=7
+    if k in ('xmpiano','xmebony','xmbone'):t=17
+    if k=='xmscore':t=12
+    if k=='xmfloor':t=24
     # Woven upholstery includes the seat piping but excludes the varnished
     # wooden back, frame and armrests. A short pile softens the highlights.
     if k in ('libseat','libcloth','libcarpet','yjseat4','yjcarpet','kseatgray',
              'dcblue','dcplush','dcpiping','zxplush','zxteal','zxseam','nwseat','nwwool','pgfabric','pgfold',
-             'pgcurt','pgcarpet','drseat','perfseat','perfseat2','perfcarpet'):t=23
+             'pgcurt','pgcarpet','drseat','perfseat','perfseat2','perfcarpet',
+             'jsdrape','jslinen','jsdusk','xmchair','xmseat','xmback','xmside','xmwool','xmpad'):t=23
     if k in ('libtabletop','libdesk','kwcedar','kwbench','kwwalnut','kwsoffit'):t=9
     if k=='aquatic':t=13
     if k in ('yuparapet','yupeach','yutop','yutilewhite','yustone','yukit','yushell')and k not in maps:tx=('concrete_panels',4.45,.21,.01)
     elif k in ('yuroof','yutile','yubricks'):tx=('clay_roof_tiles_03',2.7,.51,.01)
+    elif k=='jshale':tx=('red_brick_03',1.42,.174,.011)
     elif k in ('qaearth','qaorange','qapier','qabrick','qasalmon','yurust','pobrick'):tx=('red_brick_03',1.41,.55,.01)
     elif 'bark'in k:tx=('tree_bark_03',1.47,.77,.01)
     else:tx=maps.get(k)

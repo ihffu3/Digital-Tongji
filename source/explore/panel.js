@@ -44,6 +44,23 @@ export function setup(panel,{D,H,ic}){
       <div id="spTrail" role="group" aria-label="步行探索">
         <div><button type="button" data-cmd="starts" aria-haspopup="dialog" title="选择步行起点（R）">${ic('pin')}换起点${ic('down')}</button><span id="spPace" title="本段累计步行距离"></span></div>
         <button type="button" id="spDoor" data-cmd="door" hidden></button>
+        <section id="spRoute" aria-label="步行路线" hidden>
+          <div class="sp-leg-distance">
+            <button type="button" data-travel="face" title="面朝前进方向" aria-label="面朝前进方向">${ic('way')}</button>
+            <button type="button" data-travel="photo" aria-haspopup="dialog">
+              <span><strong class="sp-where"></strong>${ic('photo')}</span>
+              <small class="sp-distance"></small>
+            </button>
+            <button type="button" data-travel="off" title="收起路线，继续手动步行" aria-label="收起路线，继续手动步行">${ic('x')}</button>
+          </div>
+          <div class="sp-leg-actions">
+            <button type="button" data-travel="list" aria-haspopup="dialog" title="选择路线和站点">路线</button>
+            <button type="button" data-travel="prev">${ic('left')}</button>
+            <button type="button" data-travel="follow">走到下站</button>
+            <button type="button" data-travel="next">${ic('right')}</button>
+          </div>
+          <span class="sp-fraction" aria-hidden="true"></span>
+        </section>
       </div>
       <div id="spPad" role="group" aria-label="步行方向，拖动摇杆移动">
         ${[['up',0,1,'前进'],['left',-1,0,'左移'],['right',1,0,'右移'],['down',0,-1,'后退']].map(([i,x,y,t])=>`<button type="button" data-heading="${x},${y}" aria-label="${t}">${ic(i)}</button>`).join('')}
@@ -111,11 +128,13 @@ export function setup(panel,{D,H,ic}){
       <div class="sp-help-title"><h2 id="spTrailsTitle">选择步行起点</h2>${btn('cancelStarts','x','关闭步行起点','autofocus')}</div>
       <div id="spTrailTabs" role="group" aria-label="按类型筛选起点">
         ${['全部','室外','入口','楼梯','室内'].map((name,i)=>`<button type="button" data-section-id="${i?i-1:'all'}" aria-pressed="${!i}">${name}</button>`).join('')}
+        <button type="button" data-section-id="routes" aria-pressed="false">路线</button>
       </div>
       <div id="spTrailBody">
         <p id="spTrailsHint">选择一处出发，或在沙盘上点选地面。室内按公开图像推绘，门口按钮可切换内外视角。</p>
         <button type="button" data-cmd="step">${ic('foot')}在沙盘上选点</button>
         <div id="spStops"></div>
+        <div id="spRoutes" hidden></div>
       </div>
     </dialog>
     <dialog id="spHelp" aria-labelledby="spHelpTitle">
@@ -124,6 +143,7 @@ export function setup(panel,{D,H,ic}){
       <dl>
         <dt>环绕</dt><dd>拖动旋转，右键拖动平移。把指针移到想看的地方滚动滚轮，或双击拉近。触屏可用双指缩放、平移。</dd>
         <dt>步行</dt><dd>按 G 落到附近地面。全校鸟瞰从南门出发，再按 G 返回。WASD 行走，拖动转头，滚轮变焦。触屏可同时拖动左侧摇杆和右侧画面。按住 Shift 加速，C 慢行。按 R 换起点，出现进出提示时按回车切换。距离按模型水平位移累计，换起点后重新计数。</dd>
+        <dt>路线</dt><dd>按 R 选择「路线」，选中一站后可自行探索。按 P 或点「走到下站」沿路前行，再按一次暂停。拖动画面也能停下。左右箭头可直接切换站点，点站号换路线或反向出发。距离和路线只在模型内有效。</dd>
         <dt>自由</dt><dd>按 F 切换。拖动转头，滚轮改变视野。W、A、S、D 移动，Q 降低，E 升高。移动速度随观察距离变化，与环绕相同。按住 C 降为十分之一速度，按住 Shift 加速。可穿过墙体。</dd>
         <dt>键盘</dt><dd>点一下画面，用方向键转动，Shift 加方向键平移，加减键缩放，Enter 对焦到中心。</dd>
         <dt>景深</dt><dd>按 B 再点选模型表面，或按回车对焦中心。图层中可调虚化强度，按 B 恢复清晰。离开构图后暂时停用，切换视角时重置。</dd>

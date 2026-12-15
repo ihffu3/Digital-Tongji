@@ -1,3 +1,4 @@
+import {journey} from './journey.js';
 import {eyeHeight} from './walker_camera.js';
 
 // Check the actual floor and headroom in the currently loaded meshes before moving.
@@ -52,22 +53,24 @@ function walkPreview(id){
 const v3=([x,y,z])=>({x,y,z});
 const level=t=>Math.max(-.46,Math.min(.45,t));
 
-export function stroll({panel,V,P,insideSet,H,ic,engine,active,snapshot,prepare,accept,restore,focusCanvas,notify,announce}){
+export function stroll({panel,V,P,insideSet,H,ic,engine,active,snapshot,prepare,accept,restore,focusCanvas,notify,announce,setHash,mark,photoURL,openImage}){
   const dialog=panel.querySelector('#spTrails');
   const stops=panel.querySelector('#spStops');
   const pace=panel.querySelector('#spPace'),portal=panel.querySelector('#spDoor');
   let origin,sequence=0,lastDistance=-1,near=null,towardsExit=false,anchor=0;
   const filters=dialog.querySelector('#spTrailTabs');
-  function filterStops(id){
+  const course=journey({panel,H,ic,V,mark,photoURL,openImage,engine,active,land,choose,announce,notify,focusCanvas,setHash});
+  function filterStops(id,r,i){
     for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.sectionId===id));
     for(const s of stops.children)s.hidden=id!=='all'&&id!==s.dataset.section;
     panel.querySelector('#spTrailBody').scrollTop=0;
+    course.menu.select(id==='routes',r,i);
   }
   filters.addEventListener('click',e=>{
     const b=e.target.closest('[data-section-id]');
     if(b)filterStops(b.dataset.sectionId);
   });
-  function choose(){
+  function choose(section='all',route,station){
     if(!stops.children.length){
       stops.innerHTML=sections.map(([group,views],i)=>`<section data-section="${i}"><h3>${group}</h3><div class="sp-start-grid">${views.map(([id,name])=>
         `<button type="button" data-start="${id}"><img src="${walkPreview(id)}" alt="" loading="lazy" decoding="async"><span>${H(name)}</span></button>`).join('')}</div></section>`).join('');
@@ -76,9 +79,9 @@ export function stroll({panel,V,P,insideSet,H,ic,engine,active,snapshot,prepare,
       if(+item.dataset.start===anchor&&engine().mode.grounded)item.setAttribute('aria-current','location');
       else item.removeAttribute('aria-current');
     }
-    filterStops('all');
+    course.pause();
     dialog.showModal();
-    panel.querySelector('#spTrailBody').scrollTop=0;
+    filterStops(section,route,station);
   }
   function doorway(gate,inside,arrival=false){
     const [id,,outer,inner,[u,v]]=gate;
@@ -123,6 +126,7 @@ export function stroll({panel,V,P,insideSet,H,ic,engine,active,snapshot,prepare,
   }
   async function land(spec,linked=false){
     if(!spec||!active())return;
+    course.pause();
     const before=snapshot();
     prepare();
     const token=++sequence;
@@ -148,18 +152,20 @@ export function stroll({panel,V,P,insideSet,H,ic,engine,active,snapshot,prepare,
       engine().fly({...cursor,z:cursor.z+dz},true);
     }
     anchor=linked?spec.stop||spec.id:0;
+    course.accept(spec);
     accept(spec);
     if(spec.hint)notify(spec.hint,4100);
-    announce('开始步行，'+(featured.get(spec.stop||spec.id)||P[spec.key]?.name||'当前位置')+'。按 G 返回，按 R 换起点。');
+    announce('开始步行，'+(spec.route?.stops[spec.station]?.name||featured.get(spec.stop||spec.id)||P[spec.key]?.name||'当前位置')+'。按 G 返回，按 R 换起点。');
   }
   function exit(){
     ++sequence;
     const back=origin;
     origin=null;anchor=0;
-    restore(back);
+    course.clear();restore(back);
   }
   function update(mode,eye){
-    if(!mode.grounded)return;
+    if(!mode.grounded){if(course.link)course.clear();return}
+    course.update(eye);
     const meters=Math.floor(engine().trail.meters);
     if(lastDistance!==meters){
       lastDistance=meters;
@@ -170,7 +176,8 @@ export function stroll({panel,V,P,insideSet,H,ic,engine,active,snapshot,prepare,
       const [,,outer,inner,[u,v]]=gate;
       const [x,y,z]=mode.inside?inner:outer;
       const dx=eye.x-x,dy=eye.y-y;
-      if(Math.abs(eye.z-eyeHeight-z)>.55||Math.abs(dx*u+dy*v)>1.8||Math.abs(dx*v-dy*u)>1.5)continue;
+      const reach=gate[0]===317?1.95:1.8;
+      if(Math.abs(eye.z-eyeHeight-z)>.55||Math.abs(dx*u+dy*v)>reach||Math.abs(dx*v-dy*u)>1.5)continue;
       next=gate;
       break;
     }
@@ -186,7 +193,7 @@ export function stroll({panel,V,P,insideSet,H,ic,engine,active,snapshot,prepare,
     }
   }
   function start(id){return land(preset(id),true)}
-  return {choose,start,land,exit,update,dialog,has:id=>featured.has(id)||!!V[id],
+  return {choose,start,land,exit,update,dialog,course,has:id=>featured.has(id)||!!V[id],
     toggle(){
       if(engine().mode.grounded)return exit();
       const before=snapshot(),spec=nearby(before);
@@ -194,7 +201,7 @@ export function stroll({panel,V,P,insideSet,H,ic,engine,active,snapshot,prepare,
     },
     door(){if(!near||!engine().mode.grounded)return false;land(doorway(near,!engine().mode.inside));return true},
     get anchor(){return engine()?.mode.grounded?anchor:0},
-    forget(){++sequence;origin=null;anchor=0},
-    cancel(){++sequence}
+    forget(){++sequence;origin=null;anchor=0;course.clear()},
+    cancel(){++sequence;course.pause()}
   };
 }

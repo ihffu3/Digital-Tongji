@@ -42,11 +42,14 @@ def ground_cover():
     ps=collections.defaultdict(list)
     rng=random.Random(808)
     from sakura import in_strip,pl
+    from shanying import meadow, margins
     for xx,yy,th,sz in data()[1].tolist():
-        z=grade(xx,yy)
         k=rng.choices([0,1,2],[5,4,2])[0]
         sc=rng.uniform(.77,1.149)*(.91 if sz<.48 else 1.)
+        if -71<xx<-30 and -105<yy<-58:xx,yy,sc=meadow(xx,yy,sz,sc)
+        z=grade(xx,yy)
         if not in_strip(xx,yy):ps[k].append(((xx,yy,z+.004),th,(sz,sz,sc)))
+    for k,pose in margins(grade):ps[k].append(pose)
     # Under the avenue the mown lawn continues to the far end. Fill the
     # exposed strip evenly and stop at the new circular stone forecourt.
     r=random.Random(2047)

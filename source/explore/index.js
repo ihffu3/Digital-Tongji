@@ -39,7 +39,7 @@ window.JIADING_space=api=>{
     focus:focusPoint,special:toolHit,door:()=>hikes.door(),hover:()=>!pointTool&&!refine.showing()&&!panel.classList.contains('sp-clean'),
     contact(){if(!settings.hidden)drawer(false);nav.resetHover();hideMessage()}});
   const refine=detailViewer(panel,{ic,H,note,engine:()=>engine,active:()=>running,notify,info,focusCanvas,view:()=>current,onChange:sync,remember(value){if(!memory)memory=value;sync()}});
-  const hikes=stroll({panel,V,P,insideSet,H,ic,engine:()=>engine,active:isActive,focusCanvas,notify,announce,
+  const hikes=stroll({panel,V,P,insideSet,H,ic,engine:()=>engine,active:isActive,focusCanvas,notify,announce,setHash,mark,photoURL,openImage,
     snapshot:()=>({...engine.frame(),chosen,current,cardHidden:card.hidden}),
     prepare:resetUI,
     accept(spec){
@@ -181,7 +181,7 @@ window.JIADING_space=api=>{
     engine.style({key,hover:''});cardForSite();sync();setHash();
     announce('已选中 '+P[key].name);
   }
-  const routeKey=()=>hikes.anchor?'w'+hikes.anchor:current?'v'+current:chosen&&chosen!=='overview'?chosen:'';
+  const routeKey=()=>engine.mode.grounded&&hikes.course.link?hikes.course.link:hikes.anchor?'w'+hikes.anchor:current?'v'+current:chosen&&chosen!=='overview'?chosen:'';
   function setHash(){
     const key=routeKey();
     const hash='#space'+(key?'/'+key:'');
@@ -557,7 +557,7 @@ window.JIADING_space=api=>{
       engine=makeStage(canvas,manager,core,{display(...a){
         drawLabels(...a);
         if(!frameInited){frameInited=true;status.hidden=true;panel.dataset.loaded='yes'}
-      },packet,before:nav.step,changing(){cancelPick();refine.discard()},settled:refine.idle});
+      },packet,before:()=>nav.step()||hikes.course.step(),changing(){cancelPick();refine.discard()},settled:refine.idle});
       if(__QA__)window.inspect3D=engine;
       sync();refine.connect();
     }catch(e){
@@ -579,7 +579,11 @@ window.JIADING_space=api=>{
       }
       if(chooseViews.el.open)chooseViews.close();
       hikes.dialog.close();
-      if(/^w\d+$/.test(key)&&hikes.has(+key.slice(1))){
+      const way=hikes.course.from(key);
+      if(way){
+        if(!prior)goPlace('overview',true,false);
+        await hikes.course.start(way);
+      }else if(/^w\d+$/.test(key)&&hikes.has(+key.slice(1))){
         if(!prior)goPlace('overview',true,false);
         await hikes.start(+key.slice(1));
       }else if(/^v\d+$/.test(key)&&V[key.slice(1)])goView(+key.slice(1),prior);

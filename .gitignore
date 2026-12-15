@@ -40,6 +40,9 @@
 /source/explore/*
 !/source/explore/*.js
 !/source/explore/walk_test.mjs
+!/source/explore/walk_support.mjs
+!/source/explore/routes_test.mjs
+!/source/explore/profiles.mjs
 !/source/explore/*.html
 !/source/explore/*.css
 !/source/explore/*.ps1

@@ -3,31 +3,8 @@
 // No draw calls, production tests, or model files are modified.
 import assert from 'node:assert/strict';
 import {createWalker,landingRadius} from './ground.js';
-import {readFile} from "node:fs/promises";
+import {scene,indoor,directory,loadPackets} from './walk_support.mjs';
 
-const root=new URL('../../',import.meta.url);
-const get=(file)=>readFile(new URL(file,root),'utf8');
-const load=(src)=>import('data:text/javascript;base64,'+Buffer.from(src).toString('base64'));
-const three=new URL('tools/guide-dev/node_modules/three/build/three.module.js',root).href;
-const {Scene}=await import(three);
-const {District}=await load((await get('source/explore/lod.js')).replace("'three'",JSON.stringify(three)));
-const {from64,decoder}=await load("const __BUCKET__='';\n"+await get('source/explore/loader.js')+"\nexport { decoder };");
-const scene=JSON.parse((await get(process.env.CAMPUS_CATALOGUE||'output/导览资源/campus.js')).trim().slice("window.CAMPUS=".length).replace(/;$/,''));
-const indoor=new Set(scene.routes.find(q=>q.id==='inside').views);
-const directory=process.env.CAMPUS_MODEL||'output/导览资源/model';
-const manifest=JSON.parse((await get(directory+'/manifest.js')).trim().slice('window.JD_MANIFEST='.length).replace(/;$/,'')).groups;
-const packets=['core','skin','fittings','plants',...Object.keys(manifest).filter(k=>k.startsWith('q'))];
-async function loadPackets(which=packets) {
- const decode=decoder(from64),db=new District(new Scene(),{manifest},{},null,null);
- db.addPacket=async key=>{
-  const source=await get(directory+'/'+key+'.js');
-  const packed=source.split('"').at(-2);
-  const m=await decode(key,packed);
-  db.take(m.meta);
- };
- for(const key of which)await db.addPacket(key);
- return db;
-}
 function options(view,settings={}){
  return {inside:indoor.has(view.id),key:view.site,height:1.64,radius:landingRadius(indoor.has(view.id)),era:[185,479,480,500].includes(view.id)?185:[323,324].includes(view.id)?323:[38,100].includes(view.id)?view.id:0,...settings};
 }

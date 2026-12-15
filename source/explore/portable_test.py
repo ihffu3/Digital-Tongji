@@ -109,6 +109,34 @@ def inspect_space(page):
         page.wait_for_timeout(520)
         page.screenshot(path=str(WORK/f'portable-{name}-w{n}.jpg'),quality=90,type='jpeg')
         print('Walk',n,flush=True)
+    page.keyboard.press('r')
+    page.locator('[data-section-id=routes]').click()
+    assert page.locator('[data-route]').count()==7
+    page.locator('[data-route=avenue]').click()
+    page.wait_for_function("""async()=>{
+      const image=new Image();
+      image.src=document.querySelector('.sp-course-plot image').getAttribute('href');
+      await image.decode();
+      return image.naturalWidth===3024;
+    }""")
+    page.locator('[data-legs=list]').click()
+    page.locator('[data-route=theatre]').click()
+    assert '22 级' in page.locator('.sp-course-figure figcaption').inner_text()
+    page.locator('[data-station="0"]').click()
+    page.wait_for_function("()=>location.hash==='#space/r-theatre-f1'")
+    page.locator('[data-travel=follow]').click()
+    page.wait_for_function("()=>location.hash==='#space/r-theatre-f2'")
+    shot=page.locator('[data-travel=photo]')
+    assert shot.get_attribute('data-view')=='533'
+    shot.click()
+    page.wait_for_function("()=>document.querySelector('#enlarged').naturalWidth>0")
+    page.keyboard.press('Escape')
+    assert page.locator('#spRoute').is_visible() and page.url.endswith('#space/r-theatre-f2')
+    page.locator('[data-travel=list]').click()
+    page.locator('[data-legs=reverse]').click()
+    page.locator('[data-station="0"]').click()
+    page.wait_for_function("()=>location.hash==='#space/r-theatre-b1'")
+    print('Guided route, map and floor profile verified',flush=True)
     page.keyboard.press('g')
     page.locator('a[href="#map"]').first.click()
 

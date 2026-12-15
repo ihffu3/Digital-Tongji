@@ -279,6 +279,14 @@ def prototype(k,var=0,high=True):
     h=max(p[2] for p in b.v)
     b.v=[(x,y,z*10./h) for x,y,z in b.v]
     return b.save((0,0,0),True)
+# S1 parking bays and F6/F9 open lawn and entrance paving at Jishi.
+# Match the generated locations, not array indices or a wide clearing.
+def jishi_opening(x,y,k,layer):
+    return k=='camphor' and layer=='行道树' and (x,y) in {
+        (-40.99,-242.86),(-42.33,-249.51),(-43.67,-256.16),
+        (-44.92,-261.54),(-47.34,-267.87),(-49.76,-274.20),
+        (-52.05,-279.28),(-31.00,-266.85),(-33.42,-273.19)}
+
 def forest():
     from relief import grade
     import sakura
@@ -286,6 +294,7 @@ def forest():
     from planted import zx,ny,zz
     from understorey import edge_pose, verge_details
     edge = []
+    from shanying import open_grass
     records=json.loads((ROOT/'source/trees.json').read_text(encoding='utf8'))
     placements=collections.defaultdict(list)
     rng=random.Random(13289)
@@ -293,8 +302,13 @@ def forest():
         label,count,m=TYPES[k];var=rng.randrange(count)
         if LITE and k=='shrub' and i%3:continue
         if LITE or '--draft' in sys.argv:var=0
-        if z<.12:z+=max(0.,grade(x,y)-.022)
         width=h*.1*w*rng.uniform(.85,1.08)
+        if jishi_opening(x,y,k,layer):continue  # after both random draws
+        if k=='camphor' and layer=='行道树' and (x,y)==(-29.06,-259.09):
+            # F9 trunk on the lawn north of the sign, within the S1 crown.
+            x,y=-27.44,-255.87
+            width*=.76
+        if z<.12:z+=max(0.,grade(x,y)-.022)
         if dist((x,y),circle)<17.3:continue
         # S1, K1, K2. The apron and both rows of parking are open.
         # The small trees at the bend are broadleaves, not tall redwoods.
@@ -382,6 +396,7 @@ def forest():
                 if -9<u<10 or v<-55:continue
                 scale=5.36/h
                 h*=scale;width*=scale*.648;w*=.648
+        if -75<x<-15 and -106<y<-37 and open_grass(x,y):continue
         if sakura.in_strip(x,y):continue
         pose=((x,y,z),t,(h*.1*w,width,h*.1))
         if k=='willow':

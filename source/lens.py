@@ -267,6 +267,19 @@ def setlook(sc,vid,light=None,city=None,haze=None):
         sun=bpy.data.objects['午后阳光']
         sun.data.energy=3.396
         sun.data.angle=.069
+    if 537<=view<=544 and not late:
+        sc.view_settings.exposure={537:.376,538:.371,539:.427,540:.349,541:.189,
+                                   542:.197,543:.329,544:.27}[view]
+        sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1.063
+        sun=bpy.data.objects['午后阳光']
+        sun.data.energy=3.128
+        sun.data.angle=.065
+    if 545<=view<=548 and not late:
+        sc.view_settings.exposure={545:.644,546:.522,547:.267,548:.745}[view]
+        sc.world.node_tree.nodes['Background'].inputs['Strength'].default_value=1.246
+        sun=bpy.data.objects['午后阳光']
+        sun.data.energy=3.065
+        sun.data.angle=.089
     if city==None:city=view not in (1,2,13,79,80,83)
     col=next((col for col in bpy.data.collections if col.name.startswith('14  ')),None)
     if col:col.hide_render=not city
@@ -293,6 +306,10 @@ def setlook(sc,vid,light=None,city=None,haze=None):
     else:sc.use_nodes=False
     if view in NIGHTS:mood(sc,view)
 def aspect(v):
+    if 537<=int(v)<=544:return {537:572/1080,538:682/1023,540:.84}.get(int(v),.625)
+    if int(v)==46:return 616/924
+    if int(v)==545:return 893/1024
+    if 546<=int(v)<=548:return 2/3
     if int(v)==523:return 681/1024
     if 524<=int(v)<=536:return .625
     if 517<=int(v)<=522:return .75 if int(v) in (518,519,520) else 2/3

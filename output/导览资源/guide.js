@@ -5,10 +5,12 @@ const D=window.CAMPUS;
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const H=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const icons={
+  photo:'M4 4h16q1 0 1 1v14q0 1-1 1H4q-1 0-1-1V5q0-1 1-1zM3 16l5-5 5 5 3-3 5 5M16 8.75a1.25 1.25 0 1 0 0 .1',
   view:'M3 8V5h4m10 0h4v3m0 8v3h-4M7 19H3v-3M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   move:'M4 12h16m-3-3 3 3-3 3M7 9l-3 3 3 3m5-11v16M9 7l3-3 3 3M9 17l3 3 3-3',
   bookm:'M5 3h14v18l-7-4-7 4Z',
   orbit:'M20 7c-3-3-11-2-15 2S1 17 6 18s12-1 14-5M20 3v4h-4M10 12a2 2 0 1 1 4 0 2 2 0 1 1-4 0',
+  way:'M12 3 4 20l8-4 8 4L12 3Z',switchWay:'M3 8h17l-4-4 M21 16H4l4 4',
   foot:'M14 2a1.7 1.7 0 1 1-1.7 1.7A1.7 1.7 0 0 1 14 2ZM11 7l-4.6 2L5 13m6-6 2 .6 2.1 4.3 4 .7M11 8l-1.2 6 4.8 2.7L16 22m-6-8-1 4-4 3',
   walk:'M12 19c6-1.5 10-7 10-7S18 5 12 5 2 12 2 12s4 7 10 7M9 12a3 3 0 1 1 6 0 3 3 0 0 1-6 0',
   hide:'M5 5l14 14M3 8V4h4m10 0h4v4m0 8v4h-4M7 20H3v-4',

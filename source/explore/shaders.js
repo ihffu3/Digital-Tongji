@@ -262,7 +262,7 @@ export const surface=`
     // Moving views omit the short-range horizon mask on outdoor surfaces.
     if(quality<.4)energy*=1.-.031*(1.-smoothstep(44.,118.,dst));
     vec3 glow=vec3(0.),shine=vec3(0.);
-    float gloss=kind==7?.71:kind==9?.18:kind==8?.62:kind==17?.91:.047;
+    float gloss=kind==7?.71:kind==9?.18:kind==8?.62:kind==17?.91:kind==24?.27:.047;
     if(inside>.0&&clay<.5){
       if(lightCount>0&&dst<68.&&quality>.15){
         glow=localLight(xyz,normal,ref,gloss,shine,quality<.34?min(6,lightCount):lightCount);
@@ -291,6 +291,18 @@ export const surface=`
       }
     }
     if(kind==7)base+=spec*.26+fres*.09;
+    if(kind==24&&clay<.5&&quality>.15){
+      // Keep the seamless rehearsal floor continuous. The light clouding
+      // follows the Blender finish at 1.86 cycles per metre. Filter the
+      // fine rubber grain before the pitch falls below one screen pixel.
+      vec2 p=xyz.xy;
+      float pitch=max(length(dFdx(p)),length(dFdy(p)));
+      float wide=valueNoise(p*1.86)-.5;
+      float medium=valueNoise(p*4.16)-.5;
+      float grain=valueNoise(p*178.)-.5;
+      base*=1.+.104*wide+.054*medium+.068*grain*(1.-smoothstep(.0014,.008,pitch));
+      base+=vec3(.024,.026,.028)*fres;
+    }
     if(kind==23&&clay<.5){
       // Cloth: broad grazing reflectance and a filtered warp/weft pattern.
       // Keep the fibres in object space so they do not swim while orbiting.
