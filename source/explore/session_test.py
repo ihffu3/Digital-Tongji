@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 base=Path(__file__).resolve().parents[2]
 runtime=base/'tools/blender-4.5.17-windows-x64/4.5/python/bin/python.exe'
 qa=base/'work/last_qa_view.json'
-def run(pw,i):
+def run(pw,i,foot=False,historic=False):
     session=subprocess.Popen([str(runtime),'-I','-B','-X','utf8','source/live.py','--headless'],cwd=base,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True,encoding='utf8',creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
     url=session.stdout.readline().strip().split('#')[0]
     assert url.startswith('http://127.0.0.1:')
@@ -34,7 +34,35 @@ def run(pw,i):
         p.goto(url+('#space/v381'if i==0 else'#space'))
         p.wait_for_selector('#spacePage[data-loaded="yes"]')
         p.wait_for_timeout(1500)
-        if i==0:
+        if historic:
+            if i==0:
+                p.goto(url+'#space/v500')
+                p.wait_for_function("()=>document.querySelector('#spInfo h2')?.textContent===CAMPUS.views[500].title")
+            else:
+                cmd('settings');cmd('open')
+                p.wait_for_url(url+'#space/v500')
+            p.wait_for_timeout(850)
+            cmd('settings')
+            result=save()
+            assert result['current']==500 and result['mode']['era']==185
+        elif foot:
+            if i==0:
+                p.keyboard.press('r')
+                p.locator('[data-start="144"]').click()
+                p.wait_for_selector('.sp-onfoot')
+                p.locator('#spScene').focus()
+                p.keyboard.press('ArrowLeft')
+                p.keyboard.press('+')
+            else:
+                cmd('settings');cmd('open')
+                p.wait_for_selector('.sp-onfoot')
+            p.wait_for_timeout(650)
+            cmd('settings')
+            result=save()
+            assert result['mode']['walk'] and result['mode']['grounded'] and result['mode']['inside']
+            assert result['current']==144 and result['cursor']['z']>25
+            assert p.locator('[data-cmd=foot]').get_attribute('aria-pressed')=='true'
+        elif i==0:
             p.locator('#spScene').focus()
             p.keyboard.press('ArrowRight')
             p.keyboard.press('+')
@@ -67,7 +95,7 @@ def run(pw,i):
             result=save()
         toastgone()
         p.mouse.move(1,1)
-        p.locator('#spScene').screenshot(path=base/f'work/session_{i}.jpg',quality=90)
+        p.locator('#spScene').screenshot(path=base/f'work/session_{2 if historic else int(foot)}_{i}.jpg',quality=90)
         assert not errors,errors
         print('Saved'if not i else'Restored',i,result['current'],result['mode']['strength'],result['cursor']['fov'],flush=True)
         p.close()
@@ -82,10 +110,11 @@ def run(pw,i):
         session.wait(timeout=16)
     return result
 with sync_playwright()as pw:
-    all=[run(pw,i)for i in range(3)]
-    for a,b in zip(all,all[1:]):
+    for foot,historic in [(False,False),(True,False),(False,True)]:
+      states=[run(pw,i,foot,historic)for i in range(2 if foot or historic else 3)]
+      for a,b in zip(states,states[1:]):
         for k in a:
             if k!='cursor':assert a[k]==b[k],(k,a[k],b[k])
         for name,v in a['cursor'].items():
             assert abs(v-b['cursor'][name])<.000001,(name,v,b['cursor'][name])
-print('Two new ports and two fresh browsers retained the full custom view.')
+print('Restored focus, on-foot height and historic signage on fresh ports and browsers.')

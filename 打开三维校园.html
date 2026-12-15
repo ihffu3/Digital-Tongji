@@ -9,5 +9,9 @@
 </head><body><main><img src="output/导览资源/mark.svg" alt=""><h1>同济大学嘉定校区</h1>
 <a id="go" href="output/嘉定校区导览.html#space">进入三维校园</a>
 <noscript><p>三维观察需要浏览器启用 JavaScript。也可以直接打开 <a href="output/图集/001.jpg">校园鸟瞰</a>。</p></noscript>
-</main><script>location.replace(document.getElementById('go').href)</script></body>
+</main><script>
+const go=document.getElementById('go');
+if(/^#space\/[a-zA-Z0-9_-]{1,48}$/.test(location.hash))go.hash=location.hash;
+location.replace(go.href);
+</script></body>
 </html>

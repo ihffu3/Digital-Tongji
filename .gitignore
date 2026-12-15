@@ -39,6 +39,7 @@
 /source/tree_notes.py
 /source/explore/*
 !/source/explore/*.js
+!/source/explore/walk_test.mjs
 !/source/explore/*.html
 !/source/explore/*.css
 !/source/explore/*.ps1
@@ -78,6 +79,9 @@
 !/output/导览资源/three-LICENSE.txt
 !/output/导览资源/model/
 !/output/导览资源/thumb/
+!/output/导览资源/walk/
+/output/导览资源/walk/*
+!/output/导览资源/walk/[0-9][0-9][0-9].jpg
 /output/导览资源/model/*
 !/output/导览资源/model/*.js
 /output/导览资源/thumb/*

@@ -34,7 +34,7 @@ WINDOWLESS=getattr(subprocess,'CREATE_NO_WINDOW',0)
 CONTENT={'.jpg':'image/jpeg','.svg':'image/svg+xml','.css':'text/css; charset=utf-8',
          '.js':'application/javascript; charset=utf-8','.html':'text/html; charset=utf-8',
          '.csv':'text/csv; charset=utf-8','.txt':'text/plain; charset=utf-8'}
-ASSETS=re.compile(r'(?:嘉定校区导览\.html|楼宇索引\.csv|(?:图集|精选|导览资源/thumb)/[0-9]{3,4}\.jpg|'
+ASSETS=re.compile(r'(?:嘉定校区导览\.html|楼宇索引\.csv|(?:图集|精选|导览资源/thumb|导览资源/walk)/[0-9]{3,4}\.jpg|'
                   r'导览资源/(?:(?:campus|guide|space)\.js|(?:guide|space)\.css|mark\.svg|three-LICENSE\.txt|'
                   r'model/(?:manifest|core|leaves|plants|lives|fittings|skin|city|surface|sky|q[0-5][0-5])\.js))\Z')
 ID=re.compile(r'[0-9a-f]{22}\Z')
@@ -82,7 +82,7 @@ def camera(data):
     for name in ('sunEl','lowEl'):
         if name in mode:look[name]=bounded(mode[name],3,87)
     look['roof']=bounded(mode.get('roof',0),0,1)
-    look['era']=mode['era']if mode.get('era')in(38,100,323)else 0
+    look['era']=mode['era']if mode.get('era')in(38,100,185,323)else 0
     focus,blur=data.get('optics',[0,0])
     focus=bounded(focus,0,20000)
     blur=bounded(blur,0,.022)
@@ -108,14 +108,14 @@ def bookmark(data):
              sy=bounded(src.get('sy',0),-4,4),clip=bounded(src.get('clip',0),0,200))
     selected=data.get('chosen','overview')
     if type(selected)!=str or not re.fullmatch('[a-zA-Z0-9_-]{1,48}',selected):raise ValueError()
-    m={k:settings.get(k)is True for k in ('walk','night','gold','recital','names','clay','people','trees','train','tint','inside','city','isolate')}
+    m={k:settings.get(k)is True for k in ('walk','grounded','night','gold','recital','names','clay','people','trees','train','tint','inside','city','isolate')}
     m['sunAz']=bounded(settings.get('sunAz',-103),-370,370)
     for name in ('sunEl','lowEl'):
         if name in settings:m[name]=bounded(settings[name],3,87)
     m['focal']=settings.get('focal') is True
     for k in ('fx','fy','fz'):m[k]=bounded(settings.get(k,0),-18000,18000)
     m['strength']=int(bounded(settings.get('strength',48),1,100))
-    m.update(era=settings['era'] if settings.get('era')in(38,100,323)else 0,
+    m.update(era=settings['era'] if settings.get('era')in(38,100,185,323)else 0,
              key=selected if selected!='overview'else'',roof=bounded(settings.get('roof',0),0,1),
              cut=bounded(settings.get('cut',165),-8,165),performance=settings.get('performance','auto'))
     if m['performance']not in ('auto','fine','fast'):raise ValueError()

@@ -251,6 +251,24 @@ export class District{
     this.queue=wish.filter(id=>!this.loaded.has(id)&&!this.failures.has(id)&&this.busy!==id);
     this.fetchNext();
   }
+  // When entering on foot, load collision geometry before committing
+  // the viewpoint. Do not wait for the whole skyline or detailed leaves.
+  async prepareGround(eye,mode,valid){
+    const ids=new Set(['skin']);
+    for(const [k,a] of this.cells){
+      if(mode.inside&&a.rooms?.includes(mode.key)||a.b.length&&closest(a.b,eye)<10)ids.add(k);
+    }
+    if(this.manager.manifest.fittings)ids.add('fittings');
+    for(const id of ids){
+      if(!valid())return;
+      if(this.loaded.has(id))continue;
+      const pack=await this.manager.load(id);
+      if(!this.loaded.has(id)){
+        this.take(pack);
+        this.onReady(id);
+      }
+    }
+  }
   async fetchNext(){
     if(this.running)return;
     this.running=true;

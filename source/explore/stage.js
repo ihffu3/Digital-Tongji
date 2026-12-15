@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {District} from './lod.js';
+import {walkerCamera,eyeHeight} from './walker_camera.js';
 import {roomOrbit} from './interior.js';
 import {bakeCanopies} from './canopy.js';
 import {streetLights} from './lamps.js';
@@ -125,7 +126,7 @@ export function makeStage(canvas,manager,core,events){
   const scene=new T.Scene();
   const lamps=streetLights(core.lamps);scene.add(lamps.lights);
   const mode={key:'',hover:'',night:false,gold:false,sunAz:-103,sunEl:37.79,lowEl:12.3,recital:false,clay:false,names:true,trees:true,people:true,roof:0,
-    train:false,era:0,tint:false,cut:165,walk:false,inside:false,land:false,city:false,isolate:false,performance:'auto',
+    train:false,era:0,tint:false,cut:165,walk:false,grounded:false,inside:false,land:false,city:false,isolate:false,performance:'auto',
     focal:false,fx:0,fy:0,fz:0,strength:48};
   const ui={
     optics:{value:new T.Vector2()},
@@ -155,6 +156,8 @@ export function makeStage(canvas,manager,core,events){
   },events.packet);
   db.take(core);
   const limitInterior=roomOrbit(db);
+  const trail=walkerCamera(db,mode);
+  const lastStride=vec(1e6,1e6,0);
   const cursor={...lensHome,x:0,y:0,z:8,d:2250,az:.5,tilt:.857,fov:DEFAULT_FOV,ortho:false};
   let W=1,H=1,run=false,animation=0,travel=null,initialFit=true,settle=0,activeUntil=0;
   let lastFrame=0,since=0,still=[],surfaceJob,skyJob,engaged=false;
@@ -236,8 +239,12 @@ export function makeStage(canvas,manager,core,events){
       else request();
     }
     const keyActive=events.before?.()||false;
+    if(mode.grounded){
+      cursor.z+=trail.smooth(now);
+      if(trail.easing)request();
+    }
     if(keyActive)request(true);
-    const busy=Boolean(travel||keyActive||engaged||activeUntil>now);
+    const busy=Boolean(travel||keyActive||(mode.grounded&&trail.easing)||engaged||activeUntil>now);
     engaged=false;
     if(busy&&!travel) {
       clearTimeout(settle);settle=setTimeout(()=>request(false),148);
@@ -253,7 +260,7 @@ export function makeStage(canvas,manager,core,events){
     state(cursor);
     const eye=cam.position;
     // Select the horizon by viewpoint only. F does not change atmospheric haze.
-    const close=eye.z<103&&cursor.tilt<.567;
+    const close=mode.grounded||(eye.z<103&&cursor.tilt<.567);
     mode.land=!mode.isolate&&(mode.city||close);
     const q=busy?(slow<.67||low?.19:soft||light||mode.inside?.239:.311):low?.55:hq?1.:.948;
     const paper=ui.paper.value;
@@ -271,7 +278,10 @@ export function makeStage(canvas,manager,core,events){
     rooms.update(eye,cursor,mode);
     ui.outside.value=mode.land?1.:0.;
     floor.visible=false;lamps.lights.visible=false;
-    if(!busy||db.loaded.size===1)db.request(cursor,cam,mode,mode.land);
+    if(!busy||db.loaded.size===1||(mode.grounded&&lastStride.distanceToSquared(eye)>225)){
+      if(mode.grounded)lastStride.copy(eye);
+      db.request(cursor,cam,mode,mode.land);
+    }
     if(!skyJob&&(mode.land||cursor.d<380)&&!busy&&!low){
       skyJob=loadProbe(Math.min(cap,soft||coarse?1024:4096)).then(t=>{
         ui.daylight.value.dispose();ui.daylight.value=t;ui.daylightReady.value=1;
@@ -329,6 +339,7 @@ export function makeStage(canvas,manager,core,events){
     if(Object.keys(update).some(k=>k!=='hover'&&k!=='names'&&k!=='tint')){
       stateID++;events.changing?.();
     }
+    if('walk'in update&&(!update.walk||!('grounded'in update)))mode.grounded=false;
     Object.assign(mode,update);
     request();
   }
@@ -336,6 +347,10 @@ export function makeStage(canvas,manager,core,events){
   function fly(to,instant=false,ms=567){
     cancel();sticky=null;
     const next={...cursor,...to};
+    if(mode.grounded){
+      next.ortho=false;instant=true;
+      trail.clear();trail.reset(eyeOf(next));
+    }
     next.az=cursor.az+Math.atan2(Math.sin(next.az-cursor.az),Math.cos(next.az-cursor.az));
     next.d=clamp(next.d,MIND,MAXD);next.tilt=clamp(next.tilt,-lowAngle,lowAngle);
     stateID++;events.changing?.();
@@ -459,10 +474,10 @@ export function makeStage(canvas,manager,core,events){
     const c=cursor;
     const now=performance.now(),axis=dir(),eye=eyeOf();
     const atLimit=!mode.walk&&!c.ortho&&c.d<MIND+.00001;
-    if(mode.walk&&(factor<=1||c.fov<91)||atLimit&&(factor<1||c.fov<12.9999)){
+    if(mode.grounded||mode.walk&&(factor<=1||c.fov<91)||atLimit&&(factor<1||c.fov<12.9999)){
       // Solve the inverse projection for the new yaw/pitch. Pointing at a
       // glass case, page, railing etc. anchors it even under a wide lens.
-      const next=clamp(c.fov*factor,atLimit?3.2:Math.min(c.fov,13),atLimit&&factor>1?13:136);
+      const next=clamp(c.fov*factor,atLimit?3.2:Math.min(c.fov,13),atLimit&&factor>1?13:mode.grounded?98:136);
       if(Math.abs(next-c.fov)<.00001)return;
       state(c);
       ndc.set(2*x/W-1,1-2*y/H);
@@ -530,6 +545,10 @@ export function makeStage(canvas,manager,core,events){
   function focus(x=W/2,y=H/2){
     const h=hit(x,y);
     if(!h)return null;
+    if(mode.grounded){
+      zoom(.61,x,y);
+      return h;
+    }
     const p=h.p,eye=eyeOf(),v=p.clone().sub(eye);
     const len=Math.max(.001,v.length());v.divideScalar(len);
     const tilt=Math.asin(clamp(-v.z,-1,1)),az=Math.atan2(-v.x,v.y);
@@ -545,6 +564,11 @@ export function makeStage(canvas,manager,core,events){
     cancel();sticky=null;
     const c=cursor;
     const start=mode.inside&&!mode.walk?eyeOf():null;
+    if(mode.grounded&&pan){
+      const size=Math.hypot(dx,dy);
+      if(size>0)move(-dx/size,dy/size,0,Math.min(.9,3.8*size/H));
+      return;
+    }
     if(pan){
       const xx=Math.cos(c.roll)*dx+Math.sin(c.roll)*dy;
       dy=-Math.sin(c.roll)*dx+Math.cos(c.roll)*dy;dx=xx;
@@ -559,11 +583,18 @@ export function makeStage(canvas,manager,core,events){
       if(mode.walk)Object.assign(c,eye.addScaledVector(dir(),c.d));
     }
     if(start)limitInterior(c,mode,start,eyeOf(),!pan);
-    constrained(c);request(true);
+    if(!mode.grounded)constrained(c);
+    request(true);
   }
   function move(dx,dy,dz,dt=1){
     cancel();sticky=null;
     const c=cursor,co=Math.cos(c.az),si=Math.sin(c.az);
+    if(mode.grounded){
+      if(!dx&&!dy)return;
+      const p=trail.move(eyeOf(c),co*dx-si*dy,si*dx+co*dy,dt);
+      Object.assign(c,vec(p.x,p.y,p.z).addScaledVector(dir(),c.d));request(true);
+      return;
+    }
     // Both controls deliberately use the same scale in metres per second.
     const speed=(c.d<1.51?clamp(c.d*.91,.072,1.46):clamp(c.d*.556,2.21,773))*dt;
     c.x+=speed*(co*dx-si*dy);c.y+=speed*(si*dx+co*dy);c.z+=speed*dz;
@@ -581,6 +612,39 @@ export function makeStage(canvas,manager,core,events){
       c.x+=clamp(eye.x,-edge,edge)-eye.x;c.y+=clamp(eye.y,-edge,edge)-eye.y;
     }
     request(true);
+  }
+  function aimAt(az,tilt=cursor.tilt){
+    cancel();sticky=null;
+    const eye=eyeOf();
+    cursor.az=az;
+    cursor.tilt=clamp(tilt,-lowAngle,lowAngle);
+    Object.assign(cursor,eye.addScaledVector(dir(),cursor.d));
+    request(true);
+  }
+  // The floor and obstacles are read from the same district as the renderer.
+  // Defer changing the camera until the new position has passed clearance.
+  async function pedestrian(spec,alive){
+    cancel();
+    const id=stateID;
+    const valid=()=>run&&id===stateID&&alive();
+    const {eye,az,tilt,inside,key}=spec;
+    const pose=await trail.land(eye,{...spec.options,inside:inside||spec.raised||spec.surface&&eye.z>eyeHeight+2.65,key,isolate:false,cut:165,
+      train:false,era:spec.era||0,radius:spec.radius??4},valid);
+    if(!valid())return 'cancel';
+    if(!pose||spec.surface&&Math.abs(pose.z-eye.z)>.58)return 'blocked';
+    const destination={...lensHome,d:6,az,tilt,fov:spec.fov||65,ortho:false};
+    const target=vec(pose.x,pose.y,pose.z).addScaledVector(dir(destination),destination.d);
+    style({...spec.options,key,hover:'',walk:true,grounded:true,inside,isolate:false,tint:false,
+           cut:165,roof:0,train:false,era:spec.era||0,recital:false,focal:false});
+    fly({...destination,...target},true);
+    return 'ok';
+  }
+  function groundHit(x,y){
+    const h=hit(x,y);
+    if(!h)return null;
+    const eye=h.p.clone();
+    eye.z+=eyeHeight;
+    return {eye,key:h.key||mode.key};
   }
   function walk(on){
     cancel();sticky=null;
@@ -624,7 +688,7 @@ export function makeStage(canvas,manager,core,events){
   }
   function frame(){
     state(cursor);
-    return {eye:cam.position.toArray(),target:point(cursor).toArray(),up:vec().setFromMatrixColumn(cam.matrixWorld,1).toArray(),
+    return {meters:mode.grounded?trail.meters:0,eye:cam.position.toArray(),target:point(cursor).toArray(),up:vec().setFromMatrixColumn(cam.matrixWorld,1).toArray(),
       optics:updateFocus().toArray(),
       fov:cursor.fov,shift:[cursor.sx*H/W*.5,cursor.sy*H/W*.5],ortho:cursor.ortho?2*cam.right:0,near:cam.near,width:W,height:H,
       mode:{...mode},cursor:{...cursor,az:Math.atan2(Math.sin(cursor.az),Math.cos(cursor.az))}};
@@ -633,5 +697,5 @@ export function makeStage(canvas,manager,core,events){
     return new Promise(done=>{still.push(done);request()});
   }
   return {...(__QA__?{data:db,renderer,ui,scene,glazing,lanterns,device:{light,soft,coarse},graphic:pp.stats}:{}),samples:pp.status,enable,style,request,fly,locate,shoot,cursor,mode,pick,hit,focus,move,walk,ground,zoom,drag,frame,idle,resize,cancel,
-    aperture,valid:id=>db.sites.has(id),isBusy:()=>!!travel||db.running||engaged||activeUntil>performance.now()};
+    pedestrian,groundHit,aimAt,eyeOf,trail,aperture,valid:id=>db.sites.has(id),isBusy:()=>!!travel||db.running||engaged||activeUntil>performance.now()};
 }

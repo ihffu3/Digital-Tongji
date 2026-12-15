@@ -3,6 +3,7 @@ import {Packets} from './loader.js';
 import {makeStage} from './stage.js';
 import {navigation} from './navigation.js';
 import {viewsDialog,preview} from './views.js';
+import {stroll} from './stroll.js';
 import {setup} from './panel.js';
 import {detailViewer} from './detail.js';
 
@@ -35,9 +36,28 @@ window.JIADING_space=api=>{
   const insideSet=chooseViews.inside;
   const clickNav=n=>P[n]&&(engine.mode.walk||engine.mode.inside||engine.cursor.d<43?mark(n):goPlace(n));
   const nav=navigation(canvas,{local,limit,tip,P,isActive,engine:()=>engine,choose:clickNav,place:goPlace,home:resetHome,
-    focus:focusPoint,special:toolHit,hover:()=>!pointTool&&!refine.showing()&&!panel.classList.contains('sp-clean'),
+    focus:focusPoint,special:toolHit,door:()=>hikes.door(),hover:()=>!pointTool&&!refine.showing()&&!panel.classList.contains('sp-clean'),
     contact(){if(!settings.hidden)drawer(false);nav.resetHover();hideMessage()}});
   const refine=detailViewer(panel,{ic,H,note,engine:()=>engine,active:()=>running,notify,info,focusCanvas,view:()=>current,onChange:sync,remember(value){if(!memory)memory=value;sync()}});
+  const hikes=stroll({panel,V,P,insideSet,H,ic,engine:()=>engine,active:isActive,focusCanvas,notify,announce,
+    snapshot:()=>({...engine.frame(),chosen,current,cardHidden:card.hidden}),
+    prepare:resetUI,
+    accept(spec){
+      chosen=P[spec.key]?spec.key:'overview';current=+spec.id||0;
+      hideMessage();clearCard();setHash();sync();
+    },
+    restore(back){
+      if(!back){resetHome();return}
+      resetUI();chosen=back.chosen;current=back.current;
+      engine.style({...back.mode,hover:''});engine.fly(back.cursor,true);
+      setHash();cardForSite();if(back.cardHidden)clearCard();
+      sync();focusCanvas();announce('已返回步行前视角');
+    }
+  });
+  function openTrails(){
+    nav.reset();drawer(false);endTool();hideMessage();refine.discard();
+    hikes.cancel();hikes.choose();
+  }
   const nameNodes=new Map();
   names.innerHTML=entries.filter(p=>p.id!=='overview'&&p.tag).map(p=>`<button type="button" class="sp-label" data-place="${H(p.id)}" aria-label="${H(p.tag)}，定位${H(p.name)}" tabindex="-1">${H(p.tag||short(p))}</button>`).join('');
   for(const item of names.children)nameNodes.set(item.dataset.place,item);
@@ -69,15 +89,19 @@ window.JIADING_space=api=>{
     const scale=2*Math.tan(radians(t.fov)*.5)*t.d/h;
     const angle=Math.atan2(Math.sin(t.az),Math.cos(t.az)*Math.sin(t.tilt))*180/Math.PI;
     toggle(cmd('top'),t.tilt>1.43);
-    toggle(cmd('orbit'),!mode.walk);toggle(cmd('walk'),mode.walk);
+    toggle(cmd('orbit'),!mode.walk);toggle(cmd('walk'),mode.walk&&!mode.grounded);
+    toggle(cmd('foot'),mode.grounded);
+    hikes.update(mode,metrics.eye);
     north.style.transform=`rotate(${angle}deg)`;
     const best=[.00005,.0001,.0002,.0005,.001,.002,.005,.01,.02,.05,.1,.2,.5,1,2,5,10,20,50,100,200,500,1000,2000].filter(k=>k/scale<Math.min(116,w*.23)).at(-1)||.00005;
     const scaleMark=$('#spBar');
     scaleMark.textContent=best<1?nearUnit(best):best+' 米';scaleMark.style.width=(best/scale)+'px';
-    const sig=[mode.walk,mode.inside,t.d<66,w<1060].join('/');
+    const sig=[mode.walk,mode.grounded,mode.inside,t.d<66,w<1060].join('/');
     if(stamp!==sig){
       stamp=sig;
-      $('.sp-desk').textContent=mode.walk?'WASD 移动　Q / E 升降　C 慢移':w<1060?'滚轮缩放　双击拉近':'拖动旋转　右键平移　滚轮缩放　双击拉近';
+      panel.classList.toggle('sp-onfoot',mode.grounded);
+      $('.sp-touch').textContent=mode.grounded?'左手移动　右手转头':'单指转动　双指缩放　双击拉近';
+      $('.sp-desk').textContent=mode.grounded?'WASD 步行　Shift 加速　G 返回':mode.walk?'WASD 移动　Q / E 升降　C 慢移':w<1060?'滚轮缩放　双击拉近':'拖动旋转　右键平移　滚轮缩放　双击拉近';
       panel.classList.toggle('sp-closeup',mode.walk||mode.inside||t.d<66);
     }
     if(pointTool)paintMeasure(camera,w,h);
@@ -124,7 +148,7 @@ window.JIADING_space=api=>{
   function cardForSite(){
     const p=P[chosen],v=V[current];
     select.value=p?chosen:'overview';
-    card.hidden=!v&&(!p||chosen==='overview');
+    card.hidden=engine.mode.grounded||(!v&&(!p||chosen==='overview'));
     panel.classList.toggle('sp-active',!card.hidden);
     panel.classList.toggle('sp-angle',!!v);
     if(card.hidden){card.replaceChildren();return}
@@ -157,7 +181,7 @@ window.JIADING_space=api=>{
     engine.style({key,hover:''});cardForSite();sync();setHash();
     announce('已选中 '+P[key].name);
   }
-  const routeKey=()=>current?'v'+current:chosen&&chosen!=='overview'?chosen:'';
+  const routeKey=()=>hikes.anchor?'w'+hikes.anchor:current?'v'+current:chosen&&chosen!=='overview'?chosen:'';
   function setHash(){
     const key=routeKey();
     const hash='#space'+(key?'/'+key:'');
@@ -189,7 +213,7 @@ window.JIADING_space=api=>{
   function focusPoint(x,y){
     const h=engine.focus(x,y);
     if(!h){notify('请双击建筑、地面或水面');return}
-    if(P[h.key]&&chosen!==h.key)mark(h.key);
+    if(!engine.mode.grounded&&P[h.key]&&chosen!==h.key)mark(h.key);
     sync();
   }
   function showViews(tab='top'){
@@ -243,7 +267,7 @@ window.JIADING_space=api=>{
       drawer(false);notify('请先关闭剖切和白模');return;
     }
     drawer(false);pointTool=k;survey=[];meter.hidden=false;
-    meter.querySelector('span').textContent=k==='ground'?'点选地面，将视点放到人眼高度':k==='dof'?'点选主体，或按回车对焦中心':'选取第一个模型表面点';
+    meter.querySelector('span').textContent=k==='step'?'选择路面或室内地板作为步行起点':k==='ground'?'点选地面，将视点放到人眼高度':k==='dof'?'点选主体，或按回车对焦中心':'选取第一个模型表面点';
     panel.classList.add('sp-picking');refine.discard();focusCanvas();engine.request();
   }
   function cancelPick(){
@@ -276,6 +300,14 @@ window.JIADING_space=api=>{
       if(!d){notify('请点选模型表面');return true}
       endTool();sync();
       notify('焦平面约 '+(d<10?nearUnit(d):number(d)+' 米')+' · B 恢复清晰',2970);
+      return true;
+    }
+    if(pointTool==='step'){
+      const hit=engine.groundHit(x,y);
+      if(!hit){notify('请点选地面');return true}
+      const {inside,era}=engine.mode;
+      endTool();
+      hikes.land({...hit,id:0,az:engine.cursor.az,tilt:0,inside,era,surface:true,radius:1.6});
       return true;
     }
     if(pointTool==='ground'){
@@ -331,18 +363,26 @@ window.JIADING_space=api=>{
     if(!cursor||!mode||['x','y','z','d','fov','az','tilt'].some(k=>!Number.isFinite(cursor[k]))||cursor.d<.073||cursor.d>13000||Math.abs(cursor.x)>12000||Math.abs(cursor.y)>12000){
       notify('无法读取已保存的角度。');return;
     }
-    resetUI();
-    chosen=P[data.chosen]?data.chosen:'overview';
-    current=V[+data.current]?+data.current:0;
-    const opts={};
+    const site=P[data.chosen]?data.chosen:'overview';
+    const id=V[+data.current]?+data.current:0;
+    const opts={grounded:false};
     for(const k of Object.keys(engine.mode))if(typeof mode[k]===typeof engine.mode[k])opts[k]=mode[k];
     for(const [key,fallback] of [['sunEl',37.79],['lowEl',12.3]]){
-      if(!Number.isFinite(opts[key])||opts[key]<3||opts[key]>87)opts[key]=V[current]?.sun?.[key==='sunEl'?2:3]??fallback;
+      if(!Number.isFinite(opts[key])||opts[key]<3||opts[key]>87)opts[key]=V[id]?.sun?.[key==='sunEl'?2:3]??fallback;
     }
     const valid={};
     for(const k of ['x','y','z','az','tilt','d','fov'])valid[k]=cursor[k];
     for(const k of ['roll','sx','sy','clip'])valid[k]=Number.isFinite(cursor[k])?cursor[k]:0;
     valid.ortho=cursor.ortho===true;
+    if(opts.grounded&&opts.walk&&!valid.ortho){
+      hikes.land({id,key:site==='overview'?'':site,inside:!!opts.inside,era:opts.era,
+        eye:engine.eyeOf(valid),az:valid.az,tilt:valid.tilt,fov:valid.fov,radius:0,
+        options:opts,surface:true,restore:true,cursor:valid});
+      return;
+    }
+    resetUI();chosen=site;current=id;
+    hikes.forget();
+    opts.grounded=false;
     engine.style({...opts,hover:''});engine.fly(valid,true);
     setHash();cardForSite();sync();focusCanvas();
   }
@@ -379,7 +419,7 @@ window.JIADING_space=api=>{
     engine.style({hover:'',tint:false});focusCanvas();
   }
   function changeWalk(on){
-    engine.walk(on);sync();focusCanvas();
+    nav.reset();hikes.forget();engine.walk(on);setHash();sync();focusCanvas();
     if(on)notify('拖动转头，WASD 移动，Q / E 升降。按住 C 慢移，Shift 加速。');
     else notify('已切换到环绕，可双击选择旋转中心。');
   }
@@ -420,6 +460,8 @@ window.JIADING_space=api=>{
     const el=e.target.closest('button');
     if(!el||el.closest('#spViews'))return;
     const {cmd:k,tone,place,spPhoto,goView:angle}=el.dataset;
+    if(k==='cancelStarts'){hikes.dialog.close();return}
+    if(el.dataset.start){hikes.dialog.close();hikes.start(+el.dataset.start);return}
     if(k==='help'){nav.reset();help.showModal();return}
     if(k==='close'){help.close();return}
     if(k==='dismiss'){note.close();return}
@@ -433,9 +475,9 @@ window.JIADING_space=api=>{
     switch(k){
       case 'map':chooseWhere(chosen,true);break;
       case 'deselect':clearCard();break;
-      case 'north':engine.fly({az:0});break;
+      case 'north':if(engine.mode.grounded)engine.aimAt(0);else engine.fly({az:0});break;
       case 'top':
-        if(engine.mode.walk)engine.walk(false);
+        if(engine.mode.walk)changeWalk(false);
         engine.fly({tilt:engine.cursor.tilt>1.43?.847:1.568});break;
       case 'plus':engine.zoom(.737);break;
       case 'minus':engine.zoom(1.357);break;
@@ -444,6 +486,10 @@ window.JIADING_space=api=>{
       case 'angles':showViews('site');break;
       case 'outside':goPlace(chosen);break;
       case 'year':compareViews();break;
+      case 'foot':hikes.toggle();break;
+      case 'starts':openTrails();break;
+      case 'door':hikes.door();break;
+      case 'step':hikes.dialog.close();setTool(k);break;
       case 'walk':changeWalk(true);break;
       case 'orbit':if(engine.mode.walk)changeWalk(false);else focusCanvas();break;
       case 'settings':drawer(settings.hidden);break;
@@ -467,6 +513,7 @@ window.JIADING_space=api=>{
       else if(pointTool)endTool();
       else if(panel.classList.contains('sp-clean'))hideUI(false);
       else if(refine.showing())refine.discard();
+      else if(engine.mode.grounded)hikes.exit();
       else if(panel.classList.contains('sp-wide'))fullscreen();
       else if(!card.hidden)clearCard();
       else if(engine.mode.walk)changeWalk(false);
@@ -474,7 +521,9 @@ window.JIADING_space=api=>{
     }else if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
     else if(k==='/')showViews('search');
     else if(k==='?')help.showModal();
-    else if(k==='f'&&!e.repeat)changeWalk(!engine.mode.walk);
+    else if(k==='f'&&!e.repeat)changeWalk(engine.mode.grounded||!engine.mode.walk);
+    else if(k==='g'&&!e.repeat)hikes.toggle();
+    else if(k==='r'&&!e.repeat)openTrails();
     else if(k==='b'&&!e.repeat){
       if(pointTool==='dof')endTool();
       else if(engine.mode.focal)deep();
@@ -489,7 +538,7 @@ window.JIADING_space=api=>{
     else return;
     e.preventDefault();
   });
-  for(const dialog of [help,note])dialog.addEventListener('click',e=>{
+  for(const dialog of [help,note,hikes.dialog])dialog.addEventListener('click',e=>{
     if(e.target!==dialog)return;
     const r=dialog.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
@@ -529,12 +578,16 @@ window.JIADING_space=api=>{
         setHash();showViews();return;
       }
       if(chooseViews.el.open)chooseViews.close();
-      if(/^v\d+$/.test(key)&&V[key.slice(1)])goView(+key.slice(1),prior);
+      hikes.dialog.close();
+      if(/^w\d+$/.test(key)&&hikes.has(+key.slice(1))){
+        if(!prior)goPlace('overview',true,false);
+        await hikes.start(+key.slice(1));
+      }else if(/^v\d+$/.test(key)&&V[key.slice(1)])goView(+key.slice(1),prior);
       else goPlace(key,true,prior);
     },
     leave(){
       running=false;nav.reset();heldOff();refine.discard();
-      help.close();note.close();chooseViews.close();endTool();drawer(false);
+      hikes.cancel();hikes.dialog.close();help.close();note.close();chooseViews.close();endTool();drawer(false);
       if(document.fullscreenElement===panel)document.exitFullscreen().catch(()=>{});
       wide(false);engine?.enable(false);
     }

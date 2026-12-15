@@ -403,3 +403,126 @@ body.canvas-only #mast{visibility:hidden}
  .sp-options .sp-look [data-tone]{min-width:40px;padding-inline:6px}
  .sp-layers [data-cmd="names"]{display:none}
 }
+
+/* Ground-level controls share the viewing toolbar and the same edge inset. */
+#spTrail,#spPad{display:none}
+#spacePage.sp-onfoot:not(.sp-picking,.sp-detail,.sp-rendering) #spTrail{
+  position:absolute;top:calc(var(--edge) + 60px);left:var(--edge);
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.875rem;max-width:calc(100% - 76px)
+}
+#spTrail>div,#spDoor{display:flex;align-items:center;box-shadow:var(--flyout);border-radius:12px;background:var(--paper)}
+#spTrail button,#spTrails button{border-radius:10px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600}
+#spTrail button{padding:0 12px}
+#spTrail .ic,#spTrails .ic{height:18px;width:18px}
+#spPace{border-left:1px solid var(--line);padding:1px 13px;color:#345363;min-width:4.3rem;text-align:center;font-family:var(--numbers);font-variant-numeric:tabular-nums}
+#spTrail #spDoor,#spTrails [data-cmd=step]{background:#0c564d;color:#fff}
+#spTrail #spDoor[hidden]{display:none}
+#spDock [aria-pressed=true]{font-weight:750;box-shadow:inset 0 -2px #137363}
+#spTrails{padding:0;width:min(850px,94vw);max-height:90dvh;border:0;box-shadow:0 18px 84px #142c3b55;border-radius:17px;color:var(--ink);background:#fcfdfc}
+#spTrails[open]{display:flex;flex-direction:column}
+#spTrails::backdrop{background:#071e2b80}
+#spTrails .sp-help-title{padding:10px 16px 10px 24px;margin:0;border-bottom:1px solid var(--line)}
+#spTrails .sp-help-title button{width:44px;flex-shrink:0}
+#spTrailsTitle{font-size:1.16rem;letter-spacing:.01em;margin:0}
+#spTrailBody{padding:16px 24px 26px;overflow-y:auto;overscroll-behavior:contain}
+#spTrailBody p{margin:0 0 12px;color:#40565f;font-size:.91rem;line-height:1.65}
+#spTrails [data-cmd=step]{font-size:.9rem;padding:0 14px}
+#spStops h3{font-size:.99rem;margin:20px 0 10px}
+.sp-start-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#spStops button{display:flex;flex-direction:column;gap:8px;padding:0 0 9px;font-size:.87rem;text-align:center;background:#eef3f4;overflow:hidden}
+#spStops img{width:100%;aspect-ratio:2.1;object-fit:cover;flex:auto}
+#spStops button[aria-current]{box-shadow:0 0 0 2px #167063;background:#dff0ec;color:#075e51}
+#spStops [aria-current] span::before{content:'✓ ';}
+#spTrails :focus-visible,#spTrail :focus-visible,#spPad :focus-visible{outline:3px solid #087360;outline-offset:2px}
+@media(hover:hover){
+ #spTrail button:hover,#spTrails button:hover{background:#cfe9e2;color:#054a41}
+ #spTrail #spDoor:hover,#spTrails [data-cmd=step]:hover{background:#063c35}
+}
+@media(prefers-reduced-motion:no-preference){
+ #spTrails button,#spTrail button{transition:transform .1s ease-out}
+ #spTrails button:active,#spTrail button:active{transform:scale(.96)}
+}
+@media(any-pointer:coarse){
+ #spacePage.sp-onfoot:not(.sp-picking,.sp-detail,.sp-rendering) #spPad{
+   display:grid;position:absolute;bottom:96px;left:var(--edge);width:clamp(116px,24vw,152px);
+   aspect-ratio:1;background:#092c3cac;color:white;border:1px solid #ffffffb3;
+   touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:var(--flyout);
+   grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);border-radius:50%
+ }
+ #spPad button{display:grid;place-items:center;color:inherit;min-width:0;min-height:0;border-radius:45%;padding:0}
+ #spPad .ic{pointer-events:none;width:22px;height:22px}
+ #spPad button:first-child{grid-column:2;grid-row:1}
+ #spPad button:nth-child(2){grid-column:1;grid-row:2}
+ #spPad button:nth-child(3){grid-column:3;grid-row:2}
+ #spPad button:nth-child(4){grid-column:2;grid-row:3}
+ .sp-thumbstick{grid-column:2;grid-row:2;pointer-events:none;border-radius:50%;background:#ffffffed;box-shadow:0 3px 12px #041e3466}
+ #spPad.sp-held{background:#073637ce}
+ #spPad.sp-held .sp-thumbstick{background:#c0f9e9}
+}
+@media(max-width:65rem) and (min-width:47.01rem){
+ #spDock button{gap:4px;padding-inline:8px}
+ #spDock button:is([data-cmd=walk],[data-cmd=orbit],[data-cmd=foot]) .ic{display:none}
+}
+@media(max-width:47rem){
+ #spacePage.sp-onfoot:not(.sp-picking,.sp-detail,.sp-rendering) #spTrail{top:115px;left:12px;gap:6px}
+ #spTrail button{padding:0 9px;gap:4px}
+ #spPace{padding-inline:9px;min-width:3.4rem}
+ #spTrails{width:calc(100% - 20px);max-width:none;max-height:95dvh}
+ #spTrails .sp-help-title{padding:5px 8px 5px 16px}
+ #spTrailBody{padding:14px 16px 22px}
+ .sp-start-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+}
+@media(max-width:29rem){
+ .sp-start-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #spDock button{padding-inline:8px;min-height:44px}
+ #spDock button:is([data-cmd=walk],[data-cmd=orbit],[data-cmd=foot]) .ic{display:none}
+ #spTrail{font-size:.82rem}
+ #spTrail button>.ic:first-child{display:none}
+}
+@media(max-width:23rem){
+ #spDock [data-cmd=refine] .ic{display:none}
+ #spDock button{padding-inline:6px}
+}
+@media(max-height:34rem){
+ #spacePage.sp-onfoot:not(.sp-picking,.sp-detail,.sp-rendering) #spTrail{top:57px;left:9px;font-size:.79rem}
+ #spTrail button{min-height:38px}
+ #spDock button:is([data-cmd=walk],[data-cmd=orbit],[data-cmd=foot]) .ic{display:none}
+ #spacePage.sp-onfoot:not(.sp-picking,.sp-detail,.sp-rendering) #spPad{left:12px;bottom:57px;width:clamp(90px,29dvh,126px)}
+}
+@media(max-height:23.5rem) and (min-width:28rem){
+ #spacePage.sp-onfoot:not(.sp-picking,.sp-detail,.sp-rendering) #spTrail{left:130px;max-width:calc(100% - 182px)}
+ #spPace{display:none}
+}
+@media(max-height:34rem) and (max-width:51rem){
+ #spDock button{padding-inline:6px}
+ #spDock [data-cmd=refine] .ic{display:none}
+}
+@media(forced-colors:active){
+ #spTrail button,#spStops button,#spTrails button,#spPad button{border:1px solid ButtonText}
+ #spPad .sp-thumbstick{background:ButtonText}
+}
+
+#spTrailTabs{display:flex;gap:5px;flex-shrink:0;border-bottom:1px solid var(--line);padding:5px 22px}
+#spTrailTabs button{padding:0 16px;font-weight:550;font-size:.92rem}
+#spTrailTabs button[aria-pressed=true]{color:#fff;background:#103d51;box-shadow:inset 0 -3px #168576;font-weight:670}
+#spStops section[hidden]{display:none}
+#spStops span{line-height:1.4;padding-inline:4px}
+@media(max-width:47rem){
+ #spTrailTabs{padding:5px 9px;gap:3px}
+ #spTrailTabs button{flex:1;font-size:.876rem;padding-inline:2px}
+ #spTrail #spDoor{max-width:calc(100vw - 221px);white-space:nowrap;padding-inline:8px}
+ #spTrail #spDoor .ic{display:none}
+}
+@media(max-width:25rem){
+ #spTrail #spDoor{max-width:none}
+ #spTrail>div:has(+ #spDoor:not([hidden])) #spPace{display:none}
+}
+@media(max-height:34rem){
+ #spTrailTabs{padding-block:3px}
+ #spTrailTabs button{min-height:38px}
+ #spTrails .sp-help-title{padding-block:1px}
+ #spTrailBody{padding-block:9px}
+}
+@media(forced-colors:active){
+ #spTrailTabs button[aria-pressed=true]{color:HighlightText;background:Highlight}
+}

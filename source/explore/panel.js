@@ -41,11 +41,20 @@ export function setup(panel,{D,H,ic}){
         ${btn('help','book','操作与精度说明（?）')}
       </div>
       <div id="spInfo" hidden></div>
+      <div id="spTrail" role="group" aria-label="步行探索">
+        <div><button type="button" data-cmd="starts" aria-haspopup="dialog" title="选择步行起点（R）">${ic('pin')}换起点${ic('down')}</button><span id="spPace" title="本段累计步行距离"></span></div>
+        <button type="button" id="spDoor" data-cmd="door" hidden></button>
+      </div>
+      <div id="spPad" role="group" aria-label="步行方向，拖动摇杆移动">
+        ${[['up',0,1,'前进'],['left',-1,0,'左移'],['right',1,0,'右移'],['down',0,-1,'后退']].map(([i,x,y,t])=>`<button type="button" data-heading="${x},${y}" aria-label="${t}">${ic(i)}</button>`).join('')}
+        <span class="sp-thumbstick" aria-hidden="true"></span>
+      </div>
       <div id="spMetrics"><span id="spBar"></span><span class="sp-mark">© OpenStreetMap contributors</span></div>
-      <div id="spTip"><span class="sp-desk">拖动旋转　右键平移　滚轮缩放　双击拉近</span><span class="sp-touch">单指转动　双指缩放　双击拉近</span><span class="screen">方向键旋转，Shift 加方向键平移，加减号缩放，Home 回全校。按问号查看帮助。</span></div>
+      <div id="spTip"><span class="sp-desk">拖动旋转　右键平移　滚轮缩放　双击拉近</span><span class="sp-touch">单指转动　双指缩放　双击拉近</span><span class="screen">按 G 步行，再按 G 返回。按 R 选择步行起点。方向键旋转，Shift 加方向键平移，加减号缩放，Home 回全校。按问号查看帮助。</span></div>
       <div id="spDock" role="group" aria-label="观察方式">
         <button type="button" data-cmd="orbit" aria-pressed="true" title="围绕目标旋转">${ic('orbit')}环绕</button>
         <button type="button" data-cmd="walk" aria-pressed="false" title="自由观察（F），可用 WASD 移动">${ic('walk')}自由</button>
+        <button type="button" data-cmd="foot" aria-pressed="false" title="步行或返回原视角（G）">${ic('foot')}步行</button>
         <span class="sp-divider"></span>
         <button type="button" data-cmd="refine" title="使用本机 Blender 查看当前角度的光影">${ic('sparkle')}精细查看</button>
         ${btn('hide','hide','隐藏界面（空格）')}
@@ -86,6 +95,8 @@ export function setup(panel,{D,H,ic}){
         <div class="sp-ops">
           <button type="button" data-cmd="dof" title="点选模型表面，保留焦平面细节（B）">${ic('view')}点选对焦</button>
           <button type="button" data-cmd="deep" title="关闭景深虚化">${ic('fit')}全景清晰</button>
+          <button type="button" data-cmd="step">${ic('foot')}选点步行</button>
+          <button type="button" data-cmd="starts" aria-haspopup="dialog">${ic('pin')}步行起点</button>
           <button type="button" data-cmd="ground">${ic('pin')}到此处平视</button>
           <button type="button" data-cmd="tape">${ic('move')}测量模型</button>
           <button type="button" data-cmd="save">${ic('bookm')}记住视角</button>
@@ -96,11 +107,23 @@ export function setup(panel,{D,H,ic}){
       ${btn('show','view','显示界面（空格）','id="spUnhide" hidden')}
       <div class="sp-loading" id="spStatus" role="status"><span class="sp-signal"></span><p>正在载入三维校园</p></div>
     </div>
+    <dialog id="spTrails" aria-labelledby="spTrailsTitle" aria-describedby="spTrailsHint">
+      <div class="sp-help-title"><h2 id="spTrailsTitle">选择步行起点</h2>${btn('cancelStarts','x','关闭步行起点','autofocus')}</div>
+      <div id="spTrailTabs" role="group" aria-label="按类型筛选起点">
+        ${['全部','室外','入口','楼梯','室内'].map((name,i)=>`<button type="button" data-section-id="${i?i-1:'all'}" aria-pressed="${!i}">${name}</button>`).join('')}
+      </div>
+      <div id="spTrailBody">
+        <p id="spTrailsHint">选择一处出发，或在沙盘上点选地面。室内按公开图像推绘，门口按钮可切换内外视角。</p>
+        <button type="button" data-cmd="step">${ic('foot')}在沙盘上选点</button>
+        <div id="spStops"></div>
+      </div>
+    </dialog>
     <dialog id="spHelp" aria-labelledby="spHelpTitle">
       <div class="sp-help-title"><h2 id="spHelpTitle">如何看细节</h2>${btn('close','x','关闭帮助')}</div>
       <p>在「选择视角」里打开一处实景对应的模型。可试试蝴蝶桥 026、图书馆电子阅览 144、游泳馆 202 和梦想嘉园 351。</p>
       <dl>
         <dt>环绕</dt><dd>拖动旋转，右键拖动平移。把指针移到想看的地方滚动滚轮，或双击拉近。触屏可用双指缩放、平移。</dd>
+        <dt>步行</dt><dd>按 G 落到附近地面。全校鸟瞰从南门出发，再按 G 返回。WASD 行走，拖动转头，滚轮变焦。触屏可同时拖动左侧摇杆和右侧画面。按住 Shift 加速，C 慢行。按 R 换起点，出现进出提示时按回车切换。距离按模型水平位移累计，换起点后重新计数。</dd>
         <dt>自由</dt><dd>按 F 切换。拖动转头，滚轮改变视野。W、A、S、D 移动，Q 降低，E 升高。移动速度随观察距离变化，与环绕相同。按住 C 降为十分之一速度，按住 Shift 加速。可穿过墙体。</dd>
         <dt>键盘</dt><dd>点一下画面，用方向键转动，Shift 加方向键平移，加减键缩放，Enter 对焦到中心。</dd>
         <dt>景深</dt><dd>按 B 再点选模型表面，或按回车对焦中心。图层中可调虚化强度，按 B 恢复清晰。离开构图后暂时停用，切换视角时重置。</dd>
