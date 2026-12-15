@@ -28,12 +28,12 @@ def palette(folder):
 def verify(folder):
     groups = {
         0: 'kwlight tjlight txlight gdlight dclight rocklight sandlight cblight orchardlight',
-        2: 'nyglass1 nyglass2 nyglass3 nyglass4 nyglass5 nyglass6 nyjade nycanopy zxg1 zxg2 zxg3 zxg4 zxg5 zxg6 zxg7 zxg8',
-        6: 'nyglow nystrip nyscreen nyorange nyember zxled zxvelum zxwhite zxsnow zxflare kwvelum kwatrium facled dcled aqled kstriplight pgstrip foodlit lamp nwled archlamp',
-        7: 'nygrid nybrass nynickel nybronze nyface zxchrome zxbronze zxalum zxmill zxbrass zxwire',
-        9: 'nylid nybeech nyhoney zxoak zxoak2 zxoak3 zxash zxmaple zxmaple2 zxback kwoak kwoak2 kwoak3',
+        2: 'zzpane0 zzpane1 zzpane2 zzpane3 zzpane4 zzpane5 zzdoor vcglass vcglass1 nyglass1 nyglass2 nyglass3 nyglass4 nyglass5 nyglass6 nyjade nycanopy zxg1 zxg2 zxg3 zxg4 zxg5 zxg6 zxg7 zxg8',
+        6: 'vclite vcflare vcbulb zzlight vccode vcchart nyglow nystrip nyscreen nyorange nyember zxled zxvelum zxwhite zxsnow zxflare kwvelum kwatrium facled dcled aqled kstriplight pgstrip foodlit lamp nwled archlamp',
+        7: 'vcchrome vcsilver vcbolt vciron vcaloy zzchrome zzsteel vcmotor nygrid nybrass nynickel nybronze nyface zxchrome zxbronze zxalum zxmill zxbrass zxwire',
+        9: 'vcbench vcpine vcrow nylid nybeech nyhoney zxoak zxoak2 zxoak3 zxash zxmaple zxmaple2 zxback kwoak kwoak2 kwoak3',
         12: 'nymusic',
-        17: 'nypiano nylacquer nykey nysharp nybody nyred nyacrylic nystripes nycar',
+        17: 'vcorange vcarm vcyellow vcfloor vctile vcblue vcrib vcblack vccoat nypiano nylacquer nykey nysharp nybody nyred nyacrylic nystripes nycar',
         21: 'kwmetal kwmetal2 kwmetal3',
         22: 'gatelight blade_light pglow wxglow',
         23: (

@@ -669,6 +669,19 @@ def detailing(key,m):
     if key in ('pgstrip','foodlit','caflit','cafecream'):
         bs.inputs['Emission Color'].default_value=linear('fff8eb' if key in ('pgstrip','foodlit') else 'ffcf9c')
         bs.inputs['Emission Strength'].default_value=3.934 if key=='caflit' else 5.18 if key!='cafecream' else .45
+    if key in ('vclite','vcflare','vcbulb','zzlight','vccode','vcchart'):
+        bs.inputs['Emission Color'].default_value=linear(PALETTE[key])
+        bs.inputs['Emission Strength'].default_value={'vcbulb':4.451,'vcflare':.651,'zzlight':1.934}.get(key,.579)
+    if key.startswith(('zzpane','vcglass')) or key in ('zzdoor','zzblue'):
+        bs.inputs['Metallic'].default_value=.31
+        bs.inputs['Roughness'].default_value=.113
+        bs.inputs['Coat Weight'].default_value=.541
+    if key in ('vcchrome','vcsilver','vcbolt','vciron','vcaloy','zzchrome','zzsteel','vcmotor','vchinge'):
+        bs.inputs['Metallic'].default_value=.72
+        bs.inputs['Roughness'].default_value=.278
+    if key in ('vcorange','vcarm','vcyellow','vcfloor','vctile','vcblue','vcrib','vcblack','vccoat','vcdiag'):
+        bs.inputs['Coat Weight'].default_value=.517
+        bs.inputs['Roughness'].default_value=.28 if key in ('vcfloor','vctile','vcblue','vcrib') else .193
     if key in ('nyglow','nystrip','nywarm','nyscreen','nyorange','nyember'):
         bs.inputs['Emission Color'].default_value=linear(PALETTE[key])
         bs.inputs['Emission Strength'].default_value={'nyglow':8.431,'nystrip':4.71,'nywarm':1.56}.get(key,.871)

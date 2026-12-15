@@ -67,21 +67,34 @@ def paving():
     # both the entrance threshold and the freestanding plaque on the lawn.
     kwfront=kw.poly((52.95,3.54),(61.4,3.54),(69.04,14.35),(69.04,19.52),
                     (78.,19.52),(78.,30.446),(56.398,30.446),(52.95,29.51))
+    # Y6 and the S1 roof-to-road relationship show the junction closer
+    # to the building than the old bend in the centre line. Adjust just
+    # its surface here. Preserve the original masks for the procedural
+    # planting, paths and street furniture on other roads.
+    apron=zz.poly((-57.36,63.716),(-57.03,59.114),(-53.27,53.264),
+                   (-44.98,53.032),(-18.29,54.219),(14.91,55.337),
+                   (35.473,55.759),(46.52,57.667),(42.61,63.318),
+                   (12.15,65.879),(-14.68,69.397),(-38.36,74.186),(-53.88,77.821))
+    pavement=zz.poly((-60.362,51.229),(-54.664,70.096),(-47.099,71.998),
+                   (-51.047,52.821),(-54.773,34.887),(-58.3,21.001),(-62.584,19.899))
+    carriageway=rounded(drive|apron|pavement,1.08).intersection(dry)
+    extension=carriageway-drive
+    addedwalk=(carriageway.buffer(1.893,quad_segs=3)-carriageway)&extension.buffer(2.033,quad_segs=3)
     b=Body('林荫道 · 道缘与人行道',ROAD)
-    b.solid(rpad-kwfront,.005,.087,'stone','path2',False)
-    b.solid((drive.buffer(.28,quad_segs=2)-drive).intersection(dry)-kwfront,.04,.081,'plinth','cement',False)
+    b.solid(((rpad|addedwalk)-carriageway)-kwfront,.005,.087,'stone','path2',False)
+    b.solid((carriageway.buffer(.28,quad_segs=2)-carriageway).intersection(dry)-kwfront,.04,.081,'plinth','cement',False)
     b.save()
     b=Body('广场 · 入口平台与院落铺装',ROAD)
     # The square paving shown during construction was replaced by the
     # lawn in the handover photographs P2 / 03 and 05.
     grasscourt=PG.poly((-86.57,-14.197),(-48.651,-14.197),(-48.651,8.841),(-45.053,13.621),
                        (-45.053,22.917),(-86.57,22.917))
-    b.solid(pave-grasscourt-kwfront,.004,.078,'stone','paving',False)
-    b.solid((pathway-drive-grasscourt-kwfront).intersection(dry),.021,.078,'stone','path',False)
+    b.solid(pave-grasscourt-kwfront-extension,.004,.078,'stone','paving',False)
+    b.solid((pathway-carriageway-grasscourt-kwfront).intersection(dry),.021,.078,'stone','path',False)
     # The two east rows in S1/S11 flank the access road. Preserve the
     # original allocation masks for unrelated procedural placements.
     former=kw.r(58.73,28.55,14.69,7.69)|kw.r(69.13,51.24,35.3,18.1)
-    b.solid(usablepark-former,.014,.081,'stone','greywalk',False)
+    b.solid(usablepark-former-extension,.014,.081,'stone','greywalk',False)
     cycle=kw.poly((52.17,30.456),(76.18,30.456),(76.18,39.772),(69.217,43.19),
                   (69.217,56.868),(45.77,56.868),(45.77,42.124),(52.17,42.124))
     b.solid(cycle,.024,.115,'stone','greywalk',False)
@@ -90,7 +103,7 @@ def paving():
     b.solid(throat,.037,.096,'basalt','road',False)
     b.save()
     b=Body('环校车道 · 主干路及支路',ROAD)
-    b.solid((drive&dry)-kwfront,.0,.072,'basalt','road',False)
+    b.solid(carriageway-kwfront,.0,.072,'basalt','road',False)
     b.save()
     # Keep the asphalt clear through plazas and forecourts.
     b=Body('道路标线 · 分道线与过街带',ROAD)
@@ -115,12 +128,28 @@ def paving():
             continue
         for s in np.arange(4.,g.length-4,7.75):
             p=g.interpolate(s).coords[0];q=g.interpolate(s+2.95).coords[0]
+            if i==164316010 and zz.r(-6.,64.484,94.,23.13).contains(Point(p)):continue
             if drive.contains(Point(p)):
                 b.band(p,q,.132,.084,.016,'line' if '环岛' in n or n in ('中央大道','嘉二路') else 'gold')
     if HI:
-        for g in lines(drive.buffer(-.34,quad_segs=3).boundary-(kwfront|throat.buffer(.14))):
+        for g in lines(carriageway.buffer(-.34,quad_segs=3).boundary-(kwfront|throat.buffer(.14))):
             if g.length<9:continue
             b.line(list(g.simplify(.15).coords),.115,.083,.011,'line',.04)
+    # Crossings on two sides and the centreline visible beside the kerb.
+    for x,y,t,width in [(-43.202,62.227,-.124,15.17),(-56.47,50.217,-1.818,9.21),
+                        (44.165,60.978,-.03,8.113)]:
+        a=Axis(zz(x,y),zz.t+t)
+        for k in np.arange(-width*.5+.41,width*.5,.792):
+            if carriageway.contains(a.r(0,k,3.31,.453)):b.block(a(0,k),3.31,.446,.076,.009,'line',a.t)
+    for k in range(11):
+        u=-39.134+k*7.594
+        y=63.466-.059*u
+        b.block(zz(u,y),3.414,.142,.076,.008,'gold',zz.t-.059)
+    for k in range(8):
+        u=-27.849+7.527*k
+        y=56.189+.026*u
+        b.block(zz(u,y),6.97,.081,.076,.009,'line',zz.t+.026)
+        b.block(zz(u-3.5,y+1.317),.081,2.714,.076,.009,'line',zz.t+.026)
     for x,y,t,w in [(62,84,56,7),(32,126,-35,10),(129,85,-35,10),(117,151,56,7),
                      (146,209,56,7),(155,230,-34,8),(244,151,56,7),
                      (340,80,-34,7),(352,56,-34,6),(264,397,56,7),(323,460,72,7),

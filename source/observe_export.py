@@ -70,6 +70,7 @@ EMITTERS=frozenset("""
 lamp nightlight archlamp boatlamp postlamp redlamp brakelamp fleetled perflamp
 aclit acrearlight aqled klight kslide kscreenlit kstriplight yijlight caflit foodlit
 nwlit nwled nwmenu drlit drstrip drlamp drled studiolight liblit libled litpanel litline
+vclite vcflare vcbulb zzlight vccode vcchart
 nyglow nystrip nywarm nyorange nyscreen nyember
 zxvelum zxled zxsnow zxwhite zxflare kwvelum kwatrium aqlight pgstrip litname litletters mdlight cliniclight facled dcled ledstrip
 """.split())
@@ -82,6 +83,10 @@ def getmat(m):
     r,g,b,t=old.material(m)
     # 8 clear glass, 9 timber, 10 metallic mirror, 11 soft leaf, 12 paper.
     if k in ('pgchrome','pgfin','pgalloy','pgbrushed','pgsteel','pgglyph','pgrailcap'):t=7
+    if k.startswith(('zzpane','vcglass')) or k in ('zzdoor','zzblue'):t=2
+    if k in ('vcchrome','vcsilver','vcbolt','vciron','vcaloy','zzchrome','zzsteel','vcmotor','vchinge'):t=7
+    if k in ('vcbench','vcpine','vcrow'):t=9
+    if k in ('vcorange','vcarm','vcyellow','vcfloor','vctile','vcblue','vcrib','vcblack','vccoat','vcdiag'):t=17
     if k.startswith('nyglass') or k in ('nyjade','nyjade1','nyjade2','nyjade3','nytear','nycanopy'):t=2
     if k in ('nynickel','nygrid','nybrass','nybronze','nyrivet','nytool','nyface','nycorner'):t=7
     if k in ('nylid','nybeech','nyhoney'):t=9

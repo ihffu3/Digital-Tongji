@@ -1,6 +1,6 @@
 """Western campus, directional facades and green roofs.
 md: N2 N3 N4 N5 • photos 03–05/12/14/16/17/19/23–25 + drawings 29–31.
-zz: Y1 concept views 07–08 crossed with roof traces from S1.
+zz: Y6–Y7 photographs and the earlier Y1 concept views. Roof traces from S1.
 """
 from planted import md,zz,md_lawn,md_site
 from facade import *
@@ -258,8 +258,8 @@ def mdr():
 
 def practice():
     b=body(1459780531);a=zz;t=a.t
-    def span(x0,y0,x1,y1,low,high,m='zzwall'):
-        b.block(a((x0+x1)/2,(y0+y1)/2),abs(x1-x0),abs(y1-y0),low,high-low,m,t)
+    from zhizhen import D,G,Shell,wing,entry,crown,rooms
+    hall=Shell(b,a)
     def rows(p,q,n,z,nf,dh,ww,hh,m):
         u=Axis(p,angle(p,q));w=dist(p,q)/n
         for j in range(n):
@@ -278,18 +278,19 @@ def practice():
     # side, two-storey entrance void towards the southeast.
     court=a.r(1.308,.18,43.536,23.892)
     outer=a.r(0.,-3.73,90.718,53.581)
-    lower=a.r(.28,-5.886,89.9,65.416)
-    recess=a.r(-.63,-33.756,27.749,9.756)
+    lower=a.r(.28,(G.front+26.82)/2,89.9,26.82-G.front)
+    recess=a.r((-14.792+G.right)/2,(-15.34+G.front-.6)/2,G.right+14.792,-15.34-G.front+.6)
     road_entry=a.r(-42.589,16.37,5.865,15.24)
-    b.solid(lower-recess-road_entry,.109,4.688,'zzwall')
-    b.solid(lower-recess,4.78,4.378,'zzwall')
-    b.solid(lower,9.158,.396,'zzwhite','concrete')
+    b.solid(lower-recess-road_entry,.109,4.439,'zzwall')
+    b.solid(lower-recess,4.535,G.top+G.rise-4.534,'zzwall')
+    b.solid(lower,G.top+G.rise,G.top+G.band-G.top-G.rise,'zzwhite','concrete')
+    b.solid(outer.buffer(-1.01,join_style=2)-court,G.top+G.band,9.56-(G.top+G.band),'mdglass1')
     b.solid(outer.buffer(-1.01,join_style=2)-court,9.556,4.651,'mdglass1')
     b.solid(outer-court,14.205,9.736,'zzwall','apron')
     # Upper courses and setback glass band
     for p,q in edges(outer):
         u=Axis(p,angle(p,q));l=dist(p,q)
-        panes(b,u(.13,.986),u(l-.13,.986),9.581,14.201,round(l/1.573),1,'metal',.099,.17,1)
+        panes(b,u(.13,.986),u(l-.13,.986),G.top+G.band+.034,14.201,round(l/1.573),1,'metal',.099,.17,1)
         b.band(p,q,.721,14.138,.261,'zzwhite')
         b.band(p,q,.523,23.541,.398,'zzwhite')
     for p,q in edges(court):
@@ -298,50 +299,24 @@ def practice():
             b.block(lerp(p,q,(j+.5)/round(dist(p,q)/4.378)),.47,.37,9.566,14.058,'zzwhite',t)
     for si in [-1,1]:
         x=45.395*si
+        if si<0:continue
         panes(b,a(x,-3.718-si*25.944),a(x,-3.718+si*25.944),14.513,23.469,27,2,'zzcast',.117,.26,1)
         for j in np.arange(-29.33,22.485,3.814):
             b.block(a(x+si*.319,j),1.091,.118,14.363,9.31,'zztrim',t)
         for j in range(2):b.block(a(x+si*.177,-3.733),.846,53.716,14.151+j*9.376,.382,'zzwhite',t)
         for y in [-30.177,22.868]:b.block(a(x+si*.253,y),.801,.694,14.423,9.323,'zzwhite',t)
         rows(a(x-si*.159,9.023*si),a(x-si*.159,-36.086*si),12,.861,2,4.414,2.034,3.138,'zzwhite') if si>0 else None
-    rows(a(-44.683,8.514),a(-44.683,-36.813),12,.816,2,4.398,2.078,3.158,'zzwhite')
-    rows(a(-44.686,25.671),a(-44.686,8.514),5,5.183,1,4.394,1.839,3.166,'zzwhite')
+    rows(a(-44.812,8.514),a(-44.812,-35.972),13,.685,2,4.164,1.598,3.068,'zzwhite')
+    rows(a(-44.816,25.671),a(-44.816,8.514),5,4.876,1,4.394,1.929,3.166,'zzwhite')
+    crown(hall)
     rows(a(-43.731,-30.542),a(43.684,-30.542),35,15.011,2,4.181,1.202,3.326,'zzwhite')
     rows(a(44.681,23.083),a(-44.739,23.083),31,15.032,2,4.168,1.182,3.262,'zzwhite')
     for y in [-30.557,23.126]:
         for z in [14.87,18.986,23.097]:
             b.block(a(0,y),90.34,.128,z,.105,'zztrim',t)
-    # Lower east entry, projecting screen, piers, deep shadow at portico
-    panes(b,a(-14.517,-28.937),a(13.158,-28.937),.213,9.161,13,2,'metal',.142,.29,1)
-    for x in [-14.09,-6.751,5.831,12.873]:
-        b.block(a(x,-29.417),.497,.765,.139,9.014,'zzwhite',t)
-    for x in np.arange(-10.54,11.42,2.151):
-        b.block(a(x,-30.043),.056,.106,.212,3.146,'silver',t)
-    for sg in [-1,1]:
-        start,end=((-43.22,-16.26) if sg<0 else (14.95,43.515))
-        rows(a(start,-38.608),a(end,-38.608),10,1.072,2,4.326,1.094,2.719,'zztrim')
-    for j in range(4):
-        b.block(a(-.59,-38.731+j*.554),27.61,.582,.115,.069*(j+1),'concrete',t)
-    b.block(a(-.55,-33.727),27.61,7.153,.109,.276,'apron',t)
-    b.block(a(0,-47.144),31.831,16.349,.024,.101,'paving2',t)
-    for j in range(7):b.block(a(0,-39.719-j*2.207),31.874,.949,.125,.007,'paving',t)
-    b.block(a(-40.351,16.154),5.213,15.2,4.528,.309,'zztrim',t)
-    panes(b,a(-39.725,23.869),a(-39.725,8.99),.168,4.628,8,1,'metal',.117,.24)
-    # Large west lab, framed arcades and the narrow second roof in S1
-    span(-44.53,26.824,45.418,41.913,.116,13.826,'zzwall')
-    span(-44.58,26.671,-32.241,41.96,13.811,23.804,'zzwall')
-    span(32.417,26.671,45.308,41.96,13.812,23.783,'zzwall')
-    panes(b,a(-44.61,32.371),a(-44.61,26.882),10.22,23.576,4,3,'silver')
-    rows(a(43.853,41.941),a(-43.731,41.941),22,1.167,2,4.376,2.546,3.28,'zztrim')
-    span(-31.983,27.101,32.18,41.482,13.832,14.132,'tar')
-    for j in range(9):
-        x=-27.679+j*6.893
-        b.block(a(x,33.614),3.683,11.259,14.126,.673,'trim',t)
-        b.block(a(x,33.611),3.421,10.677,14.801,.147,'frosted',t)
-        for k in range(5):b.block(a(x,29.475+k*2.068),3.472,.113,14.949,.137,'steel',t)
-        roof_mech(b,a(x,40.114),3.57,1.823,14.148,t)
-    for s in [-1,1]:
-        b.block(a(38.477*s,34.193),12.278,14.058,23.806,.087,'zzgarden',t)
+    entry(hall)
+    wing(hall)
+    if HI:rooms()
     # Planted terrace at the bottom of the light court, roof membrane and
     # separated equipment banks. The planted area is interpreted from S1.
     b.solid(court,9.411,.164,'stone','deck')
@@ -349,13 +324,11 @@ def practice():
         b.block(a(x,-.047),6.72,22.681,9.575,.08,'zzgreen',t)
         for j in range(5):b.block(a(x,-9.362+j*4.592),6.723,.319,9.655,.036,'stone',t)
     b.block(a(1.27,-.763),27.274,16.11,9.576,.067,'zzgarden',t)
-    for x in np.arange(-16.,20.,5.735):
-        for y in [-8.616,9.11]:
-            b.cyl(a(x,y),.143,9.652,2.177,'trunk',8)
-            oval(b,a(x,y,12.071),(1.739,1.677,1.818),['hedge','leaf2','leaf5'],11,7,t,.166)
+    from zhizhen import terrace
+    terrace(hall)
     for y in [-9.54,9.299]:b.block(a(1.131,y),27.588,1.71,9.656,.214,'lawn',t)
     parapet(b,outer-court,23.933,.347,.174,'zzwhite')
-    span(-36.327,-29.256,30.334,-12.608,23.953,24.044,'zzroof')
+    hall.panel(-36.327,30.334,-29.256,-12.608,23.953,24.044,'zzroof')
     for j in range(33):
         x=-35.413+j*1.996
         b.block(a(x,-20.82),.039,16.366,24.045,.015,'zzlow',t)
@@ -367,11 +340,10 @@ def practice():
     for k in range(12):
         b.block(a(-18.+3.236*k,17.025),2.984,6.612,23.949,.303,'zztrim',t)
         b.block(a(-18.+3.236*k,17.025),2.733,6.192,24.252,.142,'pv',t)
-    for k in range(10):
-        for v in [-1,1]:
-            x=-40.82+8.751*k
-            if v==-1 and abs(x)<13:continue
-            roof_mech(b,a(x,-35.712+3.038*(v==1)),3.336,2.1,9.621,t)
+    for k in range(19):
+        x=-40.76+4.62*k
+        if -15.8<x<15:continue
+        roof_mech(b,a(x,-33.646),2.12,1.981,G.top+G.band+.008,t)
     b.save()
 if __name__=='__main__':
     import weather

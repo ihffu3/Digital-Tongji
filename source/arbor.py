@@ -276,7 +276,7 @@ def forest():
     from relief import grade
     import sakura
     from plan import STAR,circle,PG,kw
-    from planted import zx,ny
+    from planted import zx,ny,zz
     records=json.loads((ROOT/'source/trees.json').read_text(encoding='utf8'))
     placements=collections.defaultdict(list)
     rng=random.Random(13289)
@@ -359,6 +359,20 @@ def forest():
                 w=width*10/h
             if 54<u<59 and 15<v<19:
                 h=6.097;width=.336;w=.59
+        # Y6, Y7 and S1. The corner is paved. The photogrammetric
+        # gate view looks through a break in the planted strip.
+        if -475<x<-267 and 314<y<484:
+            u=(x-zz.c[0])*zz.u+(y-zz.c[1])*zz.v
+            v=(y-zz.c[1])*zz.u-(x-zz.c[0])*zz.v
+            if -58<u<-49 and 25<v<64:continue
+            if -59<u<-53 and 7<v<25:
+                scale=5.19/h
+                h*=scale;width*=scale*.484;w*=.484
+            if -45<u<47 and 53<v<61:continue
+            if -15<u<16 and -61<v<-46:
+                if -9<u<10 or v<-55:continue
+                scale=5.36/h
+                h*=scale;width*=scale*.648;w*=.648
         if sakura.in_strip(x,y):continue
         placements[k,var].append(((x,y,z),t,(h*.1*w,width,h*.1)))
     for x,y,z,t,w,h in [(55.36,15.21,.026,.318,.237,.447),(82.13,5.08,.031,.513,.591,.654),
@@ -374,6 +388,16 @@ def forest():
                 (61.929,28.184,6.523,.386),(60.878,26.934,5.821,.42)]):
         kind='maple' if i in (0,2,5) else 'camphor'
         placements[kind, i%2 if HI and '--draft' not in sys.argv else 0].append((ny(u,v,.087),i*1.658,(w,.966*w,h/10)))
+    # The Y6 saplings are below the second window head.
+    for j,u in enumerate([-40.421,-32.934,-25.87,-18.46,-11.016,-3.95,3.35,10.88,18.66,26.33,34.114,42.133]):
+        h=.512+.075*cos(j*1.617)
+        placements['plane',j%3 if HI and '--draft' not in sys.argv else 0].append((zz(u,45.373,.111),j*1.036,(.26,.238,h)))
+    for j,v in enumerate([25.452,37.247,-27.816,-17.036,-7.245]):
+        placements['maple',j%2 if HI and '--draft' not in sys.argv else 0].append((zz(-47.755,v,.122),v,(.272,.268,.496)))
+    for j in range(7):
+        for s in [-1,1]:
+            h=.359+.061*sin(j*2.27+s)
+            placements['camphor',j%3 if HI and '--draft' not in sys.argv else 0].append((zz(-16.083+j*5.703,s*9.012,9.857),j*3.901+s,(.459,.438,h)))
     placements['camphor',3].append(((*circle,.892),.69,(1.698,1.61,1.208)))
     from cultivation import yard_trees
     from nursery import new_trees
