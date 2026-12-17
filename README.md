@@ -1,8 +1,8 @@
 <div align="center">
 
-# 数字同济 · 嘉定校区
+<img src="docs/visual/banner.svg" width="100%" alt="数字同济 · 嘉定校区的蝴蝶桥与济海，像素风插画" />
 
-**DIGITAL TONGJI　/　JIADING CAMPUS**
+# 数字同济 · 嘉定校区
 
 从济海上空落到湖边，沿蝴蝶桥走进图书馆，再靠近一朵樱花。
 
@@ -10,10 +10,9 @@
 
 [![从济海上空望向图书馆、校前区和教学楼群。由嘉定校区三维模型渲染](docs/jiading.jpg)](docs/jiading.jpg)
 
-**144**&nbsp;项建筑与构筑物　　**173**&nbsp;个地点<br>
-**548**&nbsp;个固定视角　　**191**&nbsp;项资料
+<kbd>144</kbd> 项建筑与构筑物　 <kbd>173</kbd> 个地点　 <kbd>548</kbd> 个固定视角　 <kbd>191</kbd> 项资料
 
-[校园步行](#从桥边走到楼里)&nbsp; · &nbsp;[院门对照](#同一个机位两代院门)&nbsp; · &nbsp;[精度说明](output/建模说明.md)&nbsp; · &nbsp;[重建模型](#重建模型)&nbsp; · &nbsp;[版本记录](CHANGELOG.md)
+[校园步行](#从桥边走到楼里)&nbsp; · &nbsp;[院门对照](#同一个机位两代院门)&nbsp; · &nbsp;[精度说明](output/建模说明.md)&nbsp; · &nbsp;[重建模型](#重建模型)&nbsp; · &nbsp;[版本记录](CHANGELOG.md)&nbsp; · &nbsp;[个人主页](https://github.com/ihffu3/ihffu3/blob/main/README_CN.md)
 
 </div>
 
