@@ -22,7 +22,7 @@
 2. 双击根目录下的 **打开三维校园.html**，使用支持 WebGL 2 的现代浏览器。实时沙盘、地图、楼宇名录和图集都能离线使用。
 3. 按 <kbd>G</kbd> 从南门出发，拖动转头，按 <kbd>W</kbd> 前行。按 <kbd>R</kbd> 选「路线」，从木栈道走到蝴蝶桥。想看花蕊和翅脉，按 <kbd>/</kbd> 搜 **389**。
 
-> 解压后约 680 MiB，含网页所需的模型、缩略图、渲染图和重建输入。需要只拷走一个文件时，可从下载包[生成单文件沙盘](三维校园使用说明.md#把沙盘装进一个-html)。只有查看外部资料和首次准备建模工具需要联网。
+> 解压后约 660 MiB，含网页所需的模型、缩略图、渲染图和重建输入。需要只拷走一个文件时，可从下载包[生成单文件沙盘](三维校园使用说明.md#把沙盘装进一个-html)。只有查看外部资料和首次准备建模工具需要联网。
 
 <details>
 <summary>用 Git 下载最新版本</summary>
@@ -134,6 +134,10 @@ git clone --depth 1 https://github.com/ihffu3/Digital-Tongji.git
 
 | 想做什么 | 操作 |
 | --- | --- |
+| 找楼或生活服务 | 按 <kbd>/</kbd> 输入 `jt`、`nyg`、`kuaidi`、吃饭、明信片或看病 |
+| 对照校园的变化 | 在「选择视角」里选「时光对比」，从宁远馆新旧门牌或友园花园开始 |
+| 认路 | 按 <kbd>G</kbd> 进入步行，点正北向上的小地图就能收起或展开 |
+| 分享当前构图 | 打开「图层与剖切」→「复制视角链接」。跨设备使用请看[视角链接说明](三维校园使用说明.md#找地点和分享视角) |
 | 环绕、平移、靠近 | 左键拖动、右键拖动、滚轮或双击目标 |
 | 从高处落到地面 | <kbd>G</kbd> 步行，或在「图层与剖切」中使用「选点步行」 |
 | 飞到别处 | <kbd>F</kbd> 切换模式，<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 平移，<kbd>Q</kbd> 下降，<kbd>E</kbd> 上升 |
@@ -178,6 +182,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\rebuild.ps1 -V
 从全新副本一次性重建模型和网页，用 `-WithViewer` 替代 `-ViewerOnly`。脚本按锁文件在 `tools/guide-dev` 重装依赖，会更新 `output` 下的网页、模型分块和缩略图。已有图集大图会保留，如要更换构图，需要另行渲染相应照片。
 
 导出器按 `source/material_slots.json` 和 `source/prototype_slots.json` 分配编号，使未受影响的模型分块保持稳定。添加材质或实例原型后，先检查导出结果，再将 `work` 下对应的两份编号表同步回 `source`。保留旧编号，避免重排已有条目。
+
+部署到 HTTP 或 HTTPS 时可以额外导出二进制分块。下面的命令写入独立目录，方便核对同一版的模型和清单。
+
+```powershell
+& '.\tools\blender-4.5.17-windows-x64\blender.exe' --background --factory-startup '.\output\同济大学嘉定校区.blend' --python-exit-code 1 --python source/observe_export.py -- work/Web_model --binary
+python source/explore/build.py --model Web
+```
+
+验证后，将 `work/Web_model/` 的整套 `.js` 和 `.bin.gz` 放入站点副本的 `output/导览资源/model/`。保留相同版本的前端。服务端可按 `application/gzip` 原样提供压缩文件。浏览器优先取二进制，遇到缺失或解压失败会请求相应的 `.js`。双击浏览与单文件版只读脚本资源，无需附带二进制文件。
 
 </details>
 

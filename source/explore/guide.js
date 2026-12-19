@@ -5,6 +5,8 @@ const D=window.CAMPUS;
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const H=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const icons={
+  map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
+  link:'M9.5 14.5l5-5M10 7l2.4-2.4a5 5 0 1 1 7 7L17 14m-3 3-2.4 2.4a5 5 0 1 1-7-7L7 10',
   photo:'M4 4h16q1 0 1 1v14q0 1-1 1H4q-1 0-1-1V5q0-1 1-1zM3 16l5-5 5 5 3-3 5 5M16 8.75a1.25 1.25 0 1 0 0 .1',
   view:'M3 8V5h4m10 0h4v3m0 8v3h-4M7 19H3v-3M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
   move:'M4 12h16m-3-3 3 3-3 3M7 9l-3 3 3 3m5-11v16M9 7l3-3 3 3M9 17l3 3 3-3',
@@ -53,7 +55,30 @@ function img(i,urgent=false,informative=false){
   return `<img src="${src}" loading="${urgent?'eager':'lazy'}" decoding="async" alt="${informative?H(V[i].title)+'，三维重建':''}" draggable="false">`;
 }
 const clean=s=>String(s??'').toLowerCase().normalize('NFKC').replace(/[\s·•()（）_/，。—–-]/gu,'');
-const plText=p=>clean([p.name,p.alias,p.group,p.reg,p.sources].join(' '));
+const plText=p=>clean([p.name,p.tag,p.alias,p.group,p.reg,p.sources].join(' '));
+const intents=(D.intents||[]).map(([id,n,words])=>[id,n,words.split(' ')]);
+// One ranking for the map, 3D chooser, gallery and building directory.
+// Keep initials separate from words so adjacent aliases cannot form a hit.
+function findPlaces(raw){
+  const s=clean(raw),places=new Map(),pictures=new Map();
+  if(!s)return {places,pictures};
+  for(const [id,n,words] of intents){
+    if(!words.includes(s))continue;
+    if(!places.has(id))places.set(id,60-places.size);
+    pictures.set(n,90-pictures.size);
+  }
+  if(!places.size&&/^[a-z0-9]{2,}$/.test(s)&&/[a-z]/.test(s)){
+    for(const p of sites){
+      if(places.has(p.id))continue;
+      const words=p.py||[];
+      if(words.includes(s))places.set(p.id,39);
+      else if(words.some(k=>k.startsWith(s)))places.set(p.id,12);
+      else if(s.length>=3&&words.some(k=>k.includes(s)))places.set(p.id,3);
+    }
+  }
+  return {places,pictures};
+}
+const foundName=p=>p.tag&&!p.name.includes(p.tag)?p.tag+' · '+p.name:p.name;
 const imText=v=>clean(v.title+' '+pad(v.id)+' '+plText(P[v.site])+' '+noteId(v.id));
 const query=(name,txt)=>!txt||clean(name).includes(clean(txt));
 const listSite=s=>[...new Set([...s.views,...s.near])];
@@ -244,13 +269,16 @@ function sceneSearch(){
   if(!s){hideResults();return}
   $('#suggest').hidden=false;$('#where').hidden=true;$('#resetLocation').hidden=false;
   const byId=/^\d{1,3}$/.test(s)&&V[+s];
-  let res=sites.filter(p=>plText(p).includes(s)).sort((a,b)=>Number(!clean(a.name).includes(s))-Number(!clean(b.name).includes(s))||b.views.length-a.views.length);
-  const pics=byId?[byId]:views.filter(v=>clean(v.title).includes(s));
+  const matches=findPlaces(s);
+  const rank=p=>matches.places.get(p.id)||(clean(p.name).includes(s)?25:plText(p).includes(s)?5:0);
+  let res=sites.filter(rank).sort((a,b)=>rank(b)-rank(a)||b.views.length-a.views.length);
+  const pics=byId?[byId]:views.filter(v=>matches.pictures.has(v.id)||clean(v.title).includes(s))
+    .sort((a,b)=>(matches.pictures.get(b.id)||0)-(matches.pictures.get(a.id)||0));
   if(byId&&raw.startsWith('#'))res=[];
   const imageOpt=v=>`<button class="hit" data-photo="${v.id}" data-scope="search"><span class="result-image">${img(v.id)}</span><span><strong>${H(v.title)}</strong><small>机位 ${pad(v.id)} · 放大查看</small></span>${ic('expand')}</button>`;
   const places=res.map(p=>{
     const list=listSite(p);
-    return `<button class="hit" data-pick="${p.id}"><span class="result-image">${img(list[0])}</span><span><strong>${H(p.name)}</strong><small>${H(p.group)} · 地图定位</small></span>${ic('pin')}</button>`;
+    return `<button class="hit" data-pick="${p.id}"><span class="result-image">${img(list[0])}</span><span><strong>${H(foundName(p))}</strong><small>${H(p.group)} · 地图定位</small></span>${ic('pin')}</button>`;
   });
   state.found=pics.map(v=>v.id);
   const result=byId?[...pics.map(imageOpt),...places]:[...places,...pics.map(imageOpt)];
@@ -289,10 +317,15 @@ function galleryRoute(args){
 function gallerySearch(){
   const s=clean(gSearch.value).replace(/^#/,'');
   const numeric=/^\d{1,3}$/.test(s);
-  const inOrder=numeric&&V[+s]?[+s]:numbers.filter(i=>imText(V[i]).includes(s));
+  const match=findPlaces(s);
+  const inOrder=numeric&&V[+s]?[+s]:numbers.filter(i=>match.pictures.has(i)||match.places.has(V[i].site)||imText(V[i]).includes(s));
   const active=state.album,filtered=active.views.filter(n=>inOrder.includes(n));
   const all=s&&active.id!=='all'&&!filtered.length;
   state.subset=all?inOrder:filtered;
+  if(s&&match.places.size){
+    const rank=n=>match.pictures.get(n)||match.places.get(V[n].site)||0;
+    state.subset.sort((a,b)=>rank(b)-rank(a));
+  }
   $('#gCount').textContent=`${all?'已在全部机位中查找':active.id==='spot'?'所在地点':active.name} · ${state.subset.length} 张`;
   announce($('#gCount').textContent);
   state.display=0;
@@ -309,7 +342,8 @@ function moreGallery(){
   if(start&&list.length)holder.children[start].focus();
 }
 function renderList(){
-  const rows=buildings.filter(p=>(!zone.value||p.group===zone.value)&&plText(p).includes(clean(rSearch.value)));
+  const s=clean(rSearch.value),match=findPlaces(s);
+  const rows=buildings.filter(p=>(!zone.value||p.group===zone.value)&&(match.places.has(p.id)||plText(p).includes(s)));
   if(sort.value==='height')rows.sort((a,b)=>b.height-a.height);
   if(sort.value==='name')rows.sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true}));
   $('#rCount').textContent=`${rows.length} / ${buildings.length} 项`;
@@ -424,7 +458,7 @@ method.addEventListener('click',e=>{
 });
 
 /* External modules receive a minimal, shared navigation and media interface. */
-const plugin={D,H,ic,photoURL,chooseWhere,openImage,announce,gestures,limit,local,mobile,short};
+const plugin={D,H,ic,photoURL,chooseWhere,openImage,announce,gestures,limit,local,mobile,short,findPlaces,foundName};
 $('#panoLink').hidden=!D.panos.length;
 $('#spaceLink').hidden=!D.web3d;$('#spBrowse').hidden=!D.web3d;
 const extra=new Map();
@@ -476,7 +510,7 @@ function route(){
   }else if(page==='list')renderList();
   else if(page==='gallery')galleryRoute(args);
 
-  else modulePage(page,args[0]);
+  else modulePage(page,page==='space'&&args.length>1?'':args[0]);
   const active=$('[data-page][aria-current]');
   document.title=(page==='map'?P[state.site].name:active?.textContent.trim()||'三维导览')+' · 同济大学嘉定校区';
   if(prior&&prior!==page)$('#content').focus({preventScroll:true});

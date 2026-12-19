@@ -12,7 +12,7 @@ const scene=JSON.parse((await get(process.env.CAMPUS_CATALOGUE||'output/导览�
 const indoor=new Set(scene.routes.find(q=>q.id==='inside').views);
 const directory=process.env.CAMPUS_MODEL||'output/导览资源/model';
 const manifest=JSON.parse((await get(directory+'/manifest.js')).trim().slice('window.JD_MANIFEST='.length).replace(/;$/,'')).groups;
-const packets=['core','skin','fittings','plants',...Object.keys(manifest).filter(k=>k.startsWith('q'))];
+const packets=['core','shared','skin','fittings','plants','microPeak',...Object.keys(manifest).filter(k=>k.startsWith('q'))].filter(k=>manifest[k]);
 async function loadPackets(which=packets) {
  const decode=decoder(from64),db=new District(new Scene(),{manifest},{},null,null);
  db.addPacket=async key=>{

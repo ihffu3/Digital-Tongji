@@ -73,7 +73,7 @@ class Batch{
     const range=dist[0]*(l==='trees'?2:detail)*(moving&&l==='hedges'?.203:moving&&mode.inside&&['cars','street','city'].includes(l)?.55:1.);
     const extra=Math.min(this.radius,40);
     const only=mode.isolate&&mode.key;
-    if(!state||!frustum.intersectsBox(this.cull)||distance(r.b,eye)>range+extra||
+    if(!state||!this.slots[0]||!frustum.intersectsBox(this.cull)||distance(r.b,eye)>range+extra||
       (only&&!inside.has(l)&&l!=='air'&&l!=='people')||
       (stage.shadow&&(stage.nearShadow?['fringe','city','grass','reeds','books']:['people','grass','flowers','stones','reeds','fringe','city','bikes','reading','books','furniture']).includes(l))){
       this.slots.forEach(o=>{if(o)o.visible=false});return;
@@ -170,7 +170,7 @@ class Batch{
   }
 }
 export class District{
-  constructor(scene,manager,mat,onReady,tell){
+  constructor(scene,manager,mat,onReady,tell,tileBudget=160*1024*1024){
     this.scene=scene;this.manager=manager;this.mat=mat;
     this.onReady=onReady;this.tell=tell;
     this.sites=new Map();this.meshes=[];this.packs=new Map();
@@ -179,7 +179,12 @@ export class District{
     this.queue=[];this.running=false;
     this.dot=new T.Sphere();this.padded=new T.Box3();
     this.frustum=new T.Frustum();this.combine=new T.Matrix4();
-    this.cells=Object.entries(manager.manifest).filter(([k])=>k.startsWith('q'));
+    const groups=Object.entries(manager.manifest);
+    this.cells=groups.filter(([k])=>/^q\d\d$/.test(k));
+    this.macros=groups.filter(([,a])=>a.micro);
+    this.tileBudget=tileBudget;this.tileBytes=0;this.revision=0;
+    this.recent=new Map();this.visited=new Set();this.landing=new Set();this.routeTiles=new Set();
+    this.evictions=0;
   }
   spawn(r,tier){
     const g=this.prefabs.get(r.assets[tier]);
@@ -195,12 +200,17 @@ export class District{
   take(pack){
     const key=pack.key;
     if(this.loaded.has(key))return;
+    this.revision++;
     this.loaded.add(key);
     const all=[];
     for(const r of pack.meshes){
       if(r.points)continue;
       const g=geometry(r);
-      if(r.proto){g.name=r.a;this.prefabs.set(r.proto,g);continue}
+      if(r.proto){
+        g.name=r.a;this.prefabs.set(r.proto,g);
+        for(const alias of r.aliases||[])this.prefabs.set(alias,g);
+        continue;
+      }
       const obj=new T.Mesh(g,r.glass?this.mat.glass:this.mat.base);
       obj.name=r.a;
       obj.matrixAutoUpdate=!!r.move;obj.visible=false;obj.userData=r;
@@ -219,11 +229,75 @@ export class District{
     for(const r of pack.meshes)if(r.points)this.batches.push(new Batch(r,this));
     for(const b of this.batches)if(b.slots.some(o=>!o))b.rebuild();
     this.packs.set(key,all);
+    if(/^q\d\d$/.test(key)){
+      let bytes=0;
+      for(const {geometry:g} of all){
+        bytes+=g.index.array.byteLength;
+        for(const a of Object.values(g.attributes))bytes+=a.array.byteLength;
+      }
+      this.recent.set(key,bytes);this.tileBytes+=bytes;
+    }
+  }
+  pinRoute(route){
+    this.routeTiles.clear();
+    if(!route)return;
+    // Test whole segments, not only the stops. Pausing a guided walk
+    // retains its pins until the visitor actually leaves the route.
+    for(const [k,{b,rooms}] of this.cells){
+      if(route.inside&&rooms?.includes(route.key))this.routeTiles.add(k);
+      for(let i=1;i<route.pts.length;i++){
+        const [x,y]=route.pts[i-1],[u,v]=route.pts[i];
+        if(Math.max(x,u)<b[0]-5||Math.min(x,u)>b[3]+5||
+           Math.max(y,v)<b[1]-5||Math.min(y,v)>b[4]+5)continue;
+        this.routeTiles.add(k);break;
+      }
+    }
+  }
+  trim(wanted,eye,mode){
+    // A neighbouring cell prefetched along the way is colder than a room
+    // we entered. Within each class use last visit, not download order.
+    for(const k of wanted){
+      if(!this.recent.has(k))continue;
+      const a=this.manager.manifest[k];
+      if(mode.key&&a.rooms?.includes(mode.key)||!mode.inside&&closest(a.b,eye)<25)this.visited.add(k);
+      else if(this.visited.has(k))continue;
+      const bytes=this.recent.get(k);
+      this.recent.delete(k);this.recent.set(k,bytes);
+    }
+    if(this.tileBytes<=this.tileBudget)return;
+    const removed=new Set();
+    const oldest=[...this.recent].sort(([a],[b])=>this.visited.has(a)-this.visited.has(b));
+    for(const [k,bytes] of oldest){
+      if(this.tileBytes<=this.tileBudget)break;
+      if(wanted.has(k)||this.routeTiles.has(k)||[...this.landing].some(ids=>ids.has(k)))continue;
+      const a=this.manager.manifest[k];
+      if(closest(a.b,eye)<168||mode.key&&(a.rooms?.includes(mode.key)||a.sites?.includes(mode.key)))continue;
+      const objects=this.packs.get(k);
+      if(objects.some(o=>mode.key&&o.userData.k===mode.key||o.visible&&distance(o.userData.b,eye)<460))continue;
+      for(const o of objects){
+        this.scene.remove(o);o.geometry.dispose();removed.add(o);
+      }
+      this.visited.delete(k);this.recent.delete(k);this.tileBytes-=bytes;
+      this.packs.delete(k);this.loaded.delete(k);this.manager.cache?.delete(k);
+      this.revision++;this.evictions++;
+    }
+    if(removed.size){
+      this.meshes=this.meshes.filter(o=>!removed.has(o));
+      this.onUnload?.();
+      this.onReady?.('unload');
+    }
   }
   request(c,cam,mode,land){
     const eye=cam.position;
     const high=mode.performance==='fine';
     const wish=[],first=[],parts=[];
+    let preview=false;
+    for(const [k,a] of this.macros){
+      const d=distance(a.b,eye);
+      if(d<35||mode.key===a.micro&&distance(a.b,c)<14&&c.d<115)first.push(k);
+      else if(!this.loaded.has(k)&&d<245)preview=true;
+    }
+    if(this.manager.manifest.shared)wish.push('shared');
     const nearbySkin=c.d<1830||high;
     if(nearbySkin)wish.push('skin');
     if(c.d<343||mode.walk)wish.push('lives');
@@ -245,9 +319,13 @@ export class District{
       else wish.push('fittings');
     }
     wish.unshift(...first,...parts);
+    if(preview&&this.manager.manifest.vista)wish.push('vista');
     if(land)wish.push('city');
-    if(mode.trees&&(c.d<589||mode.performance!=='fast'))wish.push('plants');
+    if(mode.trees&&(land||c.d<589||mode.performance!=='fast'))wish.push('plants');
     if(mode.trees&&mode.performance!=='fast')wish.push('leaves');
+    const wanted=new Set(wish);
+    this.trim(wanted,eye,mode);
+    this.manager.retain?.(wanted);
     const key=wish.join(',');
     if(key===this.last)return;
     this.last=key;
@@ -258,19 +336,24 @@ export class District{
   // the viewpoint. Do not wait for the whole skyline or detailed leaves.
   async prepareGround(eye,mode,valid){
     const ids=new Set(['skin']);
+    if(this.manager.manifest.shared)ids.add('shared');
+    for(const [k,a] of this.macros)if(a.micro==='peak'&&distance(a.b,eye)<35)ids.add(k);
     for(const [k,a] of this.cells){
       if(mode.inside&&a.rooms?.includes(mode.key)||a.b.length&&closest(a.b,eye)<10)ids.add(k);
     }
     if(this.manager.manifest.fittings)ids.add('fittings');
-    for(const id of ids){
-      if(!valid())return;
-      if(this.loaded.has(id))continue;
-      const pack=await this.manager.load(id);
-      if(!this.loaded.has(id)){
-        this.take(pack);
-        this.onReady(id);
+    this.landing.add(ids);
+    try{
+      for(const id of ids){
+        if(!valid())return;
+        if(this.loaded.has(id))continue;
+        const pack=await this.manager.load(id);
+        if(!this.loaded.has(id)){
+          this.take(pack);
+          this.onReady(id);
+        }
       }
-    }
+    }finally{this.landing.delete(ids)}
   }
   async fetchNext(){
     if(this.running)return;
@@ -350,6 +433,7 @@ export class District{
         o.updateMatrixWorld(true);
       }
       o.visible=false;
+      if(r.proxy&&this.loaded.has(r.proxy))continue;
       if(r.b[2]>mode.cut||!fr.intersectsObject(o))continue;
       // A long, narrow road's bounding sphere can cover most of the
       // viewport. Only tighten single-sample views and depth passes.

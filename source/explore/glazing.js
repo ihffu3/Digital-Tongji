@@ -163,6 +163,8 @@ export function surfaceFinder(){
       if(s>score){score=s;best=f}
     }
     if(score>7)best.strength=Math.min(1,(score-7)/20);
+    // Do not keep the last pass's source meshes alive after tile eviction.
+    owner.length=faces.length=0;
     return {pane:score>7?best:null,water,pool};
   }
   return find;

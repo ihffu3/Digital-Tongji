@@ -88,6 +88,7 @@ export function roomOrbit(db){
   const {a,b,c}=tri;
   const buildings=new Map();
   let seen=0;
+  db.onUnload=()=>{buildings.clear();candidate.length=0;seen=0};
   function collect(group){
     const data=group.bounds;
     for(let k=0;k<data.length;k+=6){
@@ -105,7 +106,7 @@ export function roomOrbit(db){
     candidate.length=0;
     for(const obj of buildings.get(mode.key)||[]){
       const r=obj.userData;
-      if(r.move||r.glass||r.relief||r.micro||r.foliage||r.b[2]>mode.cut)continue;
+      if(r.proxy||r.move||r.glass||r.relief||r.micro||r.foliage||r.b[2]>mode.cut)continue;
       if(r.era&&(r.era>0?r.era!==mode.era:-r.era===mode.era))continue;
       if(!swept.intersectsBox(obj.geometry.boundingBox))continue;
       collect(chunks(r));

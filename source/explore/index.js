@@ -6,6 +6,7 @@ import {viewsDialog,preview} from './views.js';
 import {stroll} from './stroll.js';
 import {setup} from './panel.js';
 import {detailViewer} from './detail.js';
+import {encodeView,decodeView} from './share.js';
 
 const radians=v=>v*Math.PI/180;
 const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -27,7 +28,7 @@ window.JIADING_space=api=>{
   const canvas=$('#spScene'),select=$('#spPlace'),card=$('#spInfo'),status=$('#spStatus'),names=$('#spNames'),tip=$('#spHint');
   const help=$('#spHelp'),settings=$('#spSettings'),note=$('#spNote'),progress=$('#spProgress');
   const plane=$('#spPlane'),roof=$('#spRoof'),meter=$('#spTape'),north=$('#spNorth .ic');
-  const chooseViews=viewsDialog(panel,D,H,ic,goView,goPlace);
+  const chooseViews=viewsDialog(panel,D,H,ic,goView,goPlace,api);
   let engine,initializing,visit=0,chosen='',current=0,running=false,frameInited=false;
   let pointTool='',pendingPick=null,survey=[],messageTimer,waitTimer,stamp='',memory=null;
   const busyModal=()=>!!document.querySelector('dialog[open]');
@@ -189,7 +190,7 @@ window.JIADING_space=api=>{
   }
   function goPlace(key,instant=false,focus=true){
     if(!engine)return;
-    if(!P[key])key='overview';
+    if(!Object.hasOwn(P,key))key='overview';
     resetUI();chosen=key;current=0;
     engine.locate(key==='overview'?'':key,P[key],instant);setHash();cardForSite();sync();
     if(focus)focusCanvas();
@@ -356,14 +357,32 @@ window.JIADING_space=api=>{
     }catch{notify('已在本页记住视角，关闭页面后失效。')}
     sync();
   }
-  function openAngle(){
-    const data=loadAngle();
+  async function copyView(){
+    const key=encodeView({...engine.frame(),chosen,current});
+    drawer(false);focusCanvas();
+    if(!key){notify('当前构图无法生成链接，请重新选择视角。');return}
+    const link=new URL(location.href);
+    link.hash='space/'+key;
+    const localLink=link.protocol==='file:'||['localhost','127.0.0.1','[::1]'].includes(link.hostname);
+    try{
+      await navigator.clipboard.writeText(link.href);
+      const msg=localLink?'已复制本机链接。跨设备请将 #space/ 开始的部分接到同版沙盘地址后。':'已复制视角链接';
+      notify(msg,localLink?4800:2400);announce(msg);
+    }catch{
+      info('复制视角链接','<p>浏览器未允许自动复制。请复制下方已选中的链接。'+
+        (localLink?'在其他设备上，请将从 #space/ 开始的部分接到同版沙盘的地址后。':'')+
+        '</p><textarea class="sp-copy" readonly spellcheck="false" aria-label="视角链接"></textarea>');
+      const field=note.querySelector('textarea');
+      field.value=link.href;field.focus();field.select();
+    }
+  }
+  function openAngle(data=loadAngle()){
     if(!data)return;
     const {cursor,mode}=data;
     if(!cursor||!mode||['x','y','z','d','fov','az','tilt'].some(k=>!Number.isFinite(cursor[k]))||cursor.d<.073||cursor.d>13000||Math.abs(cursor.x)>12000||Math.abs(cursor.y)>12000){
       notify('无法读取已保存的角度。');return;
     }
-    const site=P[data.chosen]?data.chosen:'overview';
+    const site=Object.hasOwn(P,data.chosen)?data.chosen:'overview';
     const id=V[+data.current]?+data.current:0;
     const opts={grounded:false};
     for(const k of Object.keys(engine.mode))if(typeof mode[k]===typeof engine.mode[k])opts[k]=mode[k];
@@ -375,16 +394,16 @@ window.JIADING_space=api=>{
     for(const k of ['roll','sx','sy','clip'])valid[k]=Number.isFinite(cursor[k])?cursor[k]:0;
     valid.ortho=cursor.ortho===true;
     if(opts.grounded&&opts.walk&&!valid.ortho){
-      hikes.land({id,key:site==='overview'?'':site,inside:!!opts.inside,era:opts.era,
+      return hikes.land({id,key:site==='overview'?'':site,inside:!!opts.inside,era:opts.era,
         eye:engine.eyeOf(valid),az:valid.az,tilt:valid.tilt,fov:valid.fov,radius:0,
         options:opts,surface:true,restore:true,cursor:valid});
-      return;
     }
     resetUI();chosen=site;current=id;
     hikes.forget();
     opts.grounded=false;
     engine.style({...opts,hover:''});engine.fly(valid,true);
     setHash();cardForSite();sync();focusCanvas();
+    return true;
   }
   function hideUI(on){
     drawer(false);endTool();hideMessage();
@@ -498,6 +517,7 @@ window.JIADING_space=api=>{
       case 'deep':deep();break;
       case 'undo':endTool();break;
       case 'save':saveAngle();break;
+      case 'share':copyView();break;
       case 'open':openAngle();break;
       case 'browse':showViews('search');break;
       case 'hide':case 'show':hideUI(k==='hide');break;
@@ -580,7 +600,18 @@ window.JIADING_space=api=>{
       if(chooseViews.el.open)chooseViews.close();
       hikes.dialog.close();
       const way=hikes.course.from(key);
-      if(way){
+      if(key?.startsWith('c1-')){
+        const data=decodeView(key,P,V);
+        const restored=data&&await openAngle(data);
+        if(!running||here!==visit)return;
+        if(restored){
+          history.replaceState(null,'','#space/'+key);
+          announce('已恢复分享视角');
+        }else{
+          goPlace('overview',true,false);
+          notify('视角链接无效或无法落脚，已返回全校鸟瞰。');
+        }
+      }else if(way){
         if(!prior)goPlace('overview',true,false);
         await hikes.course.start(way);
       }else if(/^w\d+$/.test(key)&&hikes.has(+key.slice(1))){

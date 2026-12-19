@@ -88,7 +88,7 @@ export function reflectionPass(renderer,scene,ui,panels,lamps){
     if(!wall&&(!enabled||db.running))return;
     const started=performance.now();
     const fine=mode.performance==='fine';
-    const key=[w,h,enabled,db.loaded.size,ui.textures.value,ui.inside.value,
+    const key=[w,h,enabled,db.revision,ui.textures.value,ui.inside.value,
       ui.nearShading.value,mode.performance,mode.key,mode.trees,mode.people,mode.roof,mode.era,
       mode.land,mode.inside,mode.recital,mode.train,mode.cut,mode.night,mode.gold,mode.sunAz,
       mode.sunEl,mode.lowEl].join('|');

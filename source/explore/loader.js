@@ -1,4 +1,4 @@
-// Offline transfer. Decode the next tile in parallel on capable desktops.
+// Local scripts and optional same-origin HTTP streams share one decoder.
 // Script tags work when the project is opened by double click via file://.
 const modelDir=__BUCKET__;
 const inflight=new Map();
@@ -101,12 +101,21 @@ function decoder(binary){
 
   let rgb,extra;
   async function decode(id,packed,colors){
-    const bytes=binary(packed);
-    const unzip=new DecompressionStream('gzip');
-    // Pass the bytes directly to the stream. Large standalone galleries
-    // can fill Chrome's blob storage before the first model packet arrives.
-    const stream=new Response(bytes).body.pipeThrough(unzip);
+    let stream,unzip=true;
+    if(typeof packed==='string'){
+      // Script / standalone. Avoid blob storage pressure on large galleries.
+      stream=new Response(binary(packed)).body;
+    }else{
+      // Fetch inside the worker, without cloning a compressed ArrayBuffer.
+      const response=await fetch(packed.url,{mode:'same-origin',redirect:'error'});
+      if(!response.ok||!response.body)throw Error('分区请求失败 '+response.status);
+      stream=response.body;
+      // Some servers mark .gz as an encoding. Fetch already decoded it.
+      unzip=!/\bgzip\b/i.test(response.headers.get('content-encoding')||'');
+    }
+    if(unzip)stream=stream.pipeThrough(new DecompressionStream('gzip'));
     const buf=await new Response(stream).arrayBuffer();
+    if(packed.raw&&packed.raw!==buf.byteLength)throw Error('文件长度不符');
     const d=new DataView(buf),src=new Uint8Array(buf);
     const size=d.getUint32(0,true);
     const meta=JSON.parse(new TextDecoder().decode(src.subarray(4,size+4)));
@@ -131,10 +140,40 @@ function decoder(binary){
       }
       pos+=4*n;
     }
+    function linked(r){
+      const base=meta.meshes[r.ref],a=r.linear,n=r.n;
+      if(!base?.pos||base.n!==n||pos+n+2*r.t>src.length)throw Error('无效的共享网格');
+      const s=base.pos,p=r.pos=new Float32Array(3*n);
+      // Fixed-point prediction plus one radix-5 XYZ correction per vertex.
+      // Restores the original 1/4096 m grid exactly, including scaled copies.
+      for(let j=0;j<3*n;j+=3){
+        const x=(s[j]-s[0])*meta.scale,y=(s[j+1]-s[1])*meta.scale,z=(s[j+2]-s[2])*meta.scale;
+        let code=src[pos++];
+        for(let k=0;k<3;k++){
+          const h=k*3,d=Math.floor((x*a[h]+y*a[h+1]+z*a[h+2])/65536);
+          p[j+k]=(r.origin[k]+d+code%5-2)*xyzInv;
+          code=Math.floor(code/5);
+        }
+      }
+      const idx=r.idx=new base.idx.constructor(r.t*3);
+      let rank=0;
+      for(let j=0;j<r.t;j++){
+        rank=(rank+src[pos+j]+(src[pos+r.t+j]<<8))&65535;
+        if(rank>=base.t)throw Error('共享网格面号越界');
+        for(let k=0;k<3;k++)idx[3*j+k]=base.idx[3*rank+k];
+      }
+      pos+=2*r.t;
+      r.col=base.col.slice();r.surf=base.surf.slice();
+      if(r.col.some(c=>(c>>>24)===2))windowLights(r);
+      addCurves(r,list);
+      list.push(p.buffer,r.col.buffer,r.surf.buffer,idx.buffer);
+    }
     for(const r of meta.meshes){
       if(r.points){
         r.transforms=new Float32Array(buf.slice(pos,pos+28*r.points));pos+=28*r.points;
         list.push(r.transforms.buffer);
+      }else if(r.ref!==undefined){
+        linked(r);
       }else{
         const n=r.n;
         const p=r.pos=new Float32Array(n*3);
@@ -174,6 +213,7 @@ function respond(create,binary){
 export class Packets{
   constructor(){
     this.cache=new Map();
+    this.speculative=new Set();
     this.decode=decoder(from64);
     this.pool=[];
     if(window.Worker){
@@ -219,26 +259,50 @@ export class Packets{
   done({id,meta,error}){
     const item=inflight.get(id);
     if(!item)return;
+    if(error&&item.packed?.url){
+      // Retry only once. Reuse the same promise for all current consumers.
+      item.worker=null;item.packed=null;
+      script(id).catch(e=>this.done({id,error:e.message}));
+      return;
+    }
     inflight.delete(id);
-    if(error){this.cache.delete(id);item.reject(new Error(error))}
+    if(error){this.cache.delete(id);this.speculative.delete(id);item.reject(new Error(error))}
     else{
       // A worker may stop after the core has loaded. Retain the tiny
       // palette so that subsequent tiles can also decode on the main thread.
       if(meta.colors){this.colors=meta.colors;delete meta.colors}
       item.resolve(meta);
+      if(this.wanted)this.retain(this.wanted);
     }
   }
   prepare(id){
     // One item ahead, never a queue of large inflated geometry packets.
     // The main thread continues to install them in camera priority order.
-    if(id&&this.pool.length>1&&inflight.size<2&&!this.cache.has(id))this.load(id).catch(()=>{});
+    if(id&&this.pool.length>1&&inflight.size<2&&!this.cache.has(id)){
+      this.speculative.add(id);
+      this.load(id,true).catch(()=>{});
+    }
   }
-  load(id){
+  retain(wanted){
+    this.wanted=wanted;
+    for(const id of this.speculative){
+      if(!wanted.has(id)&&!inflight.has(id)){
+        this.cache.delete(id);this.speculative.delete(id);
+      }
+    }
+  }
+  load(id,ahead=false){
+    if(!ahead)this.speculative.delete(id);
     if(this.cache.has(id))return this.cache.get(id);
     const p=new Promise((resolve,reject)=>{
       if(!this.manifest?.[id])return reject(new Error('未找到三维分区 '+id));
       inflight.set(id,{resolve,reject});
-      script(id).catch(e=>this.done({id,error:e.message}));
+      if(!globalThis.CAMPUS?.files&&/^https?:$/.test(location.protocol)&&typeof fetch==='function'){
+        const {sha,raw}=this.manifest[id];
+        const url=new URL(modelDir+id+'.bin.gz',document.baseURI);
+        if(sha)url.searchParams.set('v',sha);
+        window.JD_BUFFER(id,{url:url.href,raw});
+      }else script(id).catch(e=>this.done({id,error:e.message}));
     });
     this.cache.set(id,p);
     return p;

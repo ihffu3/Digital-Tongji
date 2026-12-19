@@ -23,6 +23,7 @@ export function journey({panel,H,ic,V,mark,photoURL,openImage,engine,active,land
     tracking=null;tick=0;redraw();
   }
   function clear(){
+    if(route)engine()?.pinRoute(null);
     tracking=route=here=null;anchor=0;
     content='';box.hidden=true;delete box.dataset.stationKey;
   }
@@ -47,6 +48,7 @@ export function journey({panel,H,ic,V,mark,photoURL,openImage,engine,active,land
     clear();
     if(!spec.route)return;
     route=spec.route;anchor=spec.station;
+    engine().pinRoute(route);
     box.dataset.stationKey=routeID(route,anchor);
     box.setAttribute('aria-label','步行路线 · '+route.name);
     box.hidden=false;
@@ -158,7 +160,7 @@ export function journey({panel,H,ic,V,mark,photoURL,openImage,engine,active,land
     }
   });
   panel.addEventListener('pointerdown',e=>{
-    if(!toggle.contains(e.target))pause();
+    if(!toggle.contains(e.target)&&!e.target.closest('#spMini'))pause();
   },true);
   panel.addEventListener('wheel',pause,{capture:true,passive:true});
   window.addEventListener('blur',pause);
@@ -172,6 +174,7 @@ export function journey({panel,H,ic,V,mark,photoURL,openImage,engine,active,land
     }else if(e.code!=='Tab'&&!((e.key==='Enter'||e.key===' ')&&e.target===toggle))pause();
   },true);
   return {menu,pause,clear,accept,update,step,
+    get current(){return route},
     get link(){return route?routeID(route,anchor):''},
     from:routeFrom,
     start:({route,i})=>go(route,i)

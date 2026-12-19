@@ -10,7 +10,7 @@ from pathlib import Path
 from collections import defaultdict,Counter
 from math import *
 import numpy as np
-import base64,gzip,struct,json,sys,time,re,os,hashlib
+import base64,gzip,struct,json,sys,time,re,os,hashlib,tempfile,argparse
 import bpy
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'source'))
@@ -18,9 +18,12 @@ import space_export as old
 from weather import maps
 import skylight
 from atlas_places import SITE_IDS
-OUT=root/'output/导览资源/model'
 args=sys.argv[sys.argv.index('--')+1:] if '--'in sys.argv else []
-if args:OUT=root/args[0]
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('destination',nargs='?',default='output/导览资源/model')
+parser.add_argument('--binary',action='store_true',help='Also write .bin.gz siblings for HTTP(S) hosting')
+options=parser.parse_args(args)
+OUT=root/options.destination
 OUT.mkdir(exist_ok=True,parents=True)
 GEN=3
 SCALE=4096
@@ -58,6 +61,8 @@ prototypes=json.loads((root/'source/prototype_slots.json').read_bytes())
 reserved={tuple(p[:2]):i for i,p in enumerate(prototypes,1)}
 assert len(reserved)==len(prototypes), 'Duplicate template slot'
 asset_ids={}
+identical=defaultdict(list)
+linked={}
 lights=[]
 mirrors=[]
 sites=set()
@@ -233,20 +238,57 @@ def instance_kind(o,g):
     if '沿阶'in n or '花畦'in n:return 'flowers'
     if k=='07' and '园'in g:return 'veg'
     return old.class_cloud(g,n)or 'furniture'
-def pack(p,t,c,ordr,scale=SCALE):
+def pack(p,t,c,ordr,scale=SCALE,instance=None):
     t=t[ordr].astype(np.int64)
     key=(t<<13)+c[ordr,None];u,inv=np.unique(key.ravel(),return_inverse=True)
     co=u&8191;x=p[u>>13]
     assert len(mats)<8192 and np.isfinite(x).all()
     v=np.rint(x.astype(np.float64)*scale).astype('<i4')
+    rec=dict(n=len(v),t=len(t),b=bbox(x))
+    if instance is not None:
+        copy=linked_copy(instance,u,v,ordr,rec)
+        if copy is not None:return copy,rec
     def delta(col):
         return np.diff(col,prepend=np.int32(0)).astype('<i4').view('u1').reshape(-1,4).T.tobytes()
     out=bytearray()
     for j in range(3):out+=delta(v[:,j])
     out+=co.astype('<u2').tobytes()
     out+=delta(inv.ravel().astype('<i4'))
-    return out,dict(n=len(v),t=len(t),b=bbox(x))
-def add(key,p,i,m,meta,a=None):
+    return out,rec
+
+def linked_copy(instance,u,v,order,rec):
+    """Encode repeated indoor meshes relative to an earlier mesh in this tile.
+
+    World-space rounding, area sorting and tiny degenerate faces can differ
+    between instances. Store exact integer residuals and triangle ranks so
+    the original draw ranges, picking and collision triangles survive intact.
+    """
+    key,mesh,world,indices=instance
+    label=(key,mesh.as_pointer())
+    if len(indices)>65535:return
+    linear=world[:3,:3].astype(np.float64)
+    if label not in linked:
+        if abs(np.linalg.det(linear))<1e-10:return
+        rank=np.full(len(mesh.loop_triangles),-1,np.int32)
+        rank[indices[order]]=np.arange(len(indices))
+        linked[label]=(len(stage[key]),u,v,np.linalg.inv(linear),rank)
+        return
+    ref,source,base,inv,rank=linked[label]
+    if not np.array_equal(source,u):return  # different vertex/material seams
+    faces_order=rank[indices[order]]
+    if faces_order.min()<0:return
+    # Use integer affine arithmetic in both Python and the JS worker.
+    matrix=np.rint((linear@inv)*65536).astype(np.int64)
+    if np.abs(matrix).max()>2**23 or np.abs(base).max()>2**26:return
+    predicted=((base-base[0])@matrix.T)//65536
+    residual=v-v[0]-predicted
+    if np.abs(residual).max()>2:return
+    rec.update(ref=ref,origin=v[0].tolist(),linear=matrix.ravel().tolist())
+    corrections=((residual+2)@[1,5,25]).astype('u1')
+    steps=np.diff(faces_order,prepend=np.int32(0)).astype('<u2')
+    return corrections.tobytes()+steps.view('u1').reshape(-1,2).T.tobytes()
+
+def add(key,p,i,m,meta,a=None,instance=None):
     if not len(i):return
     if a is not None:
         order=np.argsort(-a,kind='stable')
@@ -254,11 +296,13 @@ def add(key,p,i,m,meta,a=None):
         steps=[int(q)for q in counts]
     else:
         order=np.arange(len(i));steps=[]
-    data,rec=pack(p,i,m,order,SCALE*(64 if meta.get('micro') or meta.get('relief') else 1))
+    data,rec=pack(p,i,m,order,SCALE*(64 if meta.get('micro') or meta.get('relief') else 1),instance)
     rec.update(meta)
     if steps:rec.update(c=steps)
     stage[key].append((rec,data))
-    faces[key]+=len(i)
+    if 'ref'in rec:stats['linkedFaces']+=len(i)
+    else:faces[key]+=len(i)
+    return rec,data
 def near_camera(o,g,ev):
     n=o.name
     site,layer=assign(o,g)
@@ -347,15 +391,27 @@ def near_camera(o,g,ev):
             dest='skin' if layer=='roads' and not large and max(ext[:2])>700 else region(mean[mask].mean(0))
         info={**base,'z':ix}
         if trans[j]:info['glass']=1
-        add(dest,p,t[mask],mid[mask],info,a[mask])
+        instance=None
+        if (layer=='inside' and o.data.users>1 and len(mask)>1000 and not trans[j]
+                and not (base.keys() & {'treads','micro','relief'})):
+            instance=(dest,d.data,world,mask)
+        if ix==2 and (site=='birds' and layer=='fine' or site=='peak' and ('孔洞'in n or base.get('micro'))):
+            dest='microBirds' if site=='birds' else 'microPeak'
+            # Retain silhouettes from the opposite bank without fetching
+            # feathers or karst detail. Blossoms are already culled at 19 m.
+            if not base.get('micro'):
+                pts,tri,mat=reduced_actor(p,t[mask],mid[mask],.021 if site=='birds' else .038)
+                if len(tri):
+                    add('vista',pts,tri,mat,{**info,'proxy':dest},old.area2(pts,tri))
+        add(dest,p,t[mask],mid[mask],info,a[mask],instance)
     stats['nonzero']+=int(valid.sum())
-def reduced_actor(vertices,triangles,materials):
+def reduced_actor(vertices,triangles,materials,step=.019):
     """Merge small details on distant figures in a 19 mm grid.
 
     All triangles sharing a vertex use a common cluster, including along
     material edges. A separate near mesh keeps the complete portrait.
     """
-    pos=np.rint(vertices.astype(np.float64)/.019).astype(np.int64)
+    pos=np.rint(vertices.astype(np.float64)/step).astype(np.int64)
     cell=(pos[:,0]<<36)+(pos[:,1]<<18)+pos[:,2]
     _,groups,counts=np.unique(cell,return_inverse=True,return_counts=True)
     compact=np.stack([np.bincount(groups,weights=v)/counts for v in vertices.T],axis=1)
@@ -421,8 +477,46 @@ def template(key,mesh,load,cat,tier=0,simple=False,model=None):
         if cat=='people' and tier==0:pts,i,k=reduced_actor(pts,i,k)
     if len(i)==0:raise ValueError(key)
     info={'l':cat,'k':'','a':key,'proto':uid,'tier':tier}
-    add(load,pts,i,k,info)
+    rec,data=add(load,pts,i,k,info)
+    # Compare exactly what the GPU sees. Identical palette values under
+    # different Blender names are OK. A different index winding, seam,
+    # shader (smooth people) or single quantised coordinate is not.
+    n=rec['n']
+    color=np.frombuffer(data,'<u2',count=n,offset=12*n)
+    h=hashlib.sha256(data[:12*n])
+    h.update(np.array(mats,np.uint8)[color].tobytes())
+    h.update(data[14*n:])
+    identical[(n,rec['t'],cat=='people',h.digest())].append((load,rec,data))
     return uid
+
+def merge_templates():
+    """Keep old placement IDs as aliases of one geometry, even across packs."""
+    archived=set()
+    for group in identical.values():
+        if len(group)<2:continue
+        group.sort(key=lambda v:(v[0]=='city',v[1]['proto']))
+        load,first,data=group[0]
+        first['aliases']=[r['proto'] for _,r,_ in group[1:]]
+        archived.update(first['aliases'])
+        for pack_name,r,_ in group[1:]:
+            faces[pack_name]-=r['t']
+            stats['sharedFaces']+=r['t']
+        sources={k for k,_,_ in group}
+        # Campus canopy assets stay in their established LOD packets.
+        # Sharing two unrelated categories must not pull a whole district
+        # or every detailed plant into the work set of an indoor viewer.
+        if len(sources)>1 and sources-{'city'} not in ({'plants'},{'leaves'},{'lives'}):
+            archived.add(first['proto'])
+            stage['shared'].append((first,data))
+            faces[load]-=first['t']
+            faces['shared']+=first['t']
+    for key,rows in stage.items():
+        if key!='shared':
+            stage[key]=[(r,data) for r,data in rows if r.get('proto') not in archived]
+    stats['sharedSlots']=sum(len(group)-1 for group in identical.values())
+    identical.clear()
+    linked.clear()
+
 def points(key,g,tag,name,items,objects,site=''):
     if not len(items):return
     row=dict(points=len(items),l=tag,k=site,a=name,b=bbox(items[:,:3]),assets=objects)
@@ -461,7 +555,8 @@ def cloud(o,g):
         if len(models)>1 and tag!='people':
             v=models[-1]
             if v.data!=u.data:
-                kinds0.append(template(v.name,v.data,'leaves' if tag in ('hedges','reeds','grass','blooms','flowers','veg') else 'fittings' if dest=='fittings' else 'lives',tag,1))
+                detail=dest if dest in ('city','fittings') else 'leaves' if tag in ('hedges','reeds','grass','blooms','flowers','veg') else 'lives'
+                kinds0.append(template(v.name,v.data,detail,tag,1))
     points(dest,g,tag,n,trs,kinds0,site)
 def actors(sets,ev):
     for name,objs in sets.items():
@@ -486,6 +581,11 @@ def emit_chunk(key,sets):
     info=json.dumps(start,ensure_ascii=False,separators=(',',':')).encode('utf8')
     data=struct.pack('<I',len(info))+info+b''.join(b for r,b in sets)
     gz=gzip.compress(data,compresslevel=6,mtime=0)
+    if options.binary:
+        binary=OUT/(key+'.bin.gz')
+        tmp=OUT/(key+'.bin.gz.part')
+        tmp.write_bytes(gz)
+        tmp.replace(binary)
     name=key+'.js'
     path=OUT/name
     tmp=OUT/(name+'.part')
@@ -493,14 +593,24 @@ def emit_chunk(key,sets):
     tmp.replace(path)
     tiles=np.array([r['b'] for r in index if not r.get('proto')])
     dim=bbox(tiles.reshape((-1,3)))if len(tiles)else []
-    return {'bytes':path.stat().st_size,'raw':len(data),'faces':faces[key],'draws':len(sets),'b':dim,'sha':hashlib.sha256(gz).hexdigest()[:16]}
+    return {'bytes':path.stat().st_size,'binary':len(gz),'raw':len(data),'faces':faces[key],'draws':len(sets),'b':dim,'sha':hashlib.sha256(gz).hexdigest()[:16]}
 def textures():
     skylight.export(root,OUT)
     payload=[]
-    for k in BASE:
-        blob=(root/'ref/cc0'/(k+'_diff_1k.jpg')).read_bytes()
-        payload.append('data:image/jpeg;base64,'+base64.b64encode(blob).decode())
+    # Re-encode the original 1K sRGB bytes without applying a scene view
+    # transform (save_render would tone-map the albedo and change colours).
+    with tempfile.TemporaryDirectory(dir=root/'work') as folder:
+        for k in BASE:
+            src=root/'ref/cc0'/(k+'_diff_1k.jpg')
+            tmp=Path(folder)/src.name
+            img=bpy.data.images.load(str(src),check_existing=False)
+            try:
+                if tuple(img.size)!=(1024,1024):raise ValueError(src.name)
+                img.save(filepath=str(tmp),quality=80,save_copy=True)
+            finally:bpy.data.images.remove(img)
+            payload.append('data:image/jpeg;base64,'+base64.b64encode(tmp.read_bytes()).decode())
     body='/* Poly Haven · CC0 */\nwindow.JD_TEXTURES('+json.dumps(payload,separators=(',',':'))+');\n'
+    if len(body.encode('utf8'))>3.5*1048576:raise ValueError('Surface texture budget exceeded')
     (OUT/'surface.js').write_text(body,encoding='utf8')
 def main():
     sc=bpy.context.scene
@@ -537,6 +647,7 @@ def main():
         else:near_camera(o,g,ev)
         if j%250==0:print(j,g[:22],round(time.time()-t,1),flush=True)
     actors(walking,ev)
+    merge_templates()
     assert set(names.values())==sites,(set(names.values())-sites)
     print('Staging',len(mats),'materials',len(asset_ids),'assets',len(sites),'sites',len(lights),'lamps',stats,flush=True)
     textures()
@@ -544,6 +655,7 @@ def main():
     report={'groups':{},'stats':dict(stats),'count':len(sites),'version':GEN,'tri':sum(faces.values()),'lamps':len(lights)}
     for k,parts in sorted(stage.items()):
         info=emit_chunk(k,parts)
+        if k in ('microBirds','microPeak'):info['micro']='birds' if k=='microBirds' else 'peak'
         if k.startswith('q'):
             # A small room index lets the viewer prioritise the current
             # building before loading scenery visible beyond its windows.

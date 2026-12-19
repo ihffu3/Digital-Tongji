@@ -62,6 +62,11 @@ export function setup(panel,{D,H,ic}){
           <span class="sp-fraction" aria-hidden="true"></span>
         </section>
       </div>
+      <button id="spMini" type="button" aria-expanded="true" aria-label="收起步行小地图" title="正北向上，点击收起小地图">
+        <canvas width="400" height="308" aria-hidden="true"></canvas>
+        <span class="sp-mini-fold">${ic('down')}</span>
+        <span class="sp-mini-open">${ic('map')}小地图</span>
+      </button>
       <div id="spPad" role="group" aria-label="步行方向，拖动摇杆移动">
         ${[['up',0,1,'前进'],['left',-1,0,'左移'],['right',1,0,'右移'],['down',0,-1,'后退']].map(([i,x,y,t])=>`<button type="button" data-heading="${x},${y}" aria-label="${t}">${ic(i)}</button>`).join('')}
         <span class="sp-thumbstick" aria-hidden="true"></span>
@@ -118,6 +123,7 @@ export function setup(panel,{D,H,ic}){
           <button type="button" data-cmd="tape">${ic('move')}测量模型</button>
           <button type="button" data-cmd="save">${ic('bookm')}记住视角</button>
           <button type="button" data-cmd="open">${ic('view')}上次保存</button>
+          <button type="button" data-cmd="share">${ic('link')}复制视角链接</button>
         </div>
         <p>自动画质会在停止操作后补全近景。尺寸依据模型估算。</p>
       </aside>

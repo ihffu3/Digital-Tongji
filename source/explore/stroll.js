@@ -1,4 +1,5 @@
 import {journey} from './journey.js';
+import {miniMap} from './minimap.js';
 import {eyeHeight} from './walker_camera.js';
 
 // Check the actual floor and headroom in the currently loaded meshes before moving.
@@ -61,6 +62,7 @@ export function stroll({panel,V,P,insideSet,H,ic,engine,active,snapshot,prepare,
   let origin,sequence=0,lastDistance=-1,near=null,towardsExit=false,anchor=0;
   const filters=dialog.querySelector('#spTrailTabs');
   const course=journey({panel,H,ic,V,mark,photoURL,openImage,engine,active,land,choose,announce,notify,focusCanvas,setHash});
+  const map=miniMap(panel,V[2],photoURL,entrances,engine,focusCanvas);
   function filterStops(id,r,i){
     for(const b of filters.children)b.setAttribute('aria-pressed',String(b.dataset.sectionId===id));
     for(const s of stops.children)s.hidden=id!=='all'&&id!==s.dataset.section;
@@ -157,6 +159,7 @@ export function stroll({panel,V,P,insideSet,H,ic,engine,active,snapshot,prepare,
     accept(spec);
     if(spec.hint)notify(spec.hint,4100);
     announce('开始步行，'+(spec.route?.stops[spec.station]?.name||featured.get(spec.stop||spec.id)||P[spec.key]?.name||'当前位置')+'。按 G 返回，按 R 换起点。');
+    return true;
   }
   function exit(){
     ++sequence;
@@ -167,6 +170,7 @@ export function stroll({panel,V,P,insideSet,H,ic,engine,active,snapshot,prepare,
   function update(mode,eye){
     if(!mode.grounded){if(course.link)course.clear();return}
     course.update(eye);
+    map(eye,course.current,mode.inside);
     const meters=Math.floor(engine().trail.meters);
     if(lastDistance!==meters){
       lastDistance=meters;

@@ -6,6 +6,7 @@ opens a .blend for writing. No shared service, background installer or web API.
 """
 from __future__ import annotations
 
+import base64
 import json
 import math
 import os
@@ -31,12 +32,12 @@ BLEND=OUT/'同济大学嘉定校区.blend'
 WORKER=ROOT/'source/inspect_frame.py'
 INDEX='嘉定校区导览.html'
 WINDOWLESS=getattr(subprocess,'CREATE_NO_WINDOW',0)
-CONTENT={'.jpg':'image/jpeg','.svg':'image/svg+xml','.css':'text/css; charset=utf-8',
+CONTENT={'.gz':'application/gzip','.jpg':'image/jpeg','.svg':'image/svg+xml','.css':'text/css; charset=utf-8',
          '.js':'application/javascript; charset=utf-8','.html':'text/html; charset=utf-8',
          '.csv':'text/csv; charset=utf-8','.txt':'text/plain; charset=utf-8'}
 ASSETS=re.compile(r'(?:嘉定校区导览\.html|楼宇索引\.csv|(?:图集|精选|导览资源/thumb|导览资源/walk)/[0-9]{3,4}\.jpg|'
                   r'导览资源/(?:(?:campus|guide|space)\.js|(?:guide|space)\.css|mark\.svg|three-LICENSE\.txt|'
-                  r'model/(?:manifest|core|leaves|plants|lives|fittings|skin|city|surface|sky|q[0-5][0-5])\.js))\Z')
+                  r'model/(?:(?:manifest|surface|sky)\.js|(?:core|leaves|plants|lives|fittings|skin|city|shared|vista|microBirds|microPeak|q[0-5][0-5])\.(?:js|bin\.gz))))\Z')
 ID=re.compile(r'[0-9a-f]{22}\Z')
 def env_for_project():
     env=os.environ.copy()
@@ -244,6 +245,22 @@ class Page(BaseHTTPRequestHandler):
         with f.open('rb')as stream:
             self.headers_for(200,CONTENT[f.suffix],os.fstat(stream.fileno()).st_size,static)
             if self.command!='HEAD':shutil.copyfileobj(stream,self.wfile,256*1024)
+    def send_packet(self,path):
+        # The offline distribution deliberately ships only one copy. Serve
+        # its original gzip bytes on loopback without creating a disk cache.
+        key=Path(path).name.removesuffix('.bin.gz')
+        source=(OUT/'导览资源/model'/(key+'.js')).resolve()
+        if OUT.resolve() not in source.parents or not source.is_file():return self.denied()
+        data=source.read_bytes()
+        prefix=b'\nwindow.JD_BUFFER("'+key.encode('ascii')+b'","'
+        start=data.find(prefix,0,200)
+        end=data.rfind(b'");')
+        if start<0 or end<=start+len(prefix):return self.denied()
+        try:payload=base64.b64decode(memoryview(data)[start+len(prefix):end],validate=True)
+        except ValueError:return self.denied()
+        if not payload.startswith(b'\x1f\x8b'):return self.denied()
+        self.headers_for(200,CONTENT['.gz'],len(payload),True)
+        if self.command!='HEAD':self.wfile.write(payload)
     def denied(self):
         self.result({'message':'地址无效'},404)
     def route(self):
@@ -263,6 +280,7 @@ class Page(BaseHTTPRequestHandler):
             f=(OUT/path).resolve()
             if OUT.resolve()not in f.parents:return self.denied()
             if path==INDEX:s.touch()
+            if path.endswith('.bin.gz') and not f.is_file():return self.send_packet(path)
             return self.send_asset(f,path!=INDEX)
         hit=re.fullmatch(r'frame/result/([0-9a-f]{22})\.jpg',path)
         if hit and s.frames.state(hit[1])['phase']=='done':

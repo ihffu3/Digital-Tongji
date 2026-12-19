@@ -13,7 +13,7 @@ function active(r,m){
   if(r.era&&(r.era>0?r.era!==m.era:-r.era===m.era))return false;
   if(m.isolate&&m.key&&r.k!==m.key&&r.l!=='ground'&&r.l!=='roads')return false;
   if(m.trees===false&&(r.foliage||r.l==='trees'||r.l==='hedges'))return false;
-  return !r.micro&&!r.relief&&!r.move&&r.l!=='city'&&r.l!=='people'&&r.l!=='slide'&&
+  return !r.proxy&&!r.micro&&!r.relief&&!r.move&&r.l!=='city'&&r.l!=='people'&&r.l!=='slide'&&
     (r.l!=='demo'||m.train)&&!(r.k==='crew'&&r.l==='feature')&&!(r.k==='birds'&&r.l==='fine')&&(!m.cut||r.b[2]<=m.cut);
 }
 
@@ -99,7 +99,7 @@ function neighbourhood(data){
     }
   }
   function prepare(x,y,reach,z0,z1,m){
-    const version=data.meshes.length+1e6*(data.batches?.length||0);
+    const version=data.revision??(data.meshes.length+1e6*(data.batches?.length||0));
     const key=[m.era,m.trees,m.cut,m.isolate&&m.key,m.train].join('/');
     if(version===revision&&tag===key&&x-reach>=ox&&x+reach<ox+side&&y-reach>=oy&&y+reach<oy+side&&lo<=z0&&hi>=z1)return;
     revision=version;tag=key;

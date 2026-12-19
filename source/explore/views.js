@@ -1,7 +1,13 @@
 const normal=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s·，。\-号栋楼馆]/g,'').replace(/圖/g,'图');
 const pad=n=>String(n).padStart(3,'0');
 export const preview=n=>globalThis.CAMPUS?.files?.['thumb/'+pad(n)+'.jpg']||'导览资源/thumb/'+pad(n)+'.jpg';
-export function viewsDialog(panel,D,H,ic,onView,onPlace){
+const periods=[
+  ['宁远馆','同一机位下的两代院名字牌',[[500,'AUTO 旧牌'],[499,'CAEE 新牌']]],
+  ['友园','9–10 号楼间的两组同位对照',[[323,'2025 花园'],[394,'2026 小园'],[324,'2025 俯瞰'],[391,'2026 俯瞰']]],
+  ['秋谷苑','从修缮前的南立面走到今天的拱廊',[[38,'修缮前'],[336,'修缮后'],[337,'回望'],[338,'新楼梯'],[339,'台阶'],[340,'拱券'],[341,'新旧食堂']]],
+  ['磁浮试验线','2020 年样车试跑的历史示意',[[223,'试跑记忆'],[224,'试验线'],[225,'样车端部']]]
+];
+export function viewsDialog(panel,D,H,ic,onView,onPlace,{findPlaces,foundName}){
   const P=D.places,V=D.views;
   const inside=new Set(D.routes.find(c=>c.id==='inside').views);
   const blue=new Set(D.routes.find(c=>c.id==='blue').views);
@@ -10,8 +16,9 @@ export function viewsDialog(panel,D,H,ic,onView,onPlace){
   const routes=['inside','people','water','study','life','arts','play','blue','air','entrance','institutes'].map(k=>D.routes.find(r=>r.id===k)).filter(Boolean);
   const frames=Object.values(V);
   const frameList=frames.map(v=>v.id);
-  const all=[{name:'推荐',id:'top',views:picks},...routes,{name:'全部',id:'all',views:frameList}];
-  const places=Object.values(P).filter(p=>p.id!=='overview');
+  const timeline={name:'时光对比',id:'history',views:periods.flatMap(row=>row[2].map(([n])=>n)).filter(n=>V[n])};
+  const all=[{name:'推荐',id:'top',views:picks},timeline,...routes,{name:'全部',id:'all',views:frameList}];
+  const places=Object.values(P);
   const data=places.map(p=>({p,t:normal([p.name,p.tag,p.alias,p.reg].join(' ')),n:normal(p.name)}));
   const table=frames.map(v=>({v,t:normal(v.title),n:normal(P[v.site]?.name),k:normal(P[v.site]?.alias)}));
   const el=document.createElement('dialog');
@@ -19,7 +26,7 @@ export function viewsDialog(panel,D,H,ic,onView,onPlace){
   el.innerHTML=`
     <div class="sp-view-head">
       <div><p class="sp-eyebrow">三维沙盘</p><h2 id="spViewTitle">选择视角</h2></div>
-      <label class="sp-find">${ic('search')}<input type="search" placeholder="搜索地点、场景或编号" aria-label="搜索地点、场景或机位编号" autocomplete="off" spellcheck="false" maxlength="54"></label>
+      <label class="sp-find">${ic('search')}<input type="search" placeholder="地点、拼音、用途或编号" aria-label="搜索地点、场景或机位编号" autocomplete="off" spellcheck="false" maxlength="54"></label>
       <button type="button" class="icon" data-popup="cancel" title="关闭" aria-label="关闭视角列表">${ic('x')}</button>
     </div>
     <div id="spCategories" role="group" aria-label="视角分类"></div>
@@ -33,16 +40,23 @@ export function viewsDialog(panel,D,H,ic,onView,onPlace){
   const filter=q('input'),tabs=q('#spCategories'),spots=q('#spSpots'),grid=q('#spThumbs');
   const more=q('#spMoreWrap'),scroll=q('#spScroll');
   let list=[],active,subset=[],next=0,current=0;
-  function renderMore(){
-    const cut=list.slice(next,next+24);
-    const html=cut.map(n=>{
+  function thumbnail(n,badge){
       const v=V[n];
-      const label=n>=529&&n<=536?'筹建方案':n===38?'修缮前':n===100?'临时展陈':blue.has(n)?'暮色':inside.has(n)?'室内':v.sun?.[1]?'斜阳':v.ortho?'鸟瞰':'';
+      const label=badge||(n>=529&&n<=536?'筹建方案':n===38?'修缮前':n===100?'临时展陈':blue.has(n)?'暮色':inside.has(n)?'室内':v.sun?.[1]?'斜阳':v.ortho?'鸟瞰':'');
       return `<button type="button" class="sp-thumb" data-view="${n}"${n===current?' aria-current="true"':''}>
        <span class="sp-frame"><img src="${preview(n)}" alt="" decoding="async" loading="lazy"><span class="sp-vnum">${pad(n)}</span>${label?'<span class="sp-vtype">'+label+'</span>':''}</span>
        <span class="sp-vtitle">${H(v.title)}</span>
       </button>`;
-    }).join('');
+  }
+  function renderHistory(){
+    grid.innerHTML=periods.map(([name,note,rows])=>`<section class="sp-period">
+      <div><h3>${H(name)}</h3><p>${H(note)}</p></div>
+      ${rows.filter(([n])=>V[n]).map(([n,label])=>thumbnail(n,label)).join('')}</section>`).join('');
+    more.hidden=true;
+  }
+  function renderMore(){
+    const cut=list.slice(next,next+24);
+    const html=cut.map(n=>thumbnail(n)).join('');
     grid.insertAdjacentHTML('beforeend',html);
     next+=cut.length;more.hidden=next>=list.length;
   }
@@ -51,20 +65,26 @@ export function viewsDialog(panel,D,H,ic,onView,onPlace){
     let hits=[];
     for(const b of tabs.children)b.setAttribute('aria-pressed',String(!s&&b.dataset.id===active.id));
     if(s){
-      const score=({v,t,n,k})=>number&&+s===v.id?80:t.includes(s)?25:n.includes(s)?14:k.includes(s)?4:number&&pad(v.id).includes(s)?2:0;
-      hits=data.filter(a=>a.t.includes(s)).sort((a,b)=>(+b.n.includes(s))-(+a.n.includes(s))).slice(0,10).map(e=>e.p);
+      const match=findPlaces(original);
+      const score=({v,t,n,k})=>number&&+s===v.id?100:match.pictures.get(v.id)||
+        Math.max(match.places.get(v.site)||0,t.includes(s)?25:n.includes(s)?14:k.includes(s)?4:number&&pad(v.id).includes(s)?2:0);
+      const rank=a=>match.places.get(a.p.id)||(a.n.includes(s)?25:a.t.includes(s)?5:0);
+      hits=data.filter(rank).sort((a,b)=>rank(b)-rank(a)).slice(0,10).map(e=>e.p);
       list=table.map(a=>[score(a),a.v.id]).filter(([rank])=>rank).sort((a,b)=>b[0]-a[0]).map(a=>a[1]);
     }else list=active.views;
     const title=`${s?'搜索结果':active.name} · ${list.length} 个视角`;
     q('#spTotal').textContent=title;
-    spots.innerHTML=hits.map(p=>`<button type="button" data-go="${p.id}">${ic('pin')}${H(p.name)}</button>`).join('');
+    spots.innerHTML=hits.map(p=>`<button type="button" data-go="${p.id}">${ic('pin')}${H(foundName(p))}</button>`).join('');
     spots.hidden=!hits.length;
     if(!list.length&&!hits.length){
       spots.hidden=false;
       spots.innerHTML=`<p>没有找到相应场景。可输入“泳馆”“蝴蝶桥”或机位编号 144。</p><button data-popup="clear">清空搜索</button>`;
     }
     grid.replaceChildren();next=0;
-    renderMore();scroll.scrollTop=0;
+    const time=!s&&active===timeline;
+    grid.classList.toggle('sp-history',time);
+    if(time)renderHistory();else renderMore();
+    scroll.scrollTop=0;
   }
   function open(id='',site='',now=0){
     current=now;

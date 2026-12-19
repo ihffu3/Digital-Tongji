@@ -134,9 +134,25 @@ def run(p):
         if wid==390:screen('mobile');ax('mobile')
     stamp('reflow and map label collisions')
     if '--quick' not in sys.argv:
-        images=ev("""async()=>{let k=Object.values(CAMPUS.views),bad=[],ok=0,ready=0;
-        async function one(){while(k.length){let v=k.pop(),i=new Image();i.src=v.preview||'图集/'+String(v.id).padStart(3,'0')+'.jpg';try{await i.decode();ok++;if(!v.preview)ready++}catch{bad.push(v.id)}}}
-        await Promise.all([one(),one()]);return {ok,ready,bad}}""")
+        images=ev("""async()=>{
+          // Keep the current image alive through the draw, then release it.
+          // Bulk parallel decode() can lose buffers under memory pressure.
+          const i=new Image(),canvas=document.createElement('canvas'),bad=[];
+          canvas.width=canvas.height=24;
+          const ctx=canvas.getContext('2d');
+          let ok=0,ready=0;
+          for(const v of Object.values(CAMPUS.views)){
+            try{
+              i.src=v.preview||'图集/'+String(v.id).padStart(3,'0')+'.jpg';
+              await i.decode();
+              if(!i.complete||!i.naturalWidth||!i.naturalHeight)throw Error('empty image');
+              ctx.drawImage(i,0,0,24,24);
+              ok++;if(!v.preview)ready++;
+            }catch(e){bad.push([v.id,String(e)])}
+            finally{i.removeAttribute('src')}
+          }
+          return {ok,ready,bad};
+        }""")
         summary['imagesChecked']=images;print('decoded',images,flush=True)
         assert not images['bad']
     assert not summary['remote']

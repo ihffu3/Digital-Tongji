@@ -154,7 +154,7 @@ export function makeStage(canvas,manager,core,events){
     if(id!=='city')shadow.redo();
     lanterns.invalidate();
     request(false);
-  },events.packet);
+  },events.packet,coarse||soft||light?56*1024*1024:undefined);
   db.take(core);
   const limitInterior=roomOrbit(db);
   const trail=walkerCamera(db,mode);
@@ -698,5 +698,5 @@ export function makeStage(canvas,manager,core,events){
     return new Promise(done=>{still.push(done);request()});
   }
   return {...(__QA__?{data:db,renderer,ui,scene,glazing,lanterns,device:{light,soft,coarse},graphic:pp.stats}:{}),samples:pp.status,enable,style,request,fly,locate,shoot,cursor,mode,pick,hit,focus,move,walk,ground,zoom,drag,frame,idle,resize,cancel,
-    pedestrian,groundHit,aimAt,eyeOf,trail,aperture,valid:id=>db.sites.has(id),isBusy:()=>!!travel||db.running||engaged||activeUntil>performance.now()};
+    pedestrian,groundHit,aimAt,eyeOf,trail,aperture,pinRoute:r=>db.pinRoute(r),valid:id=>db.sites.has(id),isBusy:()=>!!travel||db.running||engaged||activeUntil>performance.now()};
 }

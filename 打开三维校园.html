@@ -11,7 +11,7 @@
 <noscript><p>三维观察需要浏览器启用 JavaScript。也可以直接打开 <a href="output/图集/001.jpg">校园鸟瞰</a>。</p></noscript>
 </main><script>
 const go=document.getElementById('go');
-if(/^#space\/[a-zA-Z0-9_-]{1,48}$/.test(location.hash))go.hash=location.hash;
+if(/^#space\/(?:[\w-]{1,48}|c1-[\w-]{78,196})$/.test(location.hash))go.hash=location.hash;
 location.replace(go.href);
 </script></body>
 </html>

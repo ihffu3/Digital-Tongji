@@ -5,6 +5,7 @@ Run source/camera_data.py in Blender first when camera geometry changes.
 from catalog import REG,ROOT,RING_BASE
 from day_angles import viewer_light
 from atlas_places import SITE_IDS,PLACES,ROUTES,PRIMARY,ids
+from atlas_search import search_index
 from trip import SHOTS,FPS,TOTAL
 from shapely.affinity import affine_transform,translate
 from shapely import Polygon,unary_union
@@ -120,7 +121,7 @@ def manifest(result=None,*,viewer_files=None):
     film='嘉定校区漫游.mp4'
     panos=read(ASSETS/'panoramas.json')if (ASSETS/'panoramas.json').exists()else[]
     thumbs=all((ASSETS/'thumb'/f'{i:03d}.jpg').is_file() for i in CAM)
-    d=dict(places=P,views=views,thumbs=thumbs,layers=layers,routes=tags,sources=SOURCES,clips=clips,duration=TOTAL/FPS,
+    d=dict(places=P,views=views,intents=search_index(P,views),thumbs=thumbs,layers=layers,routes=tags,sources=SOURCES,clips=clips,duration=TOTAL/FPS,
         film=film if (OUT/film).is_file() else '',panos=panos,web3d=all(p.is_file() for p in viewer_files))
     result=result or ASSETS/'campus.js'
     tmp=result.with_suffix('.js.next')
