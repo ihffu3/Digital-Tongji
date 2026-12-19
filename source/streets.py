@@ -256,6 +256,8 @@ class Posts:
     def finish(self):
         from jishi_front import seat_furniture
         seat_furniture(self.group)
+        from jiyi import furniture as jiyi_furniture
+        jiyi_furniture(self.group)
         # P2/05 shows one continuous green in front of the sixth residence.
         # Reposition the furniture near the new paths after placement so
         # this local edit cannot move seating elsewhere on campus.

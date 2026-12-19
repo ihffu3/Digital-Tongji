@@ -52,15 +52,33 @@ def images(page):
     if opt.images:
         counts=page.evaluate("""async()=>{
           const entries=Object.keys(CAMPUS.files).filter(k=>k.endsWith('.jpg'));
-          for(let i=0;i<entries.length;i+=4){
-            await Promise.all(entries.slice(i,i+4).map(async k=>{
-              const url=CAMPUS.files[k];
-              const image=new Image();
-              image.src=url; await image.decode().catch(()=>{throw Error('Cannot decode '+k)});
-              if(image.naturalWidth===0)throw Error(k);
-              image.removeAttribute('src');
-            }));
+          // Load at UI pace and prove each JPEG paints. Parallel decode()
+          // requests can be evicted in Chromium even for an already loaded
+          // image. A missing file, a decode error or a blank draw still fails.
+          const canvas=document.createElement('canvas');
+          canvas.width=canvas.height=24;
+          const ctx=canvas.getContext('2d',{willReadFrequently:true});
+          const image=new Image();
+          for(const key of entries){
+            await new Promise((resolve,reject)=>{
+              image.onload=resolve;
+              image.onerror=()=>reject(Error('Cannot load '+key));
+              image.src=CAMPUS.files[key];
+            });
+            if(!image.complete||!image.naturalWidth||!image.naturalHeight)throw Error('Empty '+key);
+            ctx.clearRect(0,0,24,24);
+            ctx.drawImage(image,0,0,24,24);
+            const pixels=ctx.getImageData(0,0,24,24).data;
+            let min=765,max=0;
+            for(let i=0;i<pixels.length;i+=4){
+              if(pixels[i+3]!==255)throw Error('Unpainted '+key);
+              const sum=pixels[i]+pixels[i+1]+pixels[i+2];
+              min=Math.min(min,sum);
+              max=Math.max(max,sum);
+            }
+            if(min===max)throw Error('Uniform frame '+key);
           }
+          image.removeAttribute('src');
           return entries.length;
         }""")
         print('Decoded images',counts,flush=True)
@@ -111,7 +129,7 @@ def inspect_space(page):
         print('Walk',n,flush=True)
     page.keyboard.press('r')
     page.locator('[data-section-id=routes]').click()
-    assert page.locator('[data-route]').count()==7
+    assert page.locator('[data-route]').count()==9
     page.locator('[data-route=avenue]').click()
     page.wait_for_function("""async()=>{
       const image=new Image();
@@ -119,6 +137,9 @@ def inspect_space(page):
       await image.decode();
       return image.naturalWidth===3024;
     }""")
+    page.locator('[data-transfer="r-jishi-f1"]').click()
+    page.wait_for_function("()=>location.hash==='#space/r-jishi-f1'")
+    page.locator('[data-travel=list]').click()
     page.locator('[data-legs=list]').click()
     page.locator('[data-route=theatre]').click()
     assert '22 级' in page.locator('.sp-course-figure figcaption').inner_text()

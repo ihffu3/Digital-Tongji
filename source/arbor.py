@@ -397,6 +397,19 @@ def forest():
                 scale=5.36/h
                 h*=scale;width*=scale*.648;w*=.648
         if -75<x<-15 and -106<y<-37 and open_grass(x,y):continue
+        # SG1/SG3. Move the same three stems out of the revised eaves,
+        # before their poses are emitted. Keep the local variation and RNG.
+        if -520<x<-460 and 660<y<705:
+            if k=='plane' and dist((x,y),(-509.43,680.9))<.08:x,y=-510.23,702.74
+            if k=='camphor' and dist((x,y),(-468.42,699.88))<.08:x,y=-469.6,704.82
+            if k=='camphor' and dist((x,y),(-486.43,703.4))<.08:
+                w*=.91;width*=.91
+        if k=='camphor' and dist((x,y),(568.01,-384.32))<.08:x,y=556.55,-389.08
+        # The roadside crowns flank the roof but stay clear of its eaves.
+        if k=='camphor' and layer=='行道树' and 573<x<591 and -422<y<-398:
+            w*=.65;width*=.65
+        if k=='camphor' and dist((x,y),(-449.85,699.1))<.08:
+            w*=.74;width*=.74
         if sakura.in_strip(x,y):continue
         pose=((x,y,z),t,(h*.1*w,width,h*.1))
         if k=='willow':
@@ -436,6 +449,9 @@ def forest():
     from youyuan_yard import tree_poses
     for k,variant,spot in tree_poses():
         placements[k,variant if HI and '--draft' not in sys.argv else 0].append(spot)
+    from jiyi import trees as plaza_trees
+    for variant,spot in plaza_trees():
+        placements['camphor',variant if HI and '--draft' not in sys.argv else 0].append(spot)
     for (k,v),pts in sorted(placements.items()):
         proxy=prototype(k,v,False)
         high=prototype(k,v,True) if HI and '--draft' not in sys.argv else None

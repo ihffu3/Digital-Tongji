@@ -269,6 +269,9 @@ walk=rounded(union(gl.buffer(w*.5,quad_segs=4) for i,gl,w,name in walks),.64).in
 roadsides=rounded(drive.buffer(1.44,quad_segs=3).union(arterial),.81).intersection(site)
 
 blocks.append(ypaving)
+# SG1, SG2. The red-roofed service court has a common paved forecourt.
+blocks.append(Polygon([(-504.2,690.7),(-466.9,691.7),(-464.3,675.6),(-486.8,658.3),
+                       (-502.5,651.9),(-512.8,660.6),(-509.7,674.8)]))
 # Supplement entrances on isolated buildings with a short path to the nearest transport link.
 connected=union([walk,drive,park])
 for k,r in REG.items():

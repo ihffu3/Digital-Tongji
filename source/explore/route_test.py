@@ -10,7 +10,7 @@ url=(root/'output/本机测试页.html').as_uri()+'#space'
 checks=[]
 failures=[]
 station_counts={'avenue':13,'library-road':7,'butterfly':5,'library':5,
-                'spiral':5,'theatre':6,'youyuan':9}
+                'spiral':5,'theatre':6,'youyuan':10,'jishi':11,'west-courts':12}
 
 def check(title,ok,detail=''):
     checks.append([title,bool(ok),detail])
@@ -34,8 +34,11 @@ def button(p,name):
     return p.locator('[data-travel="'+name+'"]')
 
 def at_station(p,code):
-    p.wait_for_function("""k=>location.hash==='#space/r-'+k&&inspect3D.mode.grounded&&
-      !document.querySelector('#spRoute').hidden""",arg=code)
+    p.wait_for_function("""k=>{
+        const panel=document.querySelector('#spRoute');
+        return location.hash==='#space/r-'+k&&inspect3D.mode.grounded&&
+          !panel.hidden&&!panel.inert&&panel.dataset.stationKey==='r-'+k;
+    }""",arg=code)
 
 def audit(p,name):
     src=root/'tools/guide-dev/node_modules/axe-core/axe.min.js'
@@ -54,7 +57,7 @@ def desk(p):
     p.keyboard.press('r')
     p.locator('[data-section-id=routes]').click()
     routes=p.locator('[data-route]').evaluate_all('a=>a.map(b=>b.dataset.route)')
-    check('seven routes',set(routes)==station_counts.keys(),routes)
+    check('nine routes',set(routes)==station_counts.keys(),routes)
     check('other filters hidden',not p.locator('#spStops').is_visible())
     audit(p,'routes')
     for name in routes:
@@ -131,6 +134,38 @@ def desk(p):
     p.keyboard.press('g')
     back=finish(p)
     check('G restores exact orbit',math.dist(before['eye'],back['eye'])<.00001,back['eye'])
+    # A transfer requires a click. Body coordinates match at the outdoor
+    # junctions. Only the named east door may also change the indoor flag.
+    for start,link,door in [('avenue-f7','jishi-f1',False),
+                            ('jishi-b11','avenue-f7',False),
+                            ('jishi-b11','avenue-b7',False),
+                            ('avenue-f13','library-road-f1',False),
+                            ('library-road-b7','avenue-b1',False),
+                            ('library-road-f7','library-f1',True),
+                            ('library-b5','library-road-b1',True)]:
+        p.evaluate("key=>{location.hash='#space/r-'+key}",start)
+        at_station(p,start)
+        old=finish(p)
+        button(p,'list').click()
+        jump=p.locator('[data-transfer="r-'+link+'"]')
+        check('one transfer '+start+link,jump.count()==1)
+        if start=='avenue-f7':audit(p,'transfer list')
+        jump.click()
+        at_station(p,link)
+        new=finish(p)
+        gap=math.dist(new['eye'],old['eye'])
+        check('transfer feet '+start+link,4.64<gap<4.66 if door else gap<.002,gap)
+        check('inside change '+start+link,(new['mode']['inside']!=old['mode']['inside'])==door)
+    p.evaluate("location.hash='#space/r-youyuan-f10'")
+    at_station(p,'youyuan-f10')
+    p.wait_for_selector('#spDoor')
+    check('post office at final stop','同济邮局' in p.locator('#spDoor').inner_text())
+    check('porch picture',button(p,'photo').get_attribute('data-view')=='554')
+    p.locator('#spDoor').click()
+    p.wait_for_function('()=>inspect3D.mode.inside')
+    check('post office floor',abs(finish(p)['eye'][2]-1.77696)<.012)
+    p.locator('#spDoor').click()
+    p.wait_for_function('()=>!inspect3D.mode.inside')
     print('Route desktop complete',flush=True)
     if '--all-stops' in sys.argv:
         for name,n in station_counts.items():
@@ -209,6 +244,33 @@ def touch(p):
     f=finish(p)
     p.wait_for_timeout(200)
     check('touch interrupts walk',math.dist(f['eye'],finish(p)['eye'])<.001)
+    # Delay the previous link until a second destination is already visible.
+    # A stale landing must neither accept a click nor reclaim the camera.
+    p.evaluate("""()=>{
+        const engine=inspect3D,land=engine.pedestrian;
+        window.slowTransition=null;
+        engine.pedestrian=(...args)=>{
+            engine.pedestrian=land;
+            const stall=new Promise(resolve=>window.releaseStation=resolve);
+            return window.slowTransition=stall.then(()=>land(...args));
+        };
+        location.hash='#space/r-youyuan-f10';
+    }""")
+    p.wait_for_function('()=>!!window.slowTransition')
+    check('old controls disabled',p.locator('#spRoute').evaluate('e=>e.inert'))
+    p.evaluate("location.hash='#space/r-avenue-f7'")
+    at_station(p,'avenue-f7')
+    p.evaluate('()=>{window.releaseStation();return window.slowTransition}')
+    check('latest click wins',p.locator('#spRoute').get_attribute('data-station-key')=='r-avenue-f7')
+    check('no stale landing',math.dist(finish(p)['eye'],[-41.586,-107.414,1.739121])<.002)
+    p.set_viewport_size(dict(width=320,height=570))
+    button(p,'list').tap()
+    link=p.locator('[data-transfer="r-jishi-f1"]')
+    link.scroll_into_view_if_needed()
+    check('transfer width',link.evaluate("b=>b.getBoundingClientRect().right<=innerWidth"))
+    link.tap()
+    at_station(p,'jishi-f1')
+    check('touch transfer at artwork',math.dist(finish(p)['eye'],[-41.586,-107.414,1.739121])<.002)
     print('Route touch complete',flush=True)
 
 def main():

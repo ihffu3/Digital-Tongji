@@ -95,7 +95,8 @@ def cameras(sc):
     camera('36 嘉实新天地',(291.4,293.1,1.74),(346,305,2.27),0,29)
     camera('37 朋园 · 露台',(457,-241,65),(476,-66,8),0,42)
     camera('38 秋谷苑 · 修缮前南面',(340,300,1.68),(367,315,7),0,26)
-    camera('39 同济邮局 · 嘉实街',(313.,293.55,1.61),(313.1,301.88,2.036),0,35)
+    from jiashi import photo as postal_photo
+    postal_photo(camera,39)
     camera('40 启后门 · 桃李路',(10.9,-227.91,1.568),(25,-227.37,1.831),0,51)
     camera('41 桃李桥 · 同门共业',(137.1,-231.1,1.746),(151.,-227.62,2.323),0,47)
     camera('42 同心舟 · 竹影',(296.57,-229.36,1.701),(305.,-228.16,1.991),0,47)
@@ -281,6 +282,12 @@ def cameras(sc):
         jishi_views(camera)
         from shanying import views as ridge_views
         ridge_views(camera)
+        from yard_annex import views as yard_views
+        yard_views(camera)
+        from jiashi import views as jiashi_views
+        jiashi_views(camera)
+        from jiyi import views as jiyi_views
+        jiyi_views(camera)
     sc.camera=main
     return main
 def setup_view(sc,cam):

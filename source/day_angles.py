@@ -7,7 +7,7 @@ These are composition settings and not timestamps or a solar survey.
 LIGHTS={4:(-122,False),7:(-72,False),8:(-108,False),12:(-119,False),14:(-61,False),
     19:(-146,False),21:(-110,False),22:(-106,False),23:(-66,False),24:(-78,False),
     25:(-94,False),26:(-123,False),27:(-76,False),28:(-84,False),29:(-106,False),30:(169,True),31:(-143,False)}
-LIGHTS.update({32:(-134,False),33:(49,False),35:(-124,False),36:(-103,False),38:(-127,False),39:(-88,False)})
+LIGHTS.update({32:(-134,False),33:(49,False),35:(-124,False),36:(-103,False),38:(-127,False)})
 LIGHTS.update({40:(-141,False),41:(-146,False),42:(-149,False),43:(117,False),44:(-98,False),45:(-55,False),46:(-137,False),47:(-121,False)})
 LIGHTS.update({48:(-33,False),49:(38,False),50:(-125,False),51:(-125,False),52:(-125,False)})
 LIGHTS.update({53:(-128,False),54:(-94,False),55:(-153,False)})
@@ -86,6 +86,9 @@ LIGHTS.update({n:(-112,False) for n in range(529,537)})
 LIGHTS.update({537:(144,False),538:(166,False),539:(194,False),540:(141,False),
                541:(193,False),542:(152,False),543:(191,False),544:(143,False)})
 LIGHTS.update({545:(-142,False),546:(-157,False),547:(-151,False),548:(-48,False)})
+LIGHTS.update({39:(70,False),553:(128,False),554:(63,False),555:(115,False),
+               556:(102,False),557:(65,False),558:(101,False)})
+LIGHTS.update({559:(32,False),560:(61,False),561:(73,False),562:(-66,False)})
 
 def daylight_height(view):
     if int(view) in (122,418):return 69.44

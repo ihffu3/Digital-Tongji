@@ -1,7 +1,6 @@
 """Street level details at the A building and 2025 Jiyi Plaza."""
 from market import *
 from terrain import *
-from memorial import flower_patch
 palette("""
 salmonroof=c27239 ochrewall=dcaf7d shoplinen=edd7b6 shoplight=ffefc5 brickshade=a52a25
 darkmat=32363b kioskgreen=448868 kioskblue=3b7985 postcard=fead46 boothglass=767469
@@ -50,53 +49,5 @@ def cafe(b,a,h,l,w):
     b.block(v(-2.216,-.912),.289,.057,1.944,2.23,'brickshade',v.t)
     for j,k in enumerate('同济大学劳动教育实践基地'):
         text3('安楼 · 实践基地铭牌',k,v(-2.216,-.951,3.978-j*.163),v.t,.144,'goldpaint',TEACH,.006)
-def kiosk(i):
-    r=REG[i];b=body(i);c,l,w,t=extent(r['g'])
-    a=Axis(c,t+pi)
-    m=['kioskblue','brickshade','kioskgreen'][int(i[-2:])-38]
-    b.block(c,l,w,.091,.211,'plinth',t)
-    b.block(c,l-.1,w-.1,.298,2.984,'ochrewall',t)
-    b.block(c,l+.392,w+.391,3.282,.186,'salmonroof',t)
-    b.block(c,l+.288,w+.288,3.468,.102,'bricklight',t)
-    for x in (-1.022,1.66):
-        wid=3.157 if x<0 else 1.831
-        low=1.09 if x<0 else .31
-        b.block(a(x,-w*.5-.056),wid+.13,.21,low-.06,2.836-low,'ironbar',a.t)
-        b.block(a(x,-w*.5-.194),wid,.077,low,2.702-low,'boothglass',a.t)
-        b.block(a(x,-w*.5-.251),.061,.068,low,2.716-low,'nightolive',a.t)
-    b.block(a(-1.022,-w*.5-.27),3.56,.61,.999,.156,'wood',a.t)
-    b.block(a(1.611,-w*.5-.37),2.29,.862,.102,.184,'concrete',a.t)
-    for v in [-1,1]:
-        b.block(a(v*l*.5,0),.187,2.214,1.13,1.566,'iron',a.t)
-        b.block(a(v*(l*.5+.128),0),.089,2.076,1.22,1.386,'marketglass',a.t)
-    signboard(b,'济忆屋 · '+r['name'],r['name'],a(.03,-w*.5-.223,3.011),a.t,4.171,.495,m,'litname',.363)
-    foliage_box(b,a,-1.124,-w*.5-.583,.104,3.134,.437,.431,m,random.Random(44))
-    b.save()
-def plaza():
-    b=Body('济忆广场 · 活动场地',STREET,{'资料':'J1, G1，花坛、地面及互动展板按活动照片和文字说明推定。'})
-    a=Axis((113,273.1),radians(10.19))
-    g=fillet(a.r(27,-6,62.,12.),2.9)-drive-sportgrounds
-    b.solid(g,.034,.082,'concrete','paving',False)
-    for x in np.arange(0.,55.,2.3):b.block(a(x,-3.48),.049,5.81,.116,.01,'stone',a.t)
-    for x in [1.,18.8,35.,51.]:
-        p=a(x,-9.38)
-        b.solid(a.r(x,-9.3,6.3,5.1).buffer(.316),.107,.137,'stone','mulch')
-        b.solid(a.r(x,-9.3,6.11,4.95).buffer(.178),.244,.021,'grass')
-        rng=random.Random(168+int(x));t=a.t+pi/2
-        for j in range(109 if HI else 18):
-            q=a(x+rng.uniform(-2.94,2.94),rng.uniform(-11.6,-6.92),.273)
-            flower_patch(b,q,rng,1.7,rng.choice(['starpurple','starpurple','petals']),6)
-        if x==51.:
-            text3('济忆广场 · 白色立字','济忆广场',a(x+2.48,-9.3,.831),t,.891,'white',STREET,.088)
-    for k,x in enumerate([10,25,40]):
-        p=Axis(a(x,-.893),a.t)
-        col=['kioskblue','salmonroof','kioskgreen'][k]
-        for j in range(7):
-            b.block(p((j-3)*1.21,0),.065,.12,.121,2.112,'metalgrate',p.t)
-        for j in range(6):
-            m=col if j%3 else 'offwhite'
-            b.block(p((j-2.5)*1.21,0),1.112,.096,.51,1.648,m,p.t)
-            for v in range(4):
-                b.block(p((j-2.5)*1.21,-.081),.711-.057*v,.054,1.02+.192*v,.042,'offwhite' if m==col else col,p.t)
-        b.block(p(),7.51,.57,2.224,.088,'stone',p.t)
-    b.save()
+
+from jiyi import kiosk,plaza

@@ -24,20 +24,31 @@ export function journey({panel,H,ic,V,mark,photoURL,openImage,engine,active,land
   }
   function clear(){
     tracking=route=here=null;anchor=0;
-    content='';box.hidden=true;
+    content='';box.hidden=true;delete box.dataset.stationKey;
   }
-  function go(r,i){
+  let landing=0;
+  async function go(r,i){
     pause();
     const point=r.stops[i];
     if(!point)return;
     const [x,y,z]=r.pts[point.i],look=stopHeading(r,point);
-    return land({id:0,route:r,station:i,key:r.inside?r.key:V[point.view]?.site||r.key,inside:r.inside,eye:{x,y,z:z+eyeHeight},
-      az:look.az,tilt:look.tilt,radius:0,surface:true});
+    // The URL can change before the new floor has loaded. Keep the
+    // previous controls inactive until this landing completes or fails.
+    const ticket=++landing;
+    box.inert=true;
+    try{
+      await land({id:0,route:r,station:i,key:r.inside?r.key:V[point.view]?.site||r.key,inside:r.inside,eye:{x,y,z:z+eyeHeight},
+        az:look.az,tilt:look.tilt,radius:0,surface:true});
+    }finally{
+      if(ticket===landing)box.inert=false;
+    }
   }
   function accept(spec){
     clear();
     if(!spec.route)return;
     route=spec.route;anchor=spec.station;
+    box.dataset.stationKey=routeID(route,anchor);
+    box.setAttribute('aria-label','步行路线 · '+route.name);
     box.hidden=false;
     redraw();focusCanvas();
   }
@@ -116,7 +127,7 @@ export function journey({panel,H,ic,V,mark,photoURL,openImage,engine,active,land
     if(status==='moving')return true;
     pause();
     if(status==='arrived'){
-      anchor=leg;
+      anchor=leg;box.dataset.stationKey=routeID(route,anchor);
       if(!route.inside&&V[route.stops[leg].view]?.site)mark(V[route.stops[leg].view].site);
       else setHash();
       const msg='已到达'+route.stops[anchor].name;

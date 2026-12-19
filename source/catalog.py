@@ -80,8 +80,8 @@ PG_DINING=PG.poly((PG_W,PG_FRONT),(pgdata[8]+PGL/2,PG_FRONT),
 K_D=K_N-(pgdata[7]+PGW/2)
 K_AX=Axis(PG((K_E+K_W)/2,K_N-K_D/2),PG.t)
 add(1560972528,'夏菽苑 · 食堂裙房',LIFE,round(PGD,2),2,'P1 P2 P4 • peng2_32–40',EX,PG_DINING,'两层食堂接朋园7号，采光天窗、用餐区与档口据建成摄影，房间分隔和桌数推估。')
-add(266233207,'嘉实生活街 · 北排',LIFE,8,2,'G1 + M1')
-add(266233212,'嘉实生活街 · 南排',LIFE,8.2,2,'G1 + M1')
+add(266233207,'嘉实生活街 · 北排',LIFE,8,2,'M1 OSM S1 S11 JS3',EX,desc='街面和骑楼参照南排对街背景。楼高、开间、店招和雨棚为推绘。')
+add(266233212,'嘉实生活街 · 南排',LIFE,8.2,2,'M1 OSM S1 S11 P6 G1/40–43 JS3–JS6',EX,desc='邮局据 OSM 节点定位南排，公开目录列 S111。门面及邻店参照 2024 年开业报道和校园导览。门洞高度取 2.09 米作比例假设，柱距、内部分区及陈设为推绘。')
 add(1456414426,'校园快递服务中心 · 菜鸟驿站',LIFE,4.474,1,'OSM U9 U10 U11',EX,desc='卫星图早于开业。位置据校方公告，外轮廓取后期 OSM，约 1305 ㎡，与招租占地面积 600 ㎡口径存在差异。门头、吊顶和货架参考照片，进深、排布为推绘。')
 PA=Axis((470.,-68.),radians(-33.83))
 # P7/08 registered to S1 and OSM (match_eastern.py), squared to the 4.8 / 7.2 m grids
@@ -168,12 +168,25 @@ eco_add(6,'附房',5.272,1,ECO.r(-45.537,8.267,12.718,12.857))
 added('X07','磁浮试验中心 · 附楼',LAB,(-646,437),33,29,41,10.8,2)
 added('X08','智联测评场 · 附房',EXTRA,(-743,571),22,11,42,5)
 added('X09','轨道交通试验基地 · 站房',LAB,(-365,743),23,14,-2,8,2)
-added('X10','测评场 · 北侧附房',EXTRA,(-493,696),31,7,-2,4.8)
-added('X11','测评场 · 南侧附房',EXTRA,(-488,681),31,8,-2,4.8)
-added('X12','测评场 · 西侧附房',EXTRA,(-519.2,678),34,8,73,5.2)
+# SG1 and SG2 agree on the three roof lines. The field names are retained.
+for key,side,xy,length,width,angle_deg,top in (
+    ('X10','北',(-483.4,695.8),30.9,7.4,-.3,4.8),
+    ('X11','南',(-483.4,682.7),30.9,7.2,.2,4.8),
+    ('X12','西',(-510.9,679.3),33.5,7.45,71.,5.2)):
+    add(key,'测评场 · '+side+'侧附房',EXTRA,top,1,'SG1 SG2 SG5 S11 OSM',EX,
+        rect(xy,length,width,radians(angle_deg)),
+        '2021 和 2025 年两期影像可辨出红色四坡屋面，2019 年同处未见。轮廓含檐口，高度、墙面门窗及使用功能未核实。')
+# Keep the small east return with its neighbour. Both roofs contribute to
+# the footprint and the placement mask, while retaining the existing ID.
+from yard_return import shape as east_yard_roof
+REG['X11']['main_roof']=REG['X11']['g']
+REG['X11']['g']=REG['X11']['main_roof']|east_yard_roof
+REG['X11']['desc']+=' 同一编号另含院落东侧的折线屋面。角部受树遮挡，转角与进深为推绘。'
 added('X13','东南场地 · 附馆',EXTRA,(496.7,-438.1),45.6,27.4,55,10.5,2,'S1 O1')
 added('X14','东门 · 配套用房',EXTRA,(597.8,-357.4),44.4,13.8,54.6,7.5,2,'S1 O1')
-added('X15','东门 · 南侧附房',EXTRA,(574,-400.),23.4,13.2,53,4.8,1,'S1 O1')
+add('X15','东门 · 南侧附房',EXTRA,4.8,1,'SG3 SG4 S11 O1 OSM',EX,
+    rect((569.45,-399.92),24.1,24.,radians(56.2)),
+    '2025 年影像可见三列深色屋面，亮带相距约 8 米。轮廓含檐下空间，结合相邻屋面和道路定位。临场地一侧按开敞棚廊推绘，墙体、门窗、柱网和高度均为估计。')
 added('X16','校史园南侧 · 附房',EXTRA,(375,-586),31,15,-34,5.1)
 added('X17','东北区 · 长廊房',EXTRA,(657.657,607.48),36.74,14.61,-86,5.438,1,'S1 S11 O1')
 added('X18','东北区 · 附房',EXTRA,(626.026,644.32),14.011,10.84,80.825,4.382,1,'S1 S11 O1')
@@ -201,8 +214,8 @@ added('X35','东南场地 · 设备房',EXTRA,(481.6,-410.6),15.1,14.6,57,5.22,1
 added('X36','东南场地 · 棚廊',EXTRA,(524.8,-424.9),43.,7.55,-33.9,5.66,1,'S1 O1')
 added('X37','友园南区 · 长棚',EXTRA,(218.2,206.2),40.6,7.83,-30.7,3.65,1,'S1 O1')
 for no,title,offset in [('X38','共享',11.),('X39','悦享',27.),('X40','韵享',43.)]:
-    added(no,title+'济忆屋',EXTRA,Axis((113.,273.1),radians(10.19))(offset,-9.45),7.19,3.98,10.19,3.57,1,'G1 J1')
-    REG[no]['desc']='据2025年活动照片和广场位置补建。具体间距、排列次序、标高及门窗为估计。'
+    added(no,title+'济忆屋',EXTRA,Axis((113.,273.1),radians(10.19))(offset,-9.45),7.19,3.98,10.19,3.037,1,'G1 J1 JY1–JY3 S1')
+    REG[no]['desc']='保留原有场地范围。按 2025 至 2026 年活动照片推绘公共立面和树池，屋名顺序、开间、檐高及树位为估计。'
 added('X44','春归桥 · 砖红小亭',EXTRA,(522.097,328.173),4.838,3.673,5.742,3.751,1,'U4 S1')
 added('X45','慈湖东岸 · 砖红小亭',EXTRA,(613.359,448.534),4.822,3.684,-43.484,3.747,1,'U4 S1')
 for k in ['X44','X45']:
@@ -259,7 +272,7 @@ def body(i):
 def record():
     rows=[]
     for k,r in REG.items():
-        g=r['g'];c=g.centroid
+        g=r['g'];c=r.get('main_roof',g).centroid
         rows.append(dict(id=str(k),name=r['name'],group=r['group'],east_m=round(c.x,1),north_m=round(c.y,1),height_m=r['h'],floors=r['levels'],basis=r['method'],sources=r['evidence'],remarks=r['desc']))
     output=ROOT/'output'
     with open(output/'楼宇索引.csv','w',newline='',encoding='utf-8-sig') as f:

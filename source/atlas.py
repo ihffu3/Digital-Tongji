@@ -93,7 +93,11 @@ def manifest(result=None,*,viewer_files=None):
                            sun=viewer_light(i),focal=v['lens'] if v['ortho']==0 else 0,shift=v['shift'],near=v['near'],
                            ortho=qnum(v['ortho']),hi=hi.is_file()and hi.stat().st_size>20000)
         # Surface the same provenance in the 3D card and the photo viewer.
-        if i in (40,107,544):views[str(i)]['note']='启后门门洞据三组照片推绘'
+        if i in (48,559,560,561,562):views[str(i)]['note']='济忆广场据多期实景推绘'
+        elif i in (39,241) or 553<=i<=555:views[str(i)]['note']='据主题邮局开业照片复原'
+        elif 556<=i<=558:views[str(i)]['note']='店内进深和陈设推绘'
+        elif 549<=i<=552:views[str(i)]['note']='据卫星图推绘屋面，立面与高度估算'
+        elif i in (40,107,544):views[str(i)]['note']='启后门门洞据三组照片推绘'
         elif i in (46,545,546,547):views[str(i)]['note']='《山影》据两张实景与卫星图推绘'
         elif i==548:views[str(i)]['note']='大道侧望，转到 46 号看正面'
         elif i==537:views[str(i)]['note']='按学院横幅构图，院名石保留照片中的题字'

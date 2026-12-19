@@ -19,7 +19,8 @@ def data(sc):
         d={'id':v,'name':n,'eye':xyz(c.location),'dir':xyz(q@Vector((0.,0.,-1.))),'up':xyz(q@Vector((0.,1.,0.))),
             'right':xyz(q@Vector((1.,0.,0.))),'lens':round(c.data.lens,4),'ortho':round(c.data.ortho_scale,5)if c.data.type=='ORTHO' else 0,
             'near':round(c.data.clip_start,6),'shift':[round(c.data.shift_x,7),round(c.data.shift_y,7)],
-            'aspect':round(aspect(v),6)}
+            # Preserve exact frame ratios until pixel dimensions are rounded.
+            'aspect':aspect(v)}
         if '看向' in c:d['target']=xyz(c['看向'])
         rows.append(d)
     rows.sort(key=lambda d:d['id'])

@@ -563,13 +563,22 @@ body.canvas-only #mast{visibility:hidden}
 .sp-leg-title{margin:16px 0 10px;padding:0 8px}
 .sp-legs{margin:0;padding:0;list-style:none}
 .sp-legs li{position:relative}
-.sp-legs li:not(:last-child)::before{content:"";position:absolute;left:25px;top:50%;height:100%;width:2px;background:#86bbb0;pointer-events:none}
+.sp-legs li:not(:last-child)::before{content:"";position:absolute;left:25px;top:28px;bottom:-29px;width:2px;background:#86bbb0;pointer-events:none}
 #spRoutes .sp-legs button{
   display:grid;width:100%;grid-template-columns:32px 1fr auto 24px;gap:14px;
   min-height:57px;padding:4px 10px;text-align:left;font-size:.915rem
 }
 .sp-legs b{position:relative;display:grid;place-items:center;width:32px;height:32px;
   font:650 .8rem/1 var(--numbers);border-radius:50%;color:#084f45;background:#e2f0eb;border:1px solid #accfc5}
+.sp-connections{display:flex;flex-wrap:wrap;gap:5px;margin:0 4px 6px 44px}
+#spRoutes .sp-legs .sp-connections button{
+  display:inline-flex;justify-content:flex-start;gap:5px;width:auto;min-height:38px;
+  padding:5px 12px;color:#084e45;background:#e7f5f2;font-size:.84rem;line-height:1.45
+}
+#spRoutes .sp-connections .ic{width:16px;height:16px;flex:none;transform:rotate(58deg)}
+@media(hover:hover){
+  #spRoutes .sp-legs .sp-connections button:hover{background:#c7e8df}
+}
 .sp-legs button[aria-current]{background:#e9f4f0}
 .sp-legs button[aria-current] b{color:#fff;background:#006555}
 #spTrail:has(#spRoute:not([hidden])){width:min(322px,calc(100% - 85px))}

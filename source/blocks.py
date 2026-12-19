@@ -65,6 +65,9 @@ from athletics import gym
 def other(i):
     b=body(i);r=REG[i];g=r['g'].simplify(.25)
     h=r['h'];n=r['levels'];c,l,w,t=extent(g);a=Axis(c,t)
+    if i in ('X10','X11','X12','X15'):
+        from yard_annex import build
+        return build(b,i)
     if i==1456414426:
         from mailhall import mail
         return mail()

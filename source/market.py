@@ -1,6 +1,6 @@
 """Campus food courts, pedestrian high street and Mantianxing Plaza.
 The two existing cafeterias follow G1 44-45. The new cafeteria follows P2 31-32.
-Front signs other than the names of canteens, postal outlet and street are generic.
+The postal arcade follows G1 and JS3. Other unverified shop signs are generic.
 """
 import weather
 from housing import *
@@ -193,18 +193,11 @@ def foliage_box(b,a,x,y,z,w,depth,h0,shade,rng,label=''):
             leaf(b,q,2.4*m+rng.uniform(-.63,.63),rng.uniform(.156,.42),rng.uniform(.025,.083),rng.uniform(.17,1.74),rng.uniform(-1.31,1.31),['darkleaf','leaf','leaf6','leaf7'][k])
 def shopping(b,i,g,h):
     north=i==266233207
-    if north and HI:
-        p0,q0=next((p,q) for p,q in edges(g,12) if cos(angle(p,q))>.9 and min(p[0],q[0])<313<max(p[0],q[0]))
-        count=round(dist(p0,q0)/5.63)
-        axis=Axis(p0,angle(p0,q0))
-        for j0 in range(count):
-            middle=axis((j0+.5)*dist(p0,q0)/count,0)
-            if 309<middle[0]<317:break
-        frame=Axis(middle,axis.t)
-        b.solid(g-frame.r(0,1.6,5.44,6.26),.121,3.85,'postwood','concrete')
-        shell(b,g,3.97,h-4.41,1,'warm','office',4.,i)
-        counter(b,frame)
-    else:shell(b,g,.13,h-.57,2,'warm','office',4.,i)
+    if north:
+        shell(b,g,.13,h-.57,2,'warm','office',4.,i)
+    else:
+        from jiashi import frontage,postal_bay
+        frontage(b,g,h)
     cap(b,g,h,.46,.41,'concrete','roofgrit')
     rooftop_grid(b,g,h)
     rng=random.Random(i)
@@ -214,79 +207,55 @@ def shopping(b,i,g,h):
         if not (cos(t)>.82 and north or cos(t)<-.93 and not north):continue
         n=max(1,round(d/5.63))
         pitch=d/n
+        # The middle 14 m bay and the first western stall have a deeper
+        # photographed soffit, modelled as a continuous separate arcade.
+        first=0
+        if not north:
+            while first<n and postal_bay(u((first+.5)*pitch,0)):
+                first+=1
+            if first==n:
+                unit+=n
+                continue
+        if first:p=u(first*pitch,0)
         b.band(p,q,3.24,3.882,.25,'concrete',.02,1.534)
         b.band(p,q,.212,3.91,.602,'silver',.22,3.047)
-        b.band(p,q,.131,6.818,.127,'metal',.108,.39)
-        b.band(p,q,.25,7.75,.23,'stone',.19,.25)
+        b.band(u.c,q,.131,6.818,.127,'metal',.108,.39)
+        b.band(u.c,q,.25,7.75,.23,'stone',.19,.25)
         for j in range(n):
             x=(j+.5)*pitch
-            post=north and 309<u(x,0)[0]<317
-            key='postgreen' if post else 'cafe'+str([1,7,6,5,4,7,3,2,6][(unit+int(not north)*3)%9])
-            msg='同济大学主题邮局' if post else ['文 印','书 店','餐 饮','茶 饮','生活超市','快 餐','文 具','咖 啡','烘 焙'][(unit+int(not north)*5)%9]
-            if post or unit%3!=2:signboard(b,'嘉实街 · '+msg,msg,u(x,-.459,3.523),t,pitch-.26,.724,key,'litname' if post or unit%2 else 'litletters',.436 if post else .473)
+            if j<first:
+                unit+=1
+                continue
+            key='cafe'+str([1,7,6,5,4,7,3,2,6][(unit+int(not north)*3)%9])
+            msg=['文 印','书 店','餐 饮','茶 饮','生活超市','快 餐','文 具','咖 啡','烘 焙'][(unit+int(not north)*5)%9]
+            if unit%3!=2:signboard(b,'嘉实街 · '+msg,msg,u(x,-.459,3.523),t,pitch-.26,.724,key,'litname' if unit%2 else 'litletters',.473)
             else:b.block(u(x,-.437),pitch-.26,.129,3.143,.75,key,t)
             for k in (x-pitch/2,x+pitch/2):
                 b.block(u(k,-.225),.351,.68,.104,7.8,'barndoor' if north else 'plinth',t)
                 b.block(u(k,-2.88),.41,.41,.099,3.802,'plinth' if not north else 'barndoor',t)
                 b.block(u(k,-2.88),.54,.51,.112,.526,'granite',t)
-            if not post or LITE:
-                b.block(u(x,-.273),pitch-.34,.346,.12,3.18,'marketglass' if unit%2 or post else 'marketglass2',t)
-                b.block(u(x,-.458),1.85,.081,.168,2.745,'postwindow' if post else 'glass',t)
-            else:
-                b.face([u(x-.5*pitch+.176,-.44,.139),u(x+.5*pitch-.176,-.44,.139),u(x+.5*pitch-.176,-.44,3.39),u(x-.5*pitch+.176,-.44,3.39)],'postglass')
-                b.block(u(x,-.481),pitch-.28,.098,2.813,.353,'nightolive',t)
+            b.block(u(x,-.273),pitch-.34,.346,.12,3.18,'marketglass' if unit%2 else 'marketglass2',t)
+            b.block(u(x,-.458),1.85,.081,.168,2.745,'glass',t)
             for s in (-1,1):
                 b.block(u(x+s*(pitch*.5-.213),-.526),.088,.106,.14,3.02,'ironbar',t)
-                b.block(u(x+.93*s,-.532),.089,.112,.132,2.967,'nightolive' if post else 'silver',t)
-                if not post:b.block(u(x+.428*s,-.519),.822,.037,.16,2.674,'darkglass',t)
+                b.block(u(x+.93*s,-.532),.089,.112,.132,2.967,'silver',t)
+                b.block(u(x+.428*s,-.519),.822,.037,.16,2.674,'darkglass',t)
                 b.block(u(x+.08*s,-.611),.023,.034,1.017,.54,'metal',t)
-                b.block(u(x+(pitch*.25+.409)*s,-.466),pitch*.5-1.16,.039,.56,1.01,'coffeewood' if post else 'greyblue',t)
+                b.block(u(x+(pitch*.25+.409)*s,-.466),pitch*.5-1.16,.039,.56,1.01,'greyblue',t)
                 for z in (.672,1.49,2.38):
-                    b.block(u(x+(pitch*.25+.409)*s,-.553),pitch*.5-1.049,.058,z,.039,'nightolive' if post else 'ironbar',t)
+                    b.block(u(x+(pitch*.25+.409)*s,-.553),pitch*.5-1.049,.058,z,.039,'ironbar',t)
                 if HI:
                     for v in range(7):
                         b.block(u(x+(1.1+v*((pitch*.5-1.39)/7))*s,-.488),.092,.025,.67,rng.uniform(.36,.72),rng.choice(['muslin','greyblue','stone','barndoor']),t)
-            b.block(u(x,-.526),pitch-.23,.118,2.798,.11,'nightolive' if post else 'zinc',t)
+            b.block(u(x,-.526),pitch-.23,.118,2.798,.11,'zinc',t)
             b.block(u(x,-.557),.047,.088,.14,2.703,'metal',t)
             b.block(u(x,-.696),2.1,.677,.132,.064,'plinth',t)
             for off in (x-pitch*.26,x+pitch*.26):
                 b.cyl(u(off,-1.79),.147,3.817,.108,'lamp',12)
-            if post:
-                text3('主题邮局 · 咖啡','POST COFFEE',u(x,-.558,2.982),t,.241,'litname',LIFE+'/公共标识',.009)
-                for xx in [-1.685,1.685]:b.block(u(x+xx,-.562),.05,.052,1.52,1.251,'nightolive',t)
-                for s in [-1,1]:foliage_box(b,u,x+1.77*s,-1.378,.112,1.373,.566,.642,'postgreen',rng,'POST COFFEE')
-                b.cyl(u(x-2.13,-2.38),.174,.103,1.009,'postgreen',16)
-                b.cyl(u(x-2.13,-2.38),.253,.899,.431,'postgreen',16)
-                b.cyl(u(x-2.13,-2.38),.287,1.33,.071,'postgreen',16,.191)
-                b.block(u(x-2.13,-2.629),.264,.028,1.14,.062,'black',t)
-            elif unit%2:
+            if unit%2:
                 foliage_box(b,u,x-pitch*.5+.962,-2.836,.103,1.445,.527,.526,'wood',rng)
             if unit%3==0 and g.contains(u.r(x,2.7,3.,1.8)):vent(b,u(x,2.7),t,h,2.53,1.625,1.21)
             unit+=1
-def counter(b,a):
-    b.block(a(0,2.),5.44,5.61,.103,.055,'postsill',a.t)
-    b.block(a(0,2.199),5.39,4.81,3.767,.203,'milk',a.t)
-    for x in [-1.77,0,1.77]:b.block(a(x,2.12),.163,3.82,3.739,.026,'postceiling',a.t)
-    b.block(a(0,4.5),5.42,.14,.17,3.58,'postrear',a.t)
-    b.block(a(.28,2.93),3.71,.7,.158,1.,'postwood',a.t)
-    b.block(a(.28,2.93),3.86,.802,1.158,.072,'offwhite',a.t)
-    for j in range(-18,19):b.block(a(.28+j*.098,2.564),.052,.037,.178,.938,'coffeewood',a.t)
-    for x in [-1.61,-.58,.56,1.63]:
-        b.cyl(a(x,1.875),.042,2.849,.93,'poststripe',8)
-        b.cyl(a(x,1.875),.168,2.714,.137,'postlamp',12,.053)
-    for x in [-1.06,1.13]:
-        b.block(a(x,4.28),1.63,.13,1.78,.841,'nightolive',a.t)
-        for m in range(6):
-            b.block(a(x-.15,4.194),.89-.061*(m%3),.027,1.86+m*.121,.027,'milk',a.t)
-        for y in [.32,1.75]:
-            p=a(x*1.75,y)
-            b.cyl(p,.346,.772,.065,'offwhite',16)
-            b.cyl(p,.046,.158,.614,'metal',6)
-            b.cyl(p,.21,.152,.073,'poststripe',10)
-    for x in [-2.58,2.5]:
-        for k in range(4):
-            b.block(a(x,1.735),.336,3.26,.669+.474*k,.064,'milk',a.t)
-            for j in range(12):b.cyl(a(x,.275+.264*j),.072,.733+.474*k,.183,'barndoor' if j%3 else 'jade',8)
 def canteen(i):
     b=body(i);r=REG[i];g=r['g'].simplify(.26);h=r['h'];c,l,w,t=extent(g)
     if i==263927455:
@@ -313,7 +282,7 @@ def market_plaza():
     # G1/45 and P2/47 show the pieced stone along the edge of the square.
     for j in range(48):
         t=pi*j/24;d=pi/24
-        b.plane(Polygon([shift(c,10.434,t-d+.0024),shift(c,8.23,t),shift(c,10.434,t+d-.0024)]),.143,'plazaedge' if j%2==0 else 'sandlight')
+        b.plane(Polygon([shift(c,10.434,t-d+.0024),shift(c,8.23,t),shift(c,10.434,t+d-.0024)]),.1436 if j%2 else .143,'plazaedge' if j%2==0 else 'sandlight')
         t=pi*j/24
         b.band(shift(c,2.32,t),shift(c,10.48,t),.056 if not j%3 else .024,.153,.009,'acopper' if j%3 else 'starrock')
         for n in range(7):

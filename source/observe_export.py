@@ -68,6 +68,7 @@ def bbox(x):return [roundn(k)for k in (*x.min(0),*x.max(0))]
 # and backlit displays, irrespective of colour, with separate dusk accents.
 EMITTERS=frozenset("""
 lamp nightlight archlamp boatlamp postlamp redlamp brakelamp fleetled perflamp
+jhpbeacon jhpbrass jhplime
 aclit acrearlight aqled klight kslide kscreenlit kstriplight yijlight caflit foodlit
 nwlit nwled nwmenu drlit drstrip drlamp drled studiolight liblit libled litpanel litline
 vclite vcflare vcbulb zzlight vccode vcchart
@@ -125,6 +126,12 @@ def getmat(m):
     if k in ('rxsilver','rxskin','rxrail','rxfin','rxwhite','rxframe','rxflute','rxbronze','rxpost','rxcrown','rxband','rxmesh'):t=7
     if k in ('insecteye','dcpearl','dcgem'):t=17
     if k in ('aqwater','poolwater','water','lake','pool','riverwater','canalwater'):t=1
+    # The green postbox has a painted finish. Keep varnished furniture
+    # and masonry separate, even where the palette has a similar hue.
+    if k in ('jhpbrass','jhpiron','jhpgold','jysteel','jytype','ydsteel','ydseam','ydflashing'):t=7
+    if k in ('jhppostal','jhpframe','jhpbox','jhpbench','jyrail','jyrust'):t=17
+    if k=='jhpcard':t=12
+    if k=='ydglass':t=2
     # Small highlights distinguish the steel canopy, keys and pedal from
     # the soft seats and the continuous, matte practice floor.
     if k in ('jssteel','jsbronze','jsletter','jsmullion','xmbrass','xmsteel','xmhandle','xmduct'):t=7

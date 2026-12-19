@@ -64,9 +64,9 @@ def desktop(p):
     stationary('return to exact orbit',before,done(p))
     p.keyboard.press('r')
     ids=p.locator('[data-start]').evaluate_all('es=>es.map(x=>Number(x.dataset.start))')
-    check('distinct stops',len(ids)>=52 and {517,519,521,527,529,905}.issubset(ids) and len(set(ids))==len(ids))
+    check('distinct stops',len(ids)>=54 and {39,517,519,521,527,529,556,905}.issubset(ids) and len(set(ids))==len(ids))
     p.locator('[data-section-id="1"]').click()
-    check('filter entrances',p.locator('[data-start]:visible').count()==20)
+    check('filter entrances',p.locator('[data-start]:visible').count()==21)
     p.locator('[data-section-id="2"]').click()
     check('filter stairs',p.locator('[data-start]:visible').count()==5)
     p.keyboard.press('Escape')
@@ -74,7 +74,7 @@ def desktop(p):
     for id in ids:
         f=start(p,id)
         check(str(id)+' landed',f['mode']['grounded'] and f['meters']==0 and -5<f['eye'][2]<85,f['eye'])
-        if id in (137,421,449,465,499,502,330,317,322,344,261,348,253,170,85,82,123,135,69,273):
+        if id in (137,421,449,465,499,502,330,39,317,322,344,261,348,253,170,85,82,123,135,69,273):
             check(str(id)+' entrance',p.locator('#spDoor').is_visible() and not f['mode']['inside'])
             p.keyboard.press('Enter')
             p.wait_for_function('()=>inspect3D.mode.inside')
@@ -121,7 +121,7 @@ def desktop(p):
     p.evaluate("""()=>{for(let n=0;n<160;n++)inspect3D.move(0,-1,0,9.57/160/1.67)}""")
     down=done(p)
     check('steps descend',math.dist(f['eye'],down['eye'])<.15,down['eye'])
-    print('Desktop',len(ids),'stops and twenty entries',flush=True)
+    print('Desktop',len(ids),'stops and 21 entries',flush=True)
 
 def touch(p):
     boot(p)
