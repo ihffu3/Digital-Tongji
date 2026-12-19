@@ -1,8 +1,8 @@
 <div align="center">
 
-# 数字同济 · 嘉定校区
+<img src="docs/visual/banner.svg" width="100%" alt="数字同济 · 嘉定校区的蝴蝶桥与济海，像素风插画" />
 
-**DIGITAL TONGJI　/　JIADING CAMPUS**
+# 数字同济 · 嘉定校区
 
 从济海上空落到湖边，沿蝴蝶桥走进图书馆，再靠近一朵樱花。
 
@@ -10,10 +10,9 @@
 
 [![从济海上空望向图书馆、校前区和教学楼群。由嘉定校区三维模型渲染](docs/jiading.jpg)](docs/jiading.jpg)
 
-**144**&nbsp;项建筑与构筑物　　**173**&nbsp;个地点<br>
-**562**&nbsp;个固定视角　　**203**&nbsp;项资料
+<kbd>144</kbd> 项建筑与构筑物　 <kbd>173</kbd> 个地点　 <kbd>562</kbd> 个固定视角　 <kbd>203</kbd> 项资料
 
-[校园步行](#从桥边走到楼里)&nbsp; · &nbsp;[院门对照](#同一个机位两代院门)&nbsp; · &nbsp;[精度说明](output/建模说明.md)&nbsp; · &nbsp;[重建模型](#重建模型)&nbsp; · &nbsp;[版本记录](CHANGELOG.md)
+[校园步行](#从桥边走到楼里)&nbsp; · &nbsp;[院门对照](#同一个机位两代院门)&nbsp; · &nbsp;[精度说明](output/建模说明.md)&nbsp; · &nbsp;[重建模型](#重建模型)&nbsp; · &nbsp;[版本记录](CHANGELOG.md)&nbsp; · &nbsp;[个人主页](https://github.com/ihffu3/ihffu3/blob/main/README_CN.md)
 
 </div>
 
@@ -23,7 +22,7 @@
 2. 双击根目录下的 **打开三维校园.html**，使用支持 WebGL 2 的现代浏览器。实时沙盘、地图、楼宇名录和图集都能离线使用。
 3. 按 <kbd>G</kbd> 从南门出发，拖动转头，按 <kbd>W</kbd> 前行。按 <kbd>R</kbd> 选「路线」，从木栈道走到蝴蝶桥。想看花蕊和翅脉，按 <kbd>/</kbd> 搜 **389**。
 
-> 下载包约 590 MiB，解压后约 650 MiB，含网页所需的模型、缩略图、渲染图和重建输入。需要只拷走一个文件时，可从下载包[生成单文件沙盘](三维校园使用说明.md#把沙盘装进一个-html)。只有查看外部资料和首次准备建模工具需要联网。
+> 解压后约 680 MiB，含网页所需的模型、缩略图、渲染图和重建输入。需要只拷走一个文件时，可从下载包[生成单文件沙盘](三维校园使用说明.md#把沙盘装进一个-html)。只有查看外部资料和首次准备建模工具需要联网。
 
 <details>
 <summary>用 Git 下载最新版本</summary>
